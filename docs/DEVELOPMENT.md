@@ -63,6 +63,8 @@ modifying prior evidence, and valid Tier 1 docs-only CI plans still run the unit
 [CI-TESTING](CI-TESTING.md#local-qualification-npm-run-testqualify) for all options,
 isolation defaults, exit codes, and justified rerun procedures.
 
+The desktop layout checks cover 1024×600, 1366×768 and 1920×1080, plus 1280×720 where the Tour suite checks every sheet. The runtime audio checks exercise Chromium and Firefox. Controller automation uses standard-mapping snapshots. Physical controller and listening checks are part of human acceptance.
+
 To run `test:browser` against the live site, set `TEST_URL=https://libertaine.github.io/mini-drifters/` first. It also confirms the live files match your checkout.
 
 Each script below runs in Chromium and Firefox. CI chooses which of them a pull request needs from the files it changes, and runs all of them on every push to `main` and on request: see [CI-TESTING](CI-TESTING.md). Several take a few minutes. Each still runs on its own with `npm run`.
@@ -98,6 +100,14 @@ Screenshots and a report go to `artifacts/`, which isn't tracked.
 ### Pull requests and Pages
 
 Changes reach `main` through a pull request, and the `test` check must pass before it can merge. A pull request runs the unit suite and the browser suites its files need (tier 1, 2 or 3; see [CI-TESTING](CI-TESTING.md)). Every push to `main`, including a documentation-only merge, runs the full regression and only then redeploys GitHub Pages from `.github/workflows/ci.yml`. To run the full regression on a branch, use *Run workflow* on the *CI and Pages* workflow. Pages publishes only the files the game needs: not the README, the docs, the tests or the audio lab page.
+
+## Runtime feedback
+
+Each simulation step records significant impacts in the frame buffer. The render and sound consumers handle each impact serial once per run, using their existing thresholds. A finishing frame can still emit impact audio, sparks and shake. Zero-tick redraws and cosmetic renderer resets do not replay consumed impacts. Reduced motion suppresses collision shake while preserving sparks.
+
+Getaway outcome cues use the existing effects volume. When a suspend or resume is pending, the audio session can retain one eligible finishing cue for up to one second. It clears the cue on mute, zero effects volume, focus loss, restart, menu return or disposal. The game continues independently of audio readiness. The normal silence and finish timers still suspend audio when idle.
+
+Getaway fallback guidance uses the distance to building and prop bounds for its local corner search. Line-of-sight checks still use the full set of obstacles. The guide and minimap use pause-frozen presentation time, and the renderer reads reduced-motion preference changes without a reload.
 
 ## Project layout
 

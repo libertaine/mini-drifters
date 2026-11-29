@@ -181,6 +181,12 @@ rules id (`tour-1`). A saved Tour never changes, even if the game's Tour code la
   reads, writes or migrates that key, so research Tours stay where they were and don't appear here.
 - No other key is read or written.
 
+## Continue and Retire
+
+Continue shows the active Tour's length, field, handling and current round. When a pending window Tour and a separate saved Tour coexist, the menu labels both.
+
+Retire reports a successful history entry after the save succeeds. A failed attempt describes whether the key was removed, damaged, incompatible, unreadable or unwritable. If the current Tour remains available, focus stays on Retire for a retry. Otherwise, focus returns to an available Tour action. The menu still preserves pending window progress and the storage contract under the original v1 key.
+
 ## Architecture
 
 | File | Role |
@@ -265,7 +271,7 @@ share of Tours whose title is still undecided in the last round from 41–47% to
 - `test/analytics-browser.mjs` drives a Tour round on the published address and checks that it is
   counted once as a `tracks` run, with nothing about the Tour sent.
 
-All three are registered in `scripts/ci/test-plan.config.mjs`.
+The Tour and analytics browser suites are registered in `scripts/ci/test-plan.config.mjs`. The unit files run with `npm test` and the supported qualification runner.
 
 ## Known limitations
 

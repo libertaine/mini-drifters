@@ -82,6 +82,110 @@ async function startDriving(env) {
   return env;
 }
 
+async function startPendingSuspend(env) {
+  const ctx = env.contexts[0];
+  let resolveSuspend;
+  let rejectSuspend;
+  const called = new Promise((ready) => {
+    ctx.suspend = () => new Promise((resolve, reject) => {
+      resolveSuspend = () => { ctx.state = 'suspended'; resolve(); };
+      rejectSuspend = reject;
+      ready();
+    });
+  });
+  env.audio.setMuted(true, env.game);
+  await called;
+  return { ctx, resolveSuspend, rejectSuspend };
+}
+
+function bust({ audio, game }) {
+  game.state = 'finished';
+  game.challenge = { phase: 'failed', reason: 'busted' };
+  audio.update(game, 1 / 60);
+  audio.cue('outcome-busted');
+}
+
+test('a BUSTED cue waits through pending suspend and resume, then plays once', async () => {
+  const env = await startDriving(setup());
+  const { audio, game } = env;
+  try {
+    const { ctx, resolveSuspend } = await startPendingSuspend(env);
+    let finishResume;
+    ctx.resume = () => new Promise((resolve) => {
+      finishResume = () => { ctx.state = 'running'; resolve(); };
+    });
+    audio.setMuted(false, game);
+    assert.equal(ctx.state, 'running');
+    bust(env);
+    audio.cue('outcome-busted'); // one pending slot
+    assert.equal(audio.fx.bustedPlayed, 0);
+    resolveSuspend();
+    await flush();
+    assert.equal(ctx.state, 'suspended');
+    assert.equal(audio.snapshot().resuming, true);
+    assert.equal(audio.snapshot().outcomePending, true);
+    finishResume();
+    await flush();
+    for (let i = 0; i < 4; i++) audio.update(game, 1 / 60);
+    assert.equal(audio.fx.bustedPlayed, 1);
+    assert.equal(audio.snapshot().outcomePending, false);
+    assert.equal(gateTarget(audio), 0, 'the engine still has its finish fade');
+  } finally { audio.dispose(); }
+});
+
+test('an eligible result also survives a rejected suspend', async () => {
+  const env = await startDriving(setup());
+  const { audio, game } = env;
+  try {
+    const { ctx, rejectSuspend } = await startPendingSuspend(env);
+    for (const muted of [false, true, false, true, false]) audio.setMuted(muted, game);
+    bust(env);
+    assert.equal(audio.fx.bustedPlayed, 0);
+    rejectSuspend(new Error('suspend denied'));
+    await flush();
+    assert.equal(ctx.state, 'running');
+    assert.equal(audio.fx.bustedPlayed, 1);
+    assert.equal(audio.snapshot().failure, null);
+  } finally { audio.dispose(); }
+});
+
+for (const transition of ['muted outcome', 'mute again', 'effects zero', 'focus lost', 'restart', 'menu', 'expired', 'resume rejected']) {
+  test(`a pending audio transition stays silent after ${transition}`, async () => {
+    const env = await startDriving(setup());
+    const { audio, game } = env;
+    try {
+      const { ctx, resolveSuspend } = await startPendingSuspend(env);
+      if (transition !== 'muted outcome') audio.setMuted(false, game);
+      bust(env);
+      if (transition === 'mute again') audio.setMuted(true, game);
+      if (transition === 'effects zero') audio.setEffectsVolume(0);
+      if (transition === 'focus lost') audio.setPageActive(false, game);
+      if (transition === 'restart') { startRun(game); audio.newRun(game); }
+      if (transition === 'menu') { game.state = 'menu'; audio.update(game, 0); }
+      if (transition === 'expired') await wait(1050);
+      if (transition === 'resume rejected') ctx.resume = async () => { throw new Error('resume denied'); };
+      resolveSuspend();
+      await flush();
+      if (transition === 'resume rejected') assert.equal(audio.snapshot().failure, 'resume denied');
+      audio.setMuted(false, game);
+      audio.setEffectsVolume(100);
+      audio.setPageActive(true, game);
+      await flush();
+      assert.equal(audio.fx.bustedPlayed, 0);
+      assert.equal(audio.snapshot().outcomePending, false);
+    } finally { audio.dispose(); }
+  });
+}
+
+test('a BUSTED cue plays immediately on a stable running context', async () => {
+  const env = await startDriving(setup());
+  try {
+    bust(env);
+    assert.equal(env.audio.fx.bustedPlayed, 1);
+    assert.equal(env.audio.snapshot().outcomePending, false);
+  } finally { env.audio.dispose(); }
+});
+
 test('the menu is silent and creates nothing until a gesture starts a run', async () => {
   const { audio, contexts, game } = setup();
   for (let i = 0; i < 10; i++) audio.update(game, 1 / 60);

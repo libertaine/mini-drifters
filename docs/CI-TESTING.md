@@ -228,6 +228,8 @@ npm run test:qualify -- --isolate-all
 npm run test:qualify -- --dry-run
 ```
 
+A reviewed candidate can use a targeted plan with explicit suite names. `--files` instead applies the hosted CI selection rules, so changes to shared runtime modules such as `src/main.js` select the full browser plan. Use `--dry-run` to inspect the plan and `--out` with a fresh directory for each execution. Document the scope and keep the full run for the final qualification gate.
+
 ### Isolation, concurrency and qualification integrity
 
 - **Timing-sensitive isolation:** Six suites marked `isolated: true` in `SUITES`
@@ -255,7 +257,7 @@ npm run test:qualify -- --dry-run
   separately and claims its final `--out` directory atomically via non-recursive `mkdir`,
   then writes an exclusive `owner.json` manifest (`invocationId`, `pid`, `startedAt`) and
   writes `plan.json`, `logs/*`, `ci-results/*.json`, and `summary.json` exclusively
-  (`O_CREAT | O_EXCL`). Any existing target path (completed, failed, incomplete, logs-only,
+  (`O_CREAT | O_EXCL`). Keep each first-attempt directory. Diagnose failures from its `summary.json` and logs, then run a focused check into a new directory. Run one browser qualification per checkout to keep checkout-relative screenshots and reports attributable. Any existing target path (completed, failed, incomplete, logs-only,
   empty, or regular file) or concurrent second process targeting the same `--out` fails
   closed (`exit 1`) without modifying any existing artifact.
 - **Incomplete and interrupted runs:** Interrupted or terminated executions preserve

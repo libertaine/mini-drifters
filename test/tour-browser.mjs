@@ -28,7 +28,7 @@ import { extname } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { RECORDS_KEY } from '../src/records.js';
 import { TOUR_STORE_KEY, RESEARCH_TOUR_KEY, summarise } from '../src/tour-store.js';
-import { SERIES_POINTS, createTour, recordRound } from '../src/tour.js';
+import { SERIES_POINTS, TOUR_FIELDS, TOUR_LENGTHS, createTour, recordRound } from '../src/tour.js';
 
 const { chromium, firefox } = await import(process.argv[2] ? pathToFileURL(process.argv[2]) : 'playwright');
 const root = new URL('../', import.meta.url);
@@ -647,6 +647,60 @@ async function persistenceScenarios(browser, { name, step, watch }) {
     }
   };
 
+  await scenario('D-01: Continue shows the active Tour settings for every supported combination', async (context) => {
+    const k = kit(await open(context));
+    for (const length of Object.values(TOUR_LENGTHS)) {
+      for (const field of Object.values(TOUR_FIELDS)) {
+        for (const [handling, name] of [['classic', 'Classic'], ['revised', 'Power']]) {
+          const active = savedTour(createTour({ seed: 4510, length: length.id, field: field.id, handling }));
+          await k.write({ version: 1, active, history: [], bests: {} });
+          await k.menu();
+          assert.equal(await k.focused(), 'tour-resume');
+          assert.ok((await k.continueText()).startsWith(`${length.name} · ${field.name} · ${name} · Round 1 of ${length.rounds}: `));
+        }
+      }
+    }
+  });
+
+  await scenario('D-03: missing or protected storage cannot retire the Tour and leaves visible focus', async (context) => {
+    const page = await open(context);
+    const a = kit(page);
+    const otherPage = await open(context);
+    const b = kit(otherPage);
+    const active = savedTour(createTour({ seed: 4510 }), 'retirement-conflict');
+    const data = { version: 1, active, history: [], bests: {} };
+
+    for (const [replacement, description] of [
+      [null, /saved Tour was removed/],
+      ['{damaged', /saved Tour data is damaged/],
+      [JSON.stringify({ ...data, version: 999 }), /incompatible version or rules/],
+    ]) {
+      await b.write(data);
+      await a.menu();
+      assert.ok(await a.continueShown());
+      if (replacement === null) await otherPage.evaluate((key) => localStorage.removeItem(key), TOUR_STORE_KEY);
+      else await b.write(replacement);
+      await page.locator('#tour-retire').focus();
+      if (replacement === null) {
+        await page.evaluate(() => { window.__padOn = true; window.__frames(3); });
+        await page.evaluate(() => window.__pressPad(0));
+        await a.frames(2);
+      } else await a.key('Enter');
+      assert.match(await a.notice(), description);
+      assert.equal(await a.raw(), replacement);
+      assert.equal(await a.continueShown(), false);
+      assert.equal(await a.focused(), 'tour-start');
+      assert.ok(await page.locator('#tour-start').isVisible());
+    }
+    await b.write(data);
+    await a.menu();
+    await a.fail('read', true);
+    await a.click('#tour-retire');
+    assert.match(await a.notice(), /storage could not be read/);
+    assert.deepEqual(await a.stored(), data);
+    assert.equal(await a.focused(), 'tour-retire');
+  });
+
   await scenario('R2A-1 (MD-007): a retirement that cannot be written says so, keeps the Tour, and a retry records it once', async (context) => {
     const page = await open(context);
     const k = kit(page);
@@ -1137,7 +1191,7 @@ async function persistenceScenarios(browser, { name, step, watch }) {
     await a.fail('read', false);
     await a.click('#tour-start');
     assert.equal(await a.raw(), bytes);
-    assert.match(await a.continueText(), /Window Tour: .*Round 2/);
+    assert.match(await a.continueText(), /^Window Tour: Sprint Tour · Club · Classic · Round 2/);
     const savedView = page.locator('#tour-saved-elsewhere');
     assert.ok(await savedView.isVisible());
     assert.ok((await savedView.textContent()).includes(saved.code));

@@ -896,12 +896,12 @@ function continueTour() {
   beginTourRound();
 }
 
-// Retire says the Tour is in history only once that is saved. If it cannot be, the Tour stays,
-// ready to continue or to retire again. A Tour that was never saved just ends here.
+// Reconcile the menu before choosing focus. A failed retirement may leave
+// a retry available or remove the displayed Tour entirely.
 function retireActiveTour() {
   const t = tourActive();
   if (!t) return;
-  let focus = $('tour-start');
+  let retryRetirement = false;
   if (!tourSaved) {
     tour = null;
     tourNotice = 'Tour retired. It was never saved, so it is not in your Tour history.';
@@ -914,13 +914,21 @@ function retireActiveTour() {
       dropTour();
       tourNotice = 'This Tour was carried on in another tab or window, so it was not retired here.';
     } else {
-      tourNotice = 'The Tour could not be retired, because it could not be saved. It is still here: continue it, or try Retire again.';
-      focus = $('tour-retire');
+      const reason = {
+        missing: 'The saved Tour was removed.',
+        damaged: 'The saved Tour data is damaged.',
+        'read-only': 'The saved Tour data uses an incompatible version or rules.',
+        unavailable: 'Tour storage could not be read.',
+        'write failed': 'Tour storage could not be written.',
+      }[saved.reason] ?? 'The retirement could not be saved.';
+      tourNotice = `The Tour could not be retired. ${reason}`;
+      retryRetirement = true;
     }
   }
   showTourMenu();
   syncScreens();
-  settleFocus(focus, true);
+  const canRetry = retryRetirement && tourActive();
+  settleFocus(canRetry ? $('tour-retire') : retryRetirement ? tourPrimary() : $('tour-start'), true);
 }
 
 // The round's sheet over the grid: the car waits there, paused, until Drive.

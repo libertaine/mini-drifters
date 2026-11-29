@@ -258,6 +258,7 @@ function landscapeOf(course) {
 
 // The poster always shows `titleTrack`, whichever circuit is being driven.
 export function createRenderer(canvas, track, titleTrack = track) {
+  const motionPreference = window.matchMedia('(prefers-reduced-motion: reduce)');
   const ctx = canvas.getContext('2d', { alpha: false });
   const courses = new Map();
   const r = {
@@ -304,7 +305,8 @@ export function createRenderer(canvas, track, titleTrack = track) {
     glowRed: buildGlowSprite(255, 52, 48),
     glowBlue: buildGlowSprite(54, 128, 255),
     glowWarm: buildGlowSprite(255, 232, 168),
-    titleStill: window.matchMedia('(prefers-reduced-motion: reduce)').matches,
+    titleStill: null, // explicit override for scenery comparison tools
+    get reducedMotion() { return this.titleStill ?? motionPreference.matches; },
     width: 0,
     height: 0,
     dpr: 1,
@@ -491,7 +493,7 @@ function pushPoliceSkid(r, a, b, alpha) {
 }
 
 function addShake(r, amount) {
-  if (r.titleStill) return;
+  if (r.reducedMotion) return;
   r.shake.mag = Math.min(5.2, Math.max(r.shake.mag, amount));
 }
 
@@ -986,7 +988,7 @@ function drawHeadlightCones(ctx, x, y, heading, range = 16, width = 5.2, alpha =
 }
 
 function drawSpeedLines(r, car) {
-  if (r.titleStill || car.speed < 32) return;
+  if (r.reducedMotion || car.speed < 32) return;
   const { ctx, width, height } = r;
   const strength = Math.min(1, (car.speed - 32) / 10);
   const dir = Math.atan2(car.vy, car.vx);
@@ -1277,7 +1279,7 @@ function drawMinimap(r, car, ghost, game) {
   ctx.lineWidth = 3.4 / scale;
   ctx.lineJoin = 'round';
   if (!track.pad) ctx.stroke(r.course.road);
-  if (game.mode === 'gymkhana' && game.challenge) drawChallengeMap(ctx, game, 1 / scale);
+  if (game.mode === 'gymkhana' && game.challenge) drawChallengeMap(ctx, game, 1 / scale, r.fxTime, r.reducedMotion);
   else if (game.mode === 'practice') drawPadMap(ctx, track, 1 / scale);
   if (ghost) {
     ctx.fillStyle = GHOST_COLORS.body;
@@ -1456,7 +1458,7 @@ function drawTitleCar(ctx, scene, sprite, time) {
 
 function drawTitleScene(r, step) {
   const { ctx, title: scene, width, height } = r;
-  if (!r.titleStill) r.titleTime += step;
+  if (!r.reducedMotion) r.titleTime += step;
   const time = r.titleTime;
   const visibleWidth = width * (1 - TITLE.panelShare);
   const zoom = Math.min(visibleWidth / TITLE.viewWidth, height / TITLE.viewHeight);
@@ -1595,14 +1597,14 @@ function drawPolice(r, p, alpha, live, unitNum = null) {
   drawHeadlightCones(ctx, x, y, heading, live ? 16 : 13, 4.6, live ? 0.21 : 0.15);
 
   // Alternating red/blue strobe light wash cast onto the street around lit cruisers!
-  const phase = r.titleStill ? 0 : Math.floor((r.fxTime * 1000 + (unitNum ?? 0) * 85) / 145) % 2;
+  const phase = r.reducedMotion ? 0 : Math.floor((r.fxTime * 1000 + (unitNum ?? 0) * 85) / 145) % 2;
   const flash = live && phase === 0;
   if (live) {
     const cos = Math.cos(heading);
     const sin = Math.sin(heading);
     const off = 2.6;
     const rad = 11.5;
-    if (r.titleStill) {
+    if (r.reducedMotion) {
       ctx.globalAlpha = 0.42;
       ctx.drawImage(r.glowRed, x + sin * off - rad, y - cos * off - rad, rad * 2, rad * 2);
       ctx.drawImage(r.glowBlue, x - sin * off - rad, y + cos * off - rad, rad * 2, rad * 2);
@@ -1651,7 +1653,7 @@ function drawPoliceMarker(r, run, pose, bottom = 0) {
   const ey = cy + Math.sin(a) * k;
   const gap = Math.hypot(p.x - pose.x, p.y - pose.y);
   const chasing = !run.police || p.mode === 'pursue';
-  const strobe = !r.titleStill && Math.floor((r.fxTime * 1000) / 180) % 2 === 0;
+  const strobe = !r.reducedMotion && Math.floor((r.fxTime * 1000) / 180) % 2 === 0;
   const accent = !chasing ? '#ffb627' : gap < 30 ? (strobe ? '#ff5a4f' : '#4a8cff') : 'rgba(255,90,79,0.88)';
 
   ctx.save();
@@ -1819,7 +1821,7 @@ function drawStartGantry(r, game) {
 
 // Living trackside atmospheric motion (purely visual, bounded, still under prefers-reduced-motion).
 function drawTracksideLife(r, game, land, yard, view) {
-  const { ctx, fxTime, titleStill } = r;
+  const { ctx, fxTime, reducedMotion: titleStill } = r;
 
   // 1. Original: animated fluttering marshal flags reflecting live race state.
   if (land?.marshals?.length) {
@@ -2053,16 +2055,16 @@ export function drawFrame(r, game, alpha, dt, debug) {
   const land = yard ? null : landscapeOf(r.course);
   const view = { x: r.cam.x, y: r.cam.y, hw: r.width / 2 / r.cam.zoom, hh: r.height / 2 / r.cam.zoom };
   if (yard) {
-    drawDockyardGroundPolished(ctx, view, r.track.bounds, r.fxTime, r.titleStill);
+    drawDockyardGroundPolished(ctx, view, r.track.bounds, r.fxTime, r.reducedMotion);
     drawDockyardSceneryPolished(ctx, yard, view);
   } else if (land) {
     if (land.style === 'grassroots') drawGrass(r);
-    drawLandscapeBelow(ctx, r.track, land, view, r.fxTime, r.titleStill);
+    drawLandscapeBelow(ctx, r.track, land, view, r.fxTime, r.reducedMotion);
   } else drawGrass(r);
   if (r.track.pad) drawPad(ctx, r.track);
   else drawRoad(ctx, r.course, land?.roadColors ?? COLORS, false, r.lapFlash);
   // A gymkhana challenge paints its gates, zones and cones on its pad.
-  if (game.mode === 'gymkhana' && game.challenge) drawChallenge(ctx, game, view, r.fxTime, r.titleStill);
+  if (game.mode === 'gymkhana' && game.challenge) drawChallenge(ctx, game, view, r.fxTime, r.reducedMotion);
   drawSkids(r);
   if (!land && !(game.mode === 'gymkhana' && game.challengeDef?.layout === 'urban')) drawWall(r); // a landscape draws its own perimeter, under its scenery
   if (ghost) drawGhost(r, ghost);
@@ -2096,7 +2098,7 @@ export function drawFrame(r, game, alpha, dt, debug) {
     ctx.restore();
   }
   if (!r.track.pad) drawStartGantry(r, game);
-  if (urban) drawUrbanAbove(ctx, urban, game.challenge, view, r.fxTime);
+  if (urban) drawUrbanAbove(ctx, urban, game.challenge, view, r.reducedMotion ? 0 : r.fxTime);
   else if (land) drawLandscapeAbove(ctx, land, view);
   else if (!yard) drawTrees(r);
   if (!urban) drawTracksideLife(r, game, land, yard, view);
@@ -2112,11 +2114,11 @@ export function drawFrame(r, game, alpha, dt, debug) {
         : wonGymkhana ? '#5fd38a'
           : outcome === 'low profile' ? '#ffb627' : outcome === 'lost them' ? '#ff7a3d' : '#5fd38a';
       r.celebrate = { run: key, x: pose.x, y: pose.y, age: 0, color };
-    } else if (!game.paused && !r.titleStill) {
+    } else if (!game.paused && !r.reducedMotion) {
       r.celebrate.age = Math.min(1.4, r.celebrate.age + step);
     }
     const c = r.celebrate;
-    const t = r.titleStill ? 0.35 : c.age / 1.4;
+    const t = r.reducedMotion ? 0.35 : c.age / 1.4;
     if (t < 1) {
       const ease = 1 - (1 - t) ** 3;
       const radius = 3.5 + ease * 24;

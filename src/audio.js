@@ -22,6 +22,7 @@ const RESUME_RETRY_MS = 1000;
 const SILENCE_TIME = 0.012;    // pause, mute, focus loss: gone at once, without a click
 const SILENCE_SUSPEND_MS = 80;
 const FINISH_FADE_TIME = 0.45;
+const OUTCOME_WAIT_MS = 1000;  // discard feedback if the audio device is slow to return
 const FINISH_SUSPEND_MS = 2400;
 const RESTART_GAP = 0.35;      // long enough for the old engine note to fall to idle unheard
 const APPLY_INTERVAL = 1 / 30; // the voices glide between updates, so 30 Hz is plenty
@@ -144,37 +145,46 @@ export class GameAudio {
     this.guard(() => {
       const s = this.session;
       const outcome = kind.startsWith('outcome-');
-      if (!s || s.ctx.state !== 'running' || this.effectsVolume === 0) return;
+      if (!s || this.effectsVolume === 0) return;
       if (outcome) {
         if (!this.audible() || (this.mode !== 'live' && this.mode !== 'fade')) return;
-        this.stopOutcomeCues(s);
-        let voice;
-        if (kind === 'outcome-busted') {
-          if (s.siren && !s.sirenDuckUntil) {
-            s.siren.duck(0.22, 0.95);
-            s.sirenDuckUntil = s.ctx.currentTime + 1.0;
-            this.fx.sirenDucked = true;
-            this.fx.sirenActive = false;
+        if (s.suspending || s.resuming) {
+          const game = this.lastGame;
+          if (game?.state === 'finished') {
+            s.pendingOutcome ??= { kind, detail, game, runId: game.runId, expires: performance.now() + OUTCOME_WAIT_MS };
           }
-          voice = playBustedVoice(s.ctx, s.effects, s.bustedBuffer);
-          if (voice) {
-            this.fx.bustedPlayed += 1;
-            if (voice.spoken) this.fx.bustedSpoken += 1;
-            else this.fx.bustedFallback += 1;
-          }
-        } else {
-          voice = playCue(s.ctx, s.effects, kind, detail);
-        }
-        if (voice) { s.outcomeVoices = [voice]; this.fx.cues += 1; this.fx.lastCue = kind; }
+        } else if (s.ctx.state === 'running') this.playOutcome(s, kind, detail);
         return;
       }
-      if (this.mode !== 'live') return;
+      if (this.mode !== 'live' || s.ctx.state !== 'running') return;
       const now = s.ctx.currentTime;
       s.cueVoices = (s.cueVoices ?? []).filter((v) => v.end > now);
       if (s.cueVoices.length >= FX_LIMITS.cueMaxVoices) return;
       const voice = playCue(s.ctx, s.master, kind, detail);
       if (voice) { s.cueVoices.push(voice); this.fx.cues += 1; this.fx.lastCue = kind; }
     });
+  }
+
+  playOutcome(s, kind, detail) {
+    this.stopOutcomeCues(s);
+    let voice;
+    if (kind === 'outcome-busted') {
+      if (s.siren && !s.sirenDuckUntil) {
+        s.siren.duck(0.22, 0.95);
+        s.sirenDuckUntil = s.ctx.currentTime + 1.0;
+        this.fx.sirenDucked = true;
+        this.fx.sirenActive = false;
+      }
+      voice = playBustedVoice(s.ctx, s.effects, s.bustedBuffer);
+      if (voice) {
+        this.fx.bustedPlayed += 1;
+        if (voice.spoken) this.fx.bustedSpoken += 1;
+        else this.fx.bustedFallback += 1;
+      }
+    } else {
+      voice = playCue(s.ctx, s.effects, kind, detail);
+    }
+    if (voice) { s.outcomeVoices = [voice]; this.fx.cues += 1; this.fx.lastCue = kind; }
   }
 
   stopSiren(s = this.session) {
@@ -189,7 +199,10 @@ export class GameAudio {
 
   stopOutcomeCues(s = this.session) {
     for (const voice of s?.outcomeVoices ?? []) voice.stop();
-    if (s) s.outcomeVoices = [];
+    if (s) {
+      s.outcomeVoices = [];
+      s.pendingOutcome = null;
+    }
   }
 
   stopSmashes(s = this.session, { keepSiren = false } = {}) {
@@ -308,7 +321,6 @@ export class GameAudio {
   // Once per rendered frame, after the simulation has advanced.
   update(game, dt) {
     this.guard(() => {
-      this.lastGame = game;
       if (game.state === 'menu') {
         if (this.session) this.sync(game);
         return;
@@ -390,6 +402,9 @@ export class GameAudio {
       tire: s?.tireState ?? 'none',
       tireFailures: [...(s?.tireFailures ?? [])],
       contextState: s?.ctx.state ?? 'closed',
+      suspending: !!s?.suspending,
+      resuming: !!s?.resuming,
+      outcomePending: !!s?.pendingOutcome,
       contextsCreated: this.contextsCreated,
       sourceCount: (s?.engine?.sourceCount ?? 0) + (s?.tire?.sourceCount ?? 0),
       rpm: this.audioState.rpm,
@@ -461,7 +476,7 @@ export class GameAudio {
       const n = ctx.createGain(); n.gain.value = value; nodes.push(n); return n;
     };
     const s = {
-      ctx, nodes, abort: new AbortController(), started: false, resuming: false, nextResumeAt: 0,
+      ctx, nodes, abort: new AbortController(), started: false, suspending: false, resuming: false, nextResumeAt: 0,
       engine: null, engineKind: 'none', engineFailures: [], tire: null, tireState: 'waiting', tireFailures: [],
       bustedBuffer: null, bustedState: 'idle', bustedFailures: [], sirenDuckUntil: 0,
       timers: new Set(),
@@ -488,6 +503,7 @@ export class GameAudio {
   }
 
   sync(game) {
+    this.lastGame = game;
     const next = this.modeFor(game);
     const changed = next !== this.mode;
     this.mode = next;
@@ -498,19 +514,15 @@ export class GameAudio {
       this.stopSmashes(s, { keepSiren: bustedFade });
       if (next === 'silent') this.stopOutcomeCues(s);
     }
-    if (next === 'live' || this.musicWanted()) {
-      this.clearSuspend(s);
-      // A context made inside a gesture may already be running, so the first
-      // resume still has to happen: it is what starts the loading.
-      if (!s.started || s.ctx.state !== 'running') this.resume(s);
-    }
+    if (next === 'live' || this.musicWanted()) this.clearSuspend(s);
+    this.reconcileContext(s);
     if (next === 'live') {
       if (changed) smooth(s.gate.gain, 1, s.ctx, 0.03);
     } else if (changed) {
       if (next === 'silent') {
         smooth(s.gate.gain, 0, s.ctx, SILENCE_TIME);
         this.scheduleSuspend(s, SILENCE_SUSPEND_MS);
-      } else if (s.ctx.state === 'running') {
+      } else {
         smooth(s.gate.gain, 0, s.ctx, FINISH_FADE_TIME);
         this.scheduleSuspend(s, FINISH_SUSPEND_MS);
       }
@@ -543,6 +555,19 @@ export class GameAudio {
     gain.setTargetAtTime(1, s.ctx.currentTime + RESTART_GAP, 0.05);
   }
 
+  reconcileContext(s) {
+    const pending = s.pendingOutcome;
+    const game = this.lastGame;
+    if (pending && (!this.audible() || this.effectsVolume === 0 || this.mode !== 'fade'
+      || game !== pending.game || game.runId !== pending.runId || game.state !== 'finished'
+      || performance.now() >= pending.expires)) s.pendingOutcome = null;
+    if (s.suspending || s.resuming) return;
+    if (this.mode !== 'live' && !this.musicWanted() && !s.pendingOutcome) return;
+    // The first resume starts loading, even on browsers that create a running context.
+    if (!s.started || s.ctx.state !== 'running') this.resume(s);
+    else if (s.pendingOutcome) this.playOutcome(s, pending.kind, pending.detail);
+  }
+
   resume(s) {
     const now = performance.now();
     if (s.resuming || now < s.nextResumeAt) return;
@@ -563,8 +588,11 @@ export class GameAudio {
         s.started = true;
         this.load(s);
       }
-      // The player may have paused while the context was still waking up.
-      if (this.mode !== 'live') this.scheduleSuspend(s, SILENCE_SUSPEND_MS);
+      this.reconcileContext(s);
+      // A silence timer may have elapsed while the device was still waking.
+      if (!s.suspendTimer && this.mode !== 'live' && !this.musicWanted()) {
+        this.scheduleSuspend(s, this.mode === 'fade' ? FINISH_SUSPEND_MS : SILENCE_SUSPEND_MS);
+      }
       this.notify();
     }).catch((error) => {
       clearTimeout(timer); s.timers.delete(timer);
@@ -576,10 +604,17 @@ export class GameAudio {
     this.clearSuspend(s);
     s.suspendTimer = setTimeout(() => {
       s.suspendTimer = null;
-      if (this.session === s && this.mode !== 'live' && !this.musicWanted() && s.ctx.state === 'running') {
-        s.ctx.suspend().catch(() => {});
-      }
+      if (this.session === s && !s.suspending && !s.resuming
+        && this.mode !== 'live' && !this.musicWanted() && s.ctx.state === 'running') this.suspend(s);
     }, delay);
+  }
+
+  async suspend(s) {
+    s.suspending = true;
+    try { await s.ctx.suspend(); } catch { /* the gates still silence the output */ }
+    if (this.session !== s) return;
+    s.suspending = false;
+    this.guard(() => this.reconcileContext(s));
   }
 
   clearSuspend(s) {

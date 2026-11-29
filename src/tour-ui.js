@@ -172,7 +172,7 @@ export function createTourUi({ $, trackName, trackMeta, formatNumber, onChoice }
       if (active) {
         const s = standings(active).find((r) => r.player);
         const where = active.results.length === 0 ? 'Not started' : `${ordinal(s.position)} on ${pts(s.points)}`;
-        setText('tour-continue-text', `${savedElsewhere ? 'Window Tour: ' : ''} · Round ${active.round + 1} of ${active.lineup.length}: ${trackName(active.lineup[active.round])}. ${where}. ${jokerSummary(active)}`);
+        setText('tour-continue-text', `${savedElsewhere ? 'Window Tour: ' : ''}${settings(active)} · Round ${active.round + 1} of ${active.lineup.length}: ${trackName(active.lineup[active.round])}. ${where}. ${jokerSummary(active)}`);
       }
       setText('tour-start', active ? 'New Tour' : 'Start Tour');
       setText('tour-notice', notice ?? '');

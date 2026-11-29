@@ -740,6 +740,58 @@ async function check(name, engine) {
     assert.equal(rmAnim.vignette, 'none');
     assert.equal(rmAnim.banner, 'none');
     ok('Reduced motion keeps title still and disables pursuit/banner CSS animations');
+    // Capture real minimap draws on the same renderer as the preference changes.
+    const setMotion = async (reducedMotion) => {
+      await rmPage.emulateMedia({ reducedMotion });
+      await rmPage.waitForFunction((reduce) => {
+        const requested = matchMedia('(prefers-reduced-motion: reduce)').matches === reduce;
+        return requested && (!window.__renderMotion || window.__renderMotion() === reduce);
+      }, reducedMotion === 'reduce', { polling: 25, timeout: 3000 });
+    };
+    await setMotion('no-preference');
+    await rmPage.evaluate(async () => {
+      const from = (file) => import(new URL(`./src/${file}`, location.href));
+      const [{ createGame, startRun }, { createDriverChallenge }, { createRenderer, drawFrame }] =
+        await Promise.all([from('game.js'), from('getaway-driver.js'), from('render.js')]);
+      const game = createGame();
+      startRun(game, { mode: 'gymkhana', challenge: createDriverChallenge() });
+      game.state = 'racing';
+      game.challenge.police[0].lights = true;
+      const renderer = createRenderer(document.createElement('canvas'), game.track);
+      window.__renderMotion = () => renderer.reducedMotion;
+      const ctx = renderer.ctx;
+      const fill = ctx.fill.bind(ctx);
+      let policeColor;
+      ctx.fill = (...args) => {
+        const color = String(ctx.fillStyle).replaceAll(' ', '');
+        if (color === 'rgba(61,123,255,0.28)' || color === 'rgba(255,90,79,0.28)') policeColor = color;
+        return fill(...args);
+      };
+      window.__urbanMotion = (paused) => {
+        game.paused = paused;
+        const colors = [];
+        for (let i = 0; i < 9; i += 1) {
+          policeColor = null;
+          drawFrame(renderer, game, 1, 1 / 30, false);
+          colors.push(policeColor);
+        }
+        return { colors: [...new Set(colors)], reduced: renderer.reducedMotion, ticks: game.ticks };
+      };
+    });
+    const captureMotion = (paused) => rmPage.evaluate((freeze) => window.__urbanMotion(freeze), paused);
+    const live = await captureMotion(false);
+    assert.equal(live.colors.length, 2, 'live police marker flashes in ordinary motion');
+    const paused = await captureMotion(true);
+    assert.equal(paused.colors.length, 1, 'paused police marker holds its phase');
+    assert.deepEqual(await captureMotion(true), paused, 'paused redraw keeps the same phase');
+    await setMotion('reduce');
+    const reduced = await captureMotion(false);
+    assert.deepEqual(reduced, { colors: ['rgba(255,90,79,0.28)'], reduced: true, ticks: 0 });
+    await setMotion('no-preference');
+    const restored = await captureMotion(false);
+    assert.equal(restored.reduced, false);
+    assert.deepEqual(restored.colors.toSorted(), live.colors.toSorted());
+    ok('Getaway minimap preserves threat markers through pause and live reduced-motion changes');
     await rmCtx.close();
 
     // --- 4. Collision feedback lifecycle (MD-001 grouped wall impacts & zero-tick scenery deduplication) ---
