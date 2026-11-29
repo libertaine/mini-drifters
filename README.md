@@ -12,7 +12,7 @@ A small top-down arcade drifting game for the browser. Throw a muscle car sidewa
 
 It runs in a desktop browser with a keyboard or a standard-mapped controller. There's nothing to install and no account to create.
 
-**Current version: v0.9.0.** The link above always plays the latest version. Earlier versions are listed under [Releases](#releases).
+**Current version: v0.10.0.** The link above always plays the latest version. Earlier versions are listed under [Releases](#releases).
 
 ## What's in it
 
@@ -219,6 +219,7 @@ npm test
 
 | Version | Highlights |
 |---|---|
+| [v0.10.0](https://github.com/libertaine/mini-drifters/releases/tag/v0.10.0) | Reliability release: more dependable Circuit Tour saves, impact and result feedback, paused and reduced-motion presentation, clearer Tour menus, and a supported qualification command |
 | [v0.9.0](https://github.com/libertaine/mini-drifters/releases/tag/v0.9.0) | Four new circuits (Runway 27, Redline Mesa, Headland Run, Nightshift Viaduct) for seven in all, a redesigned Tracks sheet, and Circuit Tour: a championship against five rivals with a Joker and a double-points final |
 | [v0.8.0](https://github.com/libertaine/mini-drifters/releases/tag/v0.8.0) | Getaway Driver, dusk city/pursuit overhaul & Busted announcer voice, Tracks/Practice Pad/Gymkhana visual & audio polish, Umami analytics, tutorial steering hint, and risk-based CI |
 | [v0.7.0](https://github.com/libertaine/mini-drifters/releases/tag/v0.7.0) | Gymkhana medals, saved reference ghosts, Getaway: Get the Footage, and Tracks, Gymkhana and Getaway menus |
@@ -251,6 +252,7 @@ Full notes for every version are on the [Releases page](https://github.com/liber
 | [RADIO](docs/RADIO.md) | The radio and its provisional music |
 | [ANALYTICS](docs/ANALYTICS.md) | What the published game counts, the event contract, and how to opt out |
 | [ROADMAP](docs/ROADMAP.md) | What each version contained, and what might come next |
+| [v0.10.0 release notes](docs/RELEASE-v0.10.0.md) | Reliability and cleanup: Tour saves, feedback timing, presentation fixes, compatibility, qualification and known limits |
 | [v0.9.0 release notes](docs/RELEASE-v0.9.0.md) | Seven circuits, the Tracks redesign and Circuit Tour: compatibility, qualification and known limits |
 | [v0.8.0 release notes](docs/RELEASE-v0.8.0.md) | Getaway Driver, visual/audio polish across cities, circuits, Practice Pad & Gymkhana, analytics, compatibility and known limits |
 | [v0.7.0 release notes](docs/RELEASE-v0.7.0.md) | Medals, reference ghosts, Getaway and menus: compatibility and known limits |

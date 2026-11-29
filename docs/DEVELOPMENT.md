@@ -105,9 +105,9 @@ Changes reach `main` through a pull request, and the `test` check must pass befo
 
 Each simulation step records significant impacts in the frame buffer. The render and sound consumers handle each impact serial once per run, using their existing thresholds. A finishing frame can still emit impact audio, sparks and shake. Zero-tick redraws and cosmetic renderer resets do not replay consumed impacts. Reduced motion suppresses collision shake while preserving sparks.
 
-Getaway outcome cues use the existing effects volume. When a suspend or resume is pending, the audio session can retain one eligible finishing cue for up to one second. It clears the cue on mute, zero effects volume, focus loss, restart, menu return or disposal. The game continues independently of audio readiness. The normal silence and finish timers still suspend audio when idle.
+Outcome cues, such as Getaway's BUSTED, circuit results, Gymkhana medals and Tour trophies, use the existing effects volume. When a suspend or resume is pending, the audio session can retain one eligible finishing cue for up to one second. It clears the cue on mute, zero effects volume, focus loss, restart, menu return, a new run, expiry or disposal, and never replays it afterwards. The game continues independently of audio readiness. The normal silence and finish timers still suspend audio when idle.
 
-Getaway fallback guidance uses the distance to building and prop bounds for its local corner search. Line-of-sight checks still use the full set of obstacles. The guide and minimap use pause-frozen presentation time, and the renderer reads reduced-motion preference changes without a reload.
+Getaway fallback guidance uses the distance to building and prop bounds for its local corner search. Line-of-sight checks still use the full set of obstacles. The guide and minimap use the renderer's presentation clock, which stops while paused and on the result screen, so their markers hold still there. The renderer also follows reduced-motion preference changes without a reload.
 
 ## Project layout
 
