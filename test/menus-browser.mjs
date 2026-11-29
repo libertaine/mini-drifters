@@ -4,11 +4,9 @@ import { openTracks, startTrackWithEnter } from './support/track-menu.mjs';
 //   node test/menus-browser.mjs [/path/to/playwright/index.mjs]
 // Screenshots of every screen at every supported size go to artifacts/.
 import assert from 'node:assert/strict';
-import http from 'node:http';
-import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
-import { extname } from 'node:path';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { RADIO_FILES } from '../src/radio-stations.js';
+import { startPagesServer } from './support/local-server.mjs';
 
 const { chromium, firefox } = await import(process.argv[2] ? pathToFileURL(process.argv[2]) : 'playwright');
 
@@ -16,23 +14,8 @@ const root = new URL('../', import.meta.url);
 const artifact = (name) => fileURLToPath(new URL(`artifacts/menus-${name}`, root));
 await mkdir(new URL('artifacts/', root), { recursive: true });
 
-const siteFiles = ['index.html', 'style.css', 'audio-lab/assets/tire-foley.mp3', 'audio-lab/assets/ATTRIBUTION.md',
-  ...['idle', 'mid', 'load', 'high'].map((key) => `audio-lab/assets/coyote-local/${key}.wav`), ...RADIO_FILES,
-  ...(await readdir(new URL('src/', root))).map((name) => `src/${name}`)];
-const types = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mp3': 'audio/mpeg', '.wav': 'audio/wav', '.md': 'text/plain; charset=utf-8' };
-const server = http.createServer(async (req, res) => {
-  const path = new URL(req.url, 'http://localhost').pathname;
-  const file = path === '/mini-drifters/' ? 'index.html' : path.replace('/mini-drifters/', '');
-  if (!siteFiles.includes(file)) {
-    res.writeHead(404);
-    res.end('Not found');
-    return;
-  }
-  res.writeHead(200, { 'Content-Type': types[extname(file)] });
-  res.end(await readFile(new URL(file, root)));
-});
-await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
-const BASE = `http://127.0.0.1:${server.address().port}/mini-drifters/`;
+const pagesServer = await startPagesServer({ root });
+const BASE = pagesServer.url;
 const ORIGIN = new URL(BASE).origin;
 
 const SIZES = [[1920, 1080], [1366, 768], [1024, 600]];
@@ -534,7 +517,7 @@ const report = [];
 try {
   for (const [name, engine] of Object.entries({ chromium, firefox })) report.push(await check(name, engine));
 } finally {
-  server.close();
+  await pagesServer.stop();
 }
 await writeFile(artifact('report.json'), JSON.stringify(report, null, 2));
 for (const r of report) console.log(`${r.name} ${r.version}: ${r.passed ? 'PASSED' : `FAILED: ${r.error}`}`);

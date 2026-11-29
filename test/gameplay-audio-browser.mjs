@@ -1,6 +1,6 @@
 import { startTrackWithEnter } from './support/track-menu.mjs';
 import { openTracks } from './support/track-menu.mjs';
-import { startLocalServer } from './support/local-server.mjs';
+import { startLocalServer, startPagesServer } from './support/local-server.mjs';
 // Gameplay audio in real browsers, using real key presses and real Web Audio. It
 // measures the graph's output level. That proves signal or silence reached the
 // destination; it does not prove anything sounded good, and no human listened here.
@@ -12,12 +12,9 @@ import { startLocalServer } from './support/local-server.mjs';
 // Optional argument: absolute path to an existing Playwright index.mjs.
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import http from 'node:http';
 import { existsSync } from 'node:fs';
-import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
-import { extname } from 'node:path';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { RADIO_FILES } from '../src/radio-stations.js';
 
 const { chromium, firefox } = await import(process.argv[2] ? pathToFileURL(process.argv[2]) : 'playwright');
 const root = new URL('../', import.meta.url);
@@ -28,22 +25,10 @@ const SILENCE = 0.0005;
 const provenance = JSON.parse(await readFile(new URL('docs/COYOTE-PROVENANCE.json', root), 'utf8'));
 const COYOTE_FILES = ['idle', 'mid', 'load', 'high'];
 const COYOTE_PATH = (key) => new URL(`audio-lab/assets/coyote-local/${key}.wav`, root);
-const TYPES = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mp3': 'audio/mpeg', '.wav': 'audio/wav', '.md': 'text/plain; charset=utf-8' };
 
 // The same files the deploy job publishes.
-const PUBLISHED_AUDIO = ['audio-lab/assets/tire-foley.mp3', 'audio-lab/assets/busted-voice.wav', 'audio-lab/assets/ATTRIBUTION.md', ...COYOTE_FILES.map((key) => `audio-lab/assets/coyote-local/${key}.wav`)];
-const siteFiles = ['index.html', 'style.css', ...PUBLISHED_AUDIO, ...RADIO_FILES, ...(await readdir(new URL('src/', root))).map((name) => `src/${name}`)];
-
 async function serveLikePages() {
-  const server = http.createServer(async (req, res) => {
-    const path = new URL(req.url, 'http://localhost').pathname;
-    const file = path === '/mini-drifters/' ? 'index.html' : path.replace('/mini-drifters/', '');
-    if (!siteFiles.includes(file)) { res.writeHead(404); res.end('Not found'); return; }
-    res.writeHead(200, { 'Content-Type': TYPES[extname(file)] });
-    res.end(await readFile(new URL(file, root)));
-  });
-  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
-  return { url: `http://127.0.0.1:${server.address().port}/mini-drifters/`, stop: () => server.close() };
+  return startPagesServer({ root });
 }
 
 async function serveLocal(port = 0) {
@@ -581,7 +566,7 @@ try {
     }
   }
 } finally {
-  pages.stop();
+  await pages.stop();
   await local.stop();
 }
 

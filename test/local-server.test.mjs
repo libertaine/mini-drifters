@@ -7,7 +7,7 @@ import http from 'node:http';
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { startLocalServer } from './support/local-server.mjs';
+import { publishedSiteFiles, startLocalServer, startPagesServer } from './support/local-server.mjs';
 
 test('startLocalServer allocates a dynamic port, verifies Mini Drifters HTML, and stops cleanly', async () => {
   const srv = await startLocalServer({ port: 0 });
@@ -67,4 +67,52 @@ test('startLocalServer does not treat arbitrary stdout lines as server readiness
   } finally {
     await rm(dir, { recursive: true, force: true });
   }
+});
+
+test('startPagesServer serves only strict published assets, rejects dev/private paths, and supports concurrent ephemeral servers', async () => {
+  const siteFiles = await publishedSiteFiles();
+  assert.ok(siteFiles.includes('index.html'));
+  assert.ok(siteFiles.includes('style.css'));
+  assert.ok(siteFiles.includes('audio-lab/assets/busted-voice.wav'), 'publishedSiteFiles includes busted-voice.wav');
+  assert.ok(siteFiles.includes('audio-lab/assets/tire-foley.mp3'));
+  assert.ok(siteFiles.includes('src/main.js'));
+  assert.ok(!siteFiles.includes('server.mjs'));
+  assert.ok(!siteFiles.includes('package.json'));
+  assert.ok(!siteFiles.includes('audio-lab/index.html'));
+
+  const [a, b] = await Promise.all([
+    startPagesServer(),
+    startPagesServer({ extraFiles: ['test/support/drivers.mjs'] }),
+  ]);
+  try {
+    assert.notEqual(a.port, b.port, 'concurrent Pages servers receive independent ephemeral ports');
+    assert.equal((await fetch(a.url)).status, 200);
+    const bustedRes = await fetch(`${a.url}audio-lab/assets/busted-voice.wav`);
+    assert.equal(bustedRes.status, 200);
+    assert.equal(bustedRes.headers.get('content-type'), 'audio/wav');
+
+    // Non-published, dev-only, wrong-prefix, and traversal paths must all return 404.
+    for (const blocked of [
+      `${a.origin}/index.html`,
+      `${a.url}server.mjs`,
+      `${a.url}package.json`,
+      `${a.url}audio-lab/index.html`,
+      `${a.url}audio-lab/assets/engine-low.wav`,
+      `${a.url}audio-lab/assets/engine-high.wav`,
+      `${a.url}test/support/drivers.mjs`,
+      `${a.url}../server.mjs`,
+    ]) {
+      assert.equal((await fetch(blocked)).status, 404, blocked);
+    }
+
+    // Extra test-only file is opt-in per server instance, without mutating sibling instances.
+    assert.equal((await fetch(`${b.url}test/support/drivers.mjs`)).status, 200);
+  } finally {
+    await a.stop();
+    await b.stop();
+  }
+
+  // Stop is idempotent and closes the listener cleanly.
+  await a.stop();
+  await assert.rejects(() => fetch(a.url), /fetch failed|ECONNREFUSED/i);
 });

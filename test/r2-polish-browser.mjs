@@ -309,11 +309,117 @@ async function check(name, engine) {
     await ctx.close();
 
     // --- 2. Live Web Audio FX & Siren lifecycle ---
+    const installBustedTrace = async (targetPage) => {
+      await targetPage.evaluate(() => {
+        window.__bustedTrace = [];
+        window.__bustedRafFrames = 0;
+        const sample = (tag) => {
+          const m = window.__miniDrifters;
+          if (!m) return null;
+          const a = m.audio();
+          const fx = m.fxAudio();
+          const g = m.game;
+          const ch = g.challenge;
+          return {
+            tag,
+            atMs: Number(performance.now().toFixed(2)),
+            ctx: a.contextState,
+            mode: a.mode,
+            muted: a.muted,
+            effectsVolume: a.effectsVolume,
+            failure: a.failure,
+            bustedState: fx.bustedState,
+            sirenActive: fx.sirenActive,
+            sirenDucked: fx.sirenDucked,
+            bustedPlayed: fx.bustedPlayed,
+            bustedSpoken: fx.bustedSpoken,
+            bustedFallback: fx.bustedFallback,
+            cues: fx.cues,
+            lastCue: fx.lastCue,
+            gameState: g.state,
+            paused: g.paused,
+            ticks: g.ticks,
+            runId: g.runId,
+            phase: ch?.phase ?? null,
+            reason: ch?.reason ?? null,
+            meter: ch ? Number((ch.meter ?? 0).toFixed(4)) : null,
+            pursuing: ch?.pursuing ?? null,
+            visibility: document.visibilityState,
+            focused: document.hasFocus(),
+            rafFrames: window.__bustedRafFrames,
+          };
+        };
+        window.__recordBustedMark = (tag) => {
+          const entry = sample(tag);
+          if (!entry) return null;
+          window.__bustedTrace.push(entry);
+          if (window.__bustedTrace.length > 24) window.__bustedTrace.shift();
+          return entry;
+        };
+        const tickRaf = () => {
+          window.__bustedRafFrames += 1;
+          if (window.__bustedTraceActive) requestAnimationFrame(tickRaf);
+        };
+        window.__bustedTraceActive = true;
+        requestAnimationFrame(tickRaf);
+      });
+    };
+
+    const captureBustedDiagnostics = async (targetPage, label) => {
+      const snap = await targetPage.evaluate((tag) => {
+        const m = window.__miniDrifters;
+        const a = m.audio();
+        const fx = m.fxAudio();
+        const g = m.game;
+        const ch = g.challenge;
+        const mark = window.__recordBustedMark?.(tag) ?? null;
+        return {
+          label: tag,
+          capturedAtMs: Number(performance.now().toFixed(2)),
+          audio: {
+            contextState: a.contextState,
+            mode: a.mode,
+            muted: a.muted,
+            effectsVolume: a.effectsVolume,
+            failure: a.failure,
+            sourceCount: a.sourceCount,
+            contextsCreated: a.contextsCreated,
+          },
+          fx,
+          game: {
+            state: g.state,
+            paused: g.paused,
+            ticks: g.ticks,
+            runId: g.runId,
+            carSpeed: Number(g.car.speed.toFixed(3)),
+            challenge: ch ? {
+              phase: ch.phase,
+              reason: ch.reason ?? null,
+              meter: Number((ch.meter ?? 0).toFixed(4)),
+              pursuing: !!ch.pursuing,
+              time: Number((ch.time ?? 0).toFixed(3)),
+              eventSerial: ch.eventSerial ?? 0,
+              event: ch.event ?? null,
+            } : null,
+          },
+          page: {
+            visibilityState: document.visibilityState,
+            hasFocus: document.hasFocus(),
+            rafFrames: window.__bustedRafFrames ?? 0,
+          },
+          mark,
+          trace: [...(window.__bustedTrace ?? [])],
+        };
+      }, label);
+      return { browser: name, ...snap, pageErrors: [...errors] };
+    };
+
     const audioCtx = await browser.newContext({ viewport: { width: 1366, height: 768 } });
     const audioPage = await audioCtx.newPage();
     audioPage.on('pageerror', (e) => errors.push(`${name}-audio: ${e.message}`));
     await audioPage.goto(base);
     await audioPage.waitForFunction(() => window.__miniDrifters, null, { polling: 50 });
+    await installBustedTrace(audioPage);
 
     // Start Getaway Driver via real click gesture so AudioContext runs.
     // Linux Firefox in headless CI has no audio output device, so AudioContext.resume()
@@ -410,18 +516,56 @@ async function check(name, engine) {
       assert.ok(liveFx.cues >= 1, `chase cue played (${liveFx.cues})`);
       assert.ok(liveFx.impacts >= 1, `impact thump played (${liveFx.impacts})`);
 
+      await audioPage.evaluate(() => {
+        window.__miniDrifters.game.challenge.meter = 0;
+        window.__recordBustedMark?.('before-pause-toggle');
+      });
       await audioPage.keyboard.press('KeyP');
       await audioPage.waitForFunction(() => window.__miniDrifters.fxAudio().sirenActive === false, null, { timeout: 2000 });
       await audioPage.keyboard.press('KeyP');
       await audioPage.waitForFunction(() => window.__miniDrifters.fxAudio().sirenActive === true, null, { timeout: 2000 });
+      await audioPage.evaluate(() => {
+        window.__miniDrifters.game.challenge.meter = 0;
+        window.__recordBustedMark?.('before-mute-toggle');
+      });
       await audioPage.click('#sound'); // mute
       await audioPage.waitForFunction(() => window.__miniDrifters.fxAudio().sirenActive === false, null, { timeout: 2000 });
+      await audioPage.evaluate(() => {
+        window.__miniDrifters.game.challenge.meter = 0;
+        window.__recordBustedMark?.('before-unmute-toggle');
+      });
       await audioPage.click('#sound'); // unmute
-      await audioPage.waitForFunction(() => window.__miniDrifters.fxAudio().sirenActive === true, null, { timeout: 2000 });
+      await audioPage.waitForFunction(() => {
+        const m = window.__miniDrifters;
+        const a = m.audio();
+        const fx = m.fxAudio();
+        return a.contextState === 'running' && a.mode === 'live' && fx.sirenActive === true;
+      }, null, { timeout: 2000 });
 
       // 3) Offline BUSTED voice asset decodes in Getaway, triggers once on actual bust with siren ducking,
       //    and cancels immediately on retry (R).
+      // Wait past SILENCE_SUSPEND_MS (80 ms) after unmuting and confirm AudioContext remains
+      // 'running' with live siren and active racing state before injecting the 1-tick bust.
       await audioPage.waitForFunction(() => window.__miniDrifters.fxAudio().bustedState === 'ready', null, { timeout: 4000 });
+      await audioPage.evaluate(() => {
+        const g = window.__miniDrifters.game;
+        if (g.state === 'racing' && g.challenge) g.challenge.meter = 0;
+        window.__unmuteSettledStart = performance.now();
+        window.__recordBustedMark?.('post-unmute-settle-start');
+      });
+      await audioPage.waitForFunction(() => {
+        const m = window.__miniDrifters;
+        const a = m.audio();
+        const fx = m.fxAudio();
+        return performance.now() - window.__unmuteSettledStart >= 110
+          && a.contextState === 'running'
+          && a.mode === 'live'
+          && fx.sirenActive === true
+          && fx.bustedState === 'ready'
+          && m.game.state === 'racing'
+          && !m.game.paused;
+      }, null, { timeout: 3000 });
+      const preBust = await captureBustedDiagnostics(audioPage, 'pre-bust');
       await audioPage.evaluate(() => {
         const g = window.__miniDrifters.game;
         const cop = g.challenge.police.find((u) => u.mode === 'pursue') ?? g.challenge.police[1];
@@ -433,12 +577,16 @@ async function check(name, engine) {
         g.car.vx = 0; g.car.vy = 0;
         g.challenge.pursuing = true;
         g.challenge.meter = 0.995;
+        window.__recordBustedMark?.('bust-injected');
       });
       await audioPage.waitForFunction(() => window.__miniDrifters.game.state === 'finished', null, { timeout: 3000 });
-      const bustedFx = await audioPage.evaluate(() => window.__miniDrifters.fxAudio());
-      assert.equal(bustedFx.bustedPlayed, 1, 'BUSTED triggers once on police bust');
-      assert.equal(bustedFx.bustedSpoken, 1, 'offline spoken busted-voice.wav played');
-      assert.equal(bustedFx.sirenDucked, true, 'siren ducks underneath the BUSTED voice');
+      const postBust = await captureBustedDiagnostics(audioPage, 'post-bust');
+      const bustedFx = postBust.fx;
+      const bustedDiag = () => `\nBUSTED diagnostics:\n${JSON.stringify({ preBust, postBust }, null, 2)}`;
+      assert.equal(postBust.game.challenge?.reason, 'busted', `mission finished by police bust${bustedDiag()}`);
+      assert.equal(bustedFx.bustedPlayed, 1, `BUSTED triggers once on police bust${bustedDiag()}`);
+      assert.equal(bustedFx.bustedSpoken, 1, `offline spoken busted-voice.wav played${bustedDiag()}`);
+      assert.equal(bustedFx.sirenDucked, true, `siren ducks underneath the BUSTED voice${bustedDiag()}`);
       // Stays strictly once over subsequent frames.
       await audioPage.waitForTimeout(150);
       assert.equal((await audioPage.evaluate(() => window.__miniDrifters.fxAudio().bustedPlayed)), 1);
@@ -530,10 +678,16 @@ async function check(name, engine) {
       await fbPage.route('**/busted-voice.wav', (route) => route.fulfill({ status: 404, body: 'missing' }));
       await fbPage.goto(base);
       await fbPage.waitForFunction(() => window.__miniDrifters, null, { polling: 50 });
+      await installBustedTrace(fbPage);
       await fbPage.click('#getaway');
       await fbPage.click('#getaway-driver');
       await fbPage.click('#gymkhana-start');
-      await fbPage.waitForFunction(() => window.__miniDrifters.fxAudio().bustedState === 'unavailable', null, { timeout: 4000 });
+      await fbPage.waitForFunction(() => {
+        const m = window.__miniDrifters;
+        const a = m.audio();
+        return a.contextState === 'running' && a.mode === 'live' && m.fxAudio().bustedState === 'unavailable';
+      }, null, { timeout: 4000 });
+      const fbPreBust = await captureBustedDiagnostics(fbPage, 'fb-pre-bust');
       await fbPage.evaluate(() => {
         const g = window.__miniDrifters.game;
         const cop = g.challenge.police[1];
@@ -542,12 +696,16 @@ async function check(name, engine) {
         g.challenge.pursuing = true;
         g.challenge.meter = 0.995;
         g.state = 'racing';
+        window.__recordBustedMark?.('fb-bust-injected');
       });
       await fbPage.waitForFunction(() => window.__miniDrifters.game.state === 'finished', null, { timeout: 3000 });
-      const fbFx = await fbPage.evaluate(() => window.__miniDrifters.fxAudio());
-      assert.equal(fbFx.bustedPlayed, 1);
-      assert.equal(fbFx.bustedSpoken, 0);
-      assert.equal(fbFx.bustedFallback, 1, 'missing voice falls back cleanly to synthesized sting');
+      const fbPostBust = await captureBustedDiagnostics(fbPage, 'fb-post-bust');
+      const fbFx = fbPostBust.fx;
+      const fbDiag = () => `\nFallback BUSTED diagnostics:\n${JSON.stringify({ preBust: fbPreBust, postBust: fbPostBust }, null, 2)}`;
+      assert.equal(fbPostBust.game.challenge?.reason, 'busted', `fallback bust finished by police bust${fbDiag()}`);
+      assert.equal(fbFx.bustedPlayed, 1, `fallback BUSTED triggers once${fbDiag()}`);
+      assert.equal(fbFx.bustedSpoken, 0, `missing voice does not mark spoken${fbDiag()}`);
+      assert.equal(fbFx.bustedFallback, 1, `missing voice falls back cleanly to synthesized sting${fbDiag()}`);
       ok('Unavailable busted-voice.wav falls back cleanly without breaking gameplay or audio');
       await fbCtx.close();
     }

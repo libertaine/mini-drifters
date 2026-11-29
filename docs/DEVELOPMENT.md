@@ -47,6 +47,22 @@ npx playwright install chromium firefox
 npm run test:browser
 ```
 
+For repeatable local qualification across the unit suite and registered browser matrix (with
+timing-sensitive isolation, configurable concurrency, per-suite logs, and CI-compatible
+machine-readable results), run:
+
+```
+npm run test:qualify
+```
+
+Pass `--playwright <path>` (or set `PLAYWRIGHT_PATH`) when reusing an external Playwright
+installation, `--files <paths>` to run a CI-selected plan, `--suites <names>` for focused
+browser suites, or `--out <fresh-dir>` for an exclusively owned output directory. Empty
+plans fail closed, existing or concurrently claimed `--out` directories are refused without
+modifying prior evidence, and valid Tier 1 docs-only CI plans still run the unit suite. See
+[CI-TESTING](CI-TESTING.md#local-qualification-npm-run-testqualify) for all options,
+isolation defaults, exit codes, and justified rerun procedures.
+
 To run `test:browser` against the live site, set `TEST_URL=https://libertaine.github.io/mini-drifters/` first. It also confirms the live files match your checkout.
 
 Each script below runs in Chromium and Firefox. CI chooses which of them a pull request needs from the files it changes, and runs all of them on every push to `main` and on request: see [CI-TESTING](CI-TESTING.md). Several take a few minutes. Each still runs on its own with `npm run`.

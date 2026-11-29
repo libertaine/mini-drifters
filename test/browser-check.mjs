@@ -9,11 +9,9 @@ import { openTracks } from './support/track-menu.mjs';
 // the live site instead, and that it matches this checkout byte for byte:
 //   TEST_URL=https://libertaine.github.io/mini-drifters/ npm run test:browser
 import assert from 'node:assert/strict';
-import http from 'node:http';
-import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
-import { extname } from 'node:path';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { RADIO_FILES } from '../src/radio-stations.js';
+import { publishedSiteFiles, startPagesServer } from './support/local-server.mjs';
 
 const { chromium, firefox } = await import(process.argv[2] ? pathToFileURL(process.argv[2]) : 'playwright');
 
@@ -24,29 +22,9 @@ const artifact = (name) => fileURLToPath(new URL(`artifacts/${PREFIX}${name}`, r
 await mkdir(new URL('artifacts/', root), { recursive: true });
 
 // The same files the deploy job publishes.
-const siteFiles = ['index.html', 'style.css', 'audio-lab/assets/tire-foley.mp3', 'audio-lab/assets/busted-voice.wav', 'audio-lab/assets/ATTRIBUTION.md',
-  ...['idle', 'mid', 'load', 'high'].map((key) => `audio-lab/assets/coyote-local/${key}.wav`), ...RADIO_FILES,
-  ...(await readdir(new URL('src/', root))).map((name) => `src/${name}`)];
-
-async function serveLikePages() {
-  const types = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mp3': 'audio/mpeg', '.wav': 'audio/wav', '.md': 'text/plain; charset=utf-8' };
-  const server = http.createServer(async (req, res) => {
-    const path = new URL(req.url, 'http://localhost').pathname;
-    const file = path === '/mini-drifters/' ? 'index.html' : path.replace('/mini-drifters/', '');
-    if (!siteFiles.includes(file)) {
-      res.writeHead(404);
-      res.end('Not found');
-      return;
-    }
-    res.writeHead(200, { 'Content-Type': types[extname(file)] });
-    res.end(await readFile(new URL(file, root)));
-  });
-  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
-  return server;
-}
-
-const server = PUBLIC_URL ? null : await serveLikePages();
-const BASE = PUBLIC_URL ?? `http://127.0.0.1:${server.address().port}/mini-drifters/`;
+const siteFiles = await publishedSiteFiles({ root });
+const pagesServer = PUBLIC_URL ? null : await startPagesServer({ root, files: siteFiles });
+const BASE = PUBLIC_URL ?? pagesServer.url;
 const ORIGIN = new URL(BASE).origin;
 
 // Git may hold line endings differently from a Windows working copy.
@@ -325,7 +303,7 @@ const report = [];
 try {
   for (const [name, engine] of Object.entries({ chromium, firefox })) report.push(await check(name, engine));
 } finally {
-  server?.close();
+  await pagesServer?.stop();
 }
 await writeFile(artifact('browser-report.json'), JSON.stringify(report, null, 2));
 for (const r of report) console.log(`${r.name} ${r.version}: ${r.passed ? 'PASSED' : `FAILED: ${r.error}`}`);

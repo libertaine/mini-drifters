@@ -6,49 +6,53 @@
 // when in doubt, put the path in a tier 3 rule.
 
 // Every browser suite, by its npm script. `group` is the parallel CI job it runs in, and
-// `seconds` is what it took on GitHub's runners (run 45100415390, PR #37), used only to keep
-// the groups balanced. A suite that package.json defines but this list doesn't still runs in
-// a full regression (in an "unassigned" group), and a unit test fails until it is added here.
+// `seconds` is what it took on GitHub's hosted ubuntu-latest runners in production v0.9.0
+// run 45535149476 (commit 04851843), used only to keep the parallel CI groups balanced.
+// `isolated: true` marks timing- or real-time-audio-sensitive suites that local qualification
+// (`npm run test:qualify`) executes strictly one at a time (concurrency = 1) by default.
+// A suite that package.json defines but this list doesn't still runs in a full regression
+// (in an "unassigned" group), and a unit test fails until it is added here.
 export const SUITES = Object.freeze({
   'test:browser': { file: 'test/browser-check.mjs', group: 'menus-input', seconds: 32, about: 'The game served as on Pages, driven with real keys (the smoke test)' },
-  'test:audio:browser': { file: 'test/audio-lab-browser.mjs', group: 'audio-lessons', seconds: 14, about: 'The development audio lab' },
+  'test:audio:browser': { file: 'test/audio-lab-browser.mjs', group: 'audio-lessons', seconds: 13, about: 'The development audio lab' },
   'test:coyote:browser': { file: 'test/coyote-browser.mjs', group: 'audio-lessons', seconds: 14, about: 'The Coyote voice in the audio lab' },
-  'test:gameplay-audio:browser': { file: 'test/gameplay-audio-browser.mjs', group: 'audio-lessons', seconds: 126, about: 'Gameplay audio on the published files, and the fallback' },
-  'test:ghost:browser': { file: 'test/ghost-browser.mjs', group: 'circuits', seconds: 50, about: 'The previous-lap ghost' },
+  'test:gameplay-audio:browser': { file: 'test/gameplay-audio-browser.mjs', group: 'audio-lessons', seconds: 125, isolated: true, about: 'Gameplay audio on the published files, and the fallback' },
+  'test:ghost:browser': { file: 'test/ghost-browser.mjs', group: 'circuits', seconds: 53, about: 'The previous-lap ghost' },
   'test:reference-ghost:browser': { file: 'test/reference-ghost-browser.mjs', group: 'circuits', seconds: 53, about: 'The saved reference ghost, its storage and Options' },
-  'test:radio:browser': { file: 'test/radio-browser.mjs', group: 'audio-lessons', seconds: 57, about: 'The radio' },
-  'test:menus:browser': { file: 'test/menus-browser.mjs', group: 'menus-input', seconds: 22, about: 'The title screen and menus' },
-  'test:tutorial:browser': { file: 'test/tutorial-browser.mjs', group: 'audio-lessons', seconds: 159, about: 'The driving lesson and Return to Title' },
-  'test:tracks:browser': { file: 'test/tracks-browser.mjs', group: 'circuits', seconds: 208, about: 'Track choice and Switchback' },
+  'test:radio:browser': { file: 'test/radio-browser.mjs', group: 'audio-lessons', seconds: 56, isolated: true, about: 'The radio' },
+  'test:menus:browser': { file: 'test/menus-browser.mjs', group: 'menus-input', seconds: 23, about: 'The title screen and menus' },
+  'test:tutorial:browser': { file: 'test/tutorial-browser.mjs', group: 'audio-lessons', seconds: 168, isolated: true, about: 'The driving lesson and Return to Title' },
+  'test:tracks:browser': { file: 'test/tracks-browser.mjs', group: 'circuits', seconds: 216, about: 'Track choice and Switchback' },
   'test:scoring:browser': { file: 'test/scoring-browser.mjs', group: 'circuits', seconds: 5, about: 'Voided-lap warnings and results' },
-  'test:controller:browser': { file: 'test/controller-browser.mjs', group: 'menus-input', seconds: 52, about: 'Mocked controllers' },
-  'test:records:browser': { file: 'test/records-browser.mjs', group: 'circuits', seconds: 157, about: 'Local personal records' },
-  'test:handling:browser': { file: 'test/handling-browser.mjs', group: 'menus-input', seconds: 315, about: 'Handling modes and the practice pad' },
-  'test:gymkhana:browser': { file: 'test/gymkhana-browser.mjs', group: 'gymkhana-getaway', seconds: 56, about: 'Gymkhana challenges and their records' },
-  'test:medals:browser': { file: 'test/medals-browser.mjs', group: 'gymkhana-getaway', seconds: 26, about: 'Gymkhana medals' },
-  'test:categories:browser': { file: 'test/categories-browser.mjs', group: 'gymkhana-getaway', seconds: 29, about: 'Gameplay categories' },
-  'test:getaway:browser': { file: 'test/getaway-urban-browser.mjs', group: 'gymkhana-getaway', seconds: 50, about: 'The Getaway mission' },
-  'test:showmanship:browser': { file: 'test/getaway-showmanship-browser.mjs', group: 'gymkhana-getaway', seconds: 102, about: 'Getaway Showmanship and impact audio' },
-  'test:getaway-records:browser': { file: 'test/getaway-records-browser.mjs', group: 'gymkhana-getaway', seconds: 143, about: 'Getaway personal bests, reloads and storage failures' },
-  'test:dockyard-slalom:browser': { file: 'test/dockyard-slalom-browser.mjs', group: 'gymkhana-getaway', seconds: 97, about: 'Dockyard and Slalom Sprint' },
-  'test:wheelspin:browser': { file: 'test/wheelspin-browser.mjs', group: 'audio-lessons', seconds: 74, about: 'Wheelspin smoke, rubber and engine note' },
-  'test:environment:browser': { file: 'test/environment-browser.mjs', group: 'circuits', seconds: 10, about: 'Functional environments and collision messages' },
-  'test:analytics:browser': { file: 'test/analytics-browser.mjs', group: 'menus-input', seconds: 79, about: 'Analytics gate, events and disclosure' },
-  // v0.8.0 R1 (run 45119922651, PR #43). In the shortest group, whatever its name, so the slowest
-  // job does not grow.
-  'test:getaway-driver:browser': { file: 'test/getaway-driver-browser.mjs', group: 'audio-lessons', seconds: 54, about: 'Getaway Driver: the sheet, outcomes, completion counts and storage' },
-  // v0.8.0 R2 polish checks, placed in the shortest group (`circuits`) to keep parallel CI balanced.
-  'test:r2-polish:browser': { file: 'test/r2-polish-browser.mjs', group: 'circuits', seconds: 30, about: 'v0.8.0 R2 presentation, HUD polish, procedural SFX/siren lifecycle and reduced motion' },
-  // v0.9.0 R1 four-circuit production integration checks, placed in `circuits` to keep parallel CI balanced.
-  'test:circuits-r1:browser': { file: 'test/circuits-r1-browser.mjs', group: 'circuits', seconds: 32, about: 'v0.9.0 R1 seven-circuit Tracks UI, four new circuits gameplay, records, reference ghosts and layouts' },
-  // v0.9.0 Circuit Tour, a production mode since R3. The hosted figure is an estimate until a
-  // hosted run measures it. In the shortest group.
-  'test:tour:browser': { file: 'test/tour-browser.mjs', group: 'audio-lessons', seconds: 40, about: 'v0.9.0 Circuit Tour: title button, sheets, the Joker, rounds, restarts, resume, rematch, records and storage' },
+  'test:controller:browser': { file: 'test/controller-browser.mjs', group: 'menus-input', seconds: 53, about: 'Mocked controllers' },
+  'test:records:browser': { file: 'test/records-browser.mjs', group: 'circuits', seconds: 199, about: 'Local personal records' },
+  'test:handling:browser': { file: 'test/handling-browser.mjs', group: 'menus-input', seconds: 326, about: 'Handling modes and the practice pad' },
+  'test:gymkhana:browser': { file: 'test/gymkhana-browser.mjs', group: 'gymkhana-getaway', seconds: 68, about: 'Gymkhana challenges and their records' },
+  'test:medals:browser': { file: 'test/medals-browser.mjs', group: 'gymkhana-getaway', seconds: 30, about: 'Gymkhana medals' },
+  'test:categories:browser': { file: 'test/categories-browser.mjs', group: 'gymkhana-getaway', seconds: 43, about: 'Gameplay categories' },
+  'test:getaway:browser': { file: 'test/getaway-urban-browser.mjs', group: 'gymkhana-getaway', seconds: 83, about: 'The Getaway mission' },
+  'test:showmanship:browser': { file: 'test/getaway-showmanship-browser.mjs', group: 'gymkhana-getaway', seconds: 154, isolated: true, about: 'Getaway Showmanship and impact audio' },
+  'test:getaway-records:browser': { file: 'test/getaway-records-browser.mjs', group: 'gymkhana-getaway', seconds: 245, about: 'Getaway personal bests, reloads and storage failures' },
+  // Moved from `gymkhana-getaway` to `menus-input` using run 45535149476 measurements so the
+  // four parallel CI jobs stay balanced (max/min drops from 1.47x to 1.16x; critical path -107 s).
+  'test:dockyard-slalom:browser': { file: 'test/dockyard-slalom-browser.mjs', group: 'menus-input', seconds: 136, about: 'Dockyard and Slalom Sprint' },
+  'test:wheelspin:browser': { file: 'test/wheelspin-browser.mjs', group: 'audio-lessons', seconds: 67, isolated: true, about: 'Wheelspin smoke, rubber and engine note' },
+  'test:environment:browser': { file: 'test/environment-browser.mjs', group: 'circuits', seconds: 13, about: 'Functional environments and collision messages' },
+  'test:analytics:browser': { file: 'test/analytics-browser.mjs', group: 'menus-input', seconds: 82, about: 'Analytics gate, events and disclosure' },
+  // v0.8.0 R1. Placed in `audio-lessons` to keep parallel CI balanced.
+  'test:getaway-driver:browser': { file: 'test/getaway-driver-browser.mjs', group: 'audio-lessons', seconds: 97, about: 'Getaway Driver: the sheet, outcomes, completion counts and storage' },
+  // v0.8.0 R2 polish + v0.10.0 R2B collision lifecycle checks. 18 s is the v0.9.0 hosted
+  // run 45535149476 baseline (pre-R2B); refresh from the next hosted v0.10.0 CI run.
+  'test:r2-polish:browser': { file: 'test/r2-polish-browser.mjs', group: 'circuits', seconds: 18, isolated: true, about: 'v0.8.0 R2 presentation, HUD polish, procedural SFX/siren lifecycle, collision lifecycle and reduced motion' },
+  // v0.9.0 R1 four-circuit production integration checks, placed in `circuits`.
+  'test:circuits-r1:browser': { file: 'test/circuits-r1-browser.mjs', group: 'circuits', seconds: 65, about: 'v0.9.0 R1 seven-circuit Tracks UI, four new circuits gameplay, records, reference ghosts and layouts' },
+  // v0.9.0 Circuit Tour, measured at 24 s in hosted run 45535149476 (pre-R2A persistence additions).
+  'test:tour:browser': { file: 'test/tour-browser.mjs', group: 'audio-lessons', seconds: 24, about: 'v0.9.0 Circuit Tour: title button, sheets, the Joker, rounds, restarts, resume, rematch, records and storage' },
 });
 
-// The parallel jobs, in the order they are listed in the run. Measured totals (s): circuits 483,
-// menus-input 500, gymkhana-getaway 503, audio-lessons 498 (444 + 54 for Getaway Driver), plus
-// an estimated 40 for the Circuit Tour suite in audio-lessons.
+// The parallel jobs, in the order they are listed in the run. Hosted run 45535149476 totals (s):
+// circuits 622, menus-input 652 (516 + 136 dockyard-slalom), gymkhana-getaway 623 (759 - 136),
+// audio-lessons 564.
 export const GROUPS = Object.freeze(['circuits', 'menus-input', 'gymkhana-getaway', 'audio-lessons']);
 
 // Run in every tier 2 change, and in tier 1 when a published file changes: the whole game
@@ -70,7 +74,7 @@ const AUDIO_SUITES = ['test:gameplay-audio:browser', 'test:radio:browser', 'test
 // Suites that drive a mocked Gamepad (navigator.getGamepads).
 const CONTROLLER_SUITES = ['test:controller:browser', 'test:categories:browser', 'test:dockyard-slalom:browser', 'test:getaway:browser',
   'test:gymkhana:browser', 'test:handling:browser', 'test:medals:browser', 'test:records:browser', 'test:reference-ghost:browser',
-  'test:getaway-driver:browser', 'test:circuits-r1:browser'];
+  'test:getaway-driver:browser', 'test:circuits-r1:browser', 'test:tour:browser'];
 // Everything that opens the Gymkhana or Getaway sheets, HUD or results.
 const CHALLENGE_SUITES = ['test:gymkhana:browser', 'test:medals:browser', 'test:categories:browser', 'test:getaway:browser',
   'test:showmanship:browser', 'test:getaway-records:browser', 'test:dockyard-slalom:browser', 'test:getaway-driver:browser',
@@ -99,8 +103,12 @@ export const RULES = Object.freeze([
   { id: 'circuits', tier: 3, why: 'Circuit, pad or scenery geometry, which the simulation collides with',
     paths: ['src/track.js', 'src/practice-pad.js', 'src/obstacles.js', 'src/scenery.js', 'src/scenery-original.js', 'src/scenery-switchback.js',
       'src/scenery-helpers.js', 'src/scenery-runway.js', 'src/scenery-mesa.js', 'src/scenery-headland.js', 'src/scenery-nightshift.js', 'src/dockyard-scenery.js'] },
-  { id: 'challenges', tier: 3, why: 'Gymkhana and Getaway rules, missions, police, city and medals',
-    paths: ['src/gymkhana.js', 'src/getaway-urban.js', 'src/getaway-city.js', 'src/getaway-nav.js', 'src/getaway-pursuer.js', 'src/getaway-missions.js', 'src/getaway-driver*.js', 'src/medals.js'] },
+  // `src/getaway-driver-ui.js` stays explicitly Tier 3 (rather than a wildcard) because it
+  // mutates shared `#bust` and `#gymkhana-results` DOM nodes; `src/getaway-driver-records.js`
+  // is classified solely under `persistence` below.
+  { id: 'challenges', tier: 3, why: 'Gymkhana and Getaway rules, missions, police, city, shared Driver HUD and medals',
+    paths: ['src/gymkhana.js', 'src/getaway-urban.js', 'src/getaway-city.js', 'src/getaway-nav.js', 'src/getaway-pursuer.js', 'src/getaway-missions.js',
+      'src/getaway-driver.js', 'src/getaway-driver-ui.js', 'src/medals.js'] },
   { id: 'persistence', tier: 3, why: 'Saved records, ghosts or preferences, and their storage formats',
     paths: ['src/records.js', 'src/gymkhana-records.js', 'src/getaway-records.js', 'src/getaway-driver-records.js', 'src/ghost.js', 'src/ghost-store.js', 'src/reference-ghost.js',
       'src/ghost-preferences.js', 'src/handling-preferences.js', 'src/audio-preferences.js'] },

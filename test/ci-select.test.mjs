@@ -9,7 +9,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as CONFIG from '../scripts/ci/test-plan.config.mjs';
 import { changedFiles, globToRegExp, parseNameStatus, plan, rulesFor, suitesIn } from '../scripts/ci/select-tests.mjs';
-import { verify } from '../scripts/ci/verify-results.mjs';
+import { verify, readResultFiles, validateResultRecord } from '../scripts/ci/verify-results.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const pkg = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'));
@@ -113,9 +113,16 @@ test('a new Getaway Driver integration: tier 3', () => {
     'src/main.js', 'src/gymkhana-ui.js', 'index.html', 'style.css']);
   assert.equal(p.tier, 3);
   assert.equal(p.full, true);
-  // Even alone, the mission and its saved counts are tier 3.
+  // Even alone, the mission, its shared HUD UI, and its saved counts are tier 3.
   assert.equal(pr([{ status: 'A', path: 'src/getaway-driver.js' }]).tier, 3);
+  assert.equal(pr(['src/getaway-driver-ui.js']).tier, 3);
+  assert.deepEqual(pr(['src/getaway-driver-ui.js']).changes[0].rules, ['challenges']);
   assert.equal(pr(['src/getaway-driver-records.js']).tier, 3);
+  assert.deepEqual(pr(['src/getaway-driver-records.js']).changes[0].rules, ['persistence']);
+  // An unrecognized Getaway Driver module fails closed as unknown (no broad wildcard).
+  const unknownDriver = pr([{ status: 'A', path: 'src/getaway-driver-extra.js' }]);
+  assert.equal(unknownDriver.tier, 3);
+  assert.match(unknownDriver.changes[0].reasons.join(), /not covered by any rule/);
   // Its browser suite is registered (v0.8.0 R1): a change to it alone runs it, with the smoke suite.
   const suite = pr(['test/getaway-driver-browser.mjs']);
   assert.equal(suite.tier, 2);
@@ -123,6 +130,20 @@ test('a new Getaway Driver integration: tier 3', () => {
   // And the Getaway sheet, drawing and controller changes select it.
   for (const file of ['src/gymkhana-ui.js', 'src/getaway-urban-draw.js', 'src/controller.js']) {
     assert.ok(pr([file]).groups.flatMap((g) => g.suites).includes('test:getaway-driver:browser'), file);
+  }
+});
+
+test('controller changes select every registered browser suite that exercises mocked gamepads (including Tour)', () => {
+  const ctrl = pr(['src/controller.js']);
+  assert.equal(ctrl.tier, 2);
+  const selected = new Set(ctrl.selected.map((s) => s.suite));
+  assert.ok(selected.has('test:tour:browser'), 'src/controller.js must select test:tour:browser');
+  for (const [suite, { file, pending }] of Object.entries(CONFIG.SUITES)) {
+    if (pending) continue;
+    const text = readFileSync(join(root, file), 'utf8');
+    if (text.includes('getGamepads')) {
+      assert.ok(selected.has(suite), `${suite} (${file}) mocks getGamepads and must be selected by src/controller.js`);
+    }
   }
 });
 
@@ -185,6 +206,9 @@ test('changed-file detection that fails, fails closed', () => {
   assert.deepEqual(changes, []);
   assert.throws(() => plan({ event: 'pull_request', changes, available: AVAILABLE }), /no changed files/);
   assert.throws(() => plan({ event: 'pull_request_target', changes: [{ status: 'M', path: 'README.md' }], available: AVAILABLE }), /unknown event/);
+  assert.throws(() => plan({ event: 'constructor', changes: [], available: AVAILABLE }), /unknown event/);
+  assert.throws(() => plan({ event: 'toString', changes: [], available: AVAILABLE }), /unknown event/);
+  assert.throws(() => plan({ event: '__proto__', changes: [], available: AVAILABLE }), /unknown event/);
   assert.throws(() => plan({ event: 'pull_request', changes: [{ status: 'M', path: 'README.md' }], available: [] }), /smoke suite/);
   assert.throws(() => plan({ event: 'full', available: AVAILABLE }), /needs a reason/);
 });
@@ -270,13 +294,16 @@ test('every rule names registered suites and real files, and no tracked file is 
   }
   const unknown = tracked.filter((file) => !rulesFor(file).length);
   assert.deepEqual(unknown, [], 'tracked files no rule covers (each would force tier 3)');
-  // Every glob in a rule matches at least one tracked file, apart from files still to come.
-  const future = new Set(['src/analytics.js', 'src/analytics-tracker.js', 'src/getaway-driver*.js', 'package-lock.json']);
+  // Every glob in a rule matches at least one tracked file, apart from optional untracked lockfiles.
+  const future = new Set(['package-lock.json']);
   for (const rule of CONFIG.RULES) {
     for (const glob of rule.paths) {
       if (future.has(glob)) continue;
       assert.ok(tracked.some((file) => globToRegExp(glob).test(file)), `${rule.id}: ${glob} matches nothing`);
     }
+  }
+  for (const [suite, entry] of Object.entries(CONFIG.SUITES)) {
+    if ('isolated' in entry) assert.equal(typeof entry.isolated, 'boolean', `${suite}: isolated must be boolean`);
   }
 });
 
@@ -417,6 +444,64 @@ test('the final check passes only when everything planned ran and passed', () =>
   assert.match(verify({ planned: null, jobs: { plan: 'failure', unit: 'success', browser: 'skipped' }, results: [] }).join(), /plan is missing/);
   assert.match(verify({ planned: [], jobs: { ...ok, plan: 'failure', browser: 'skipped' }, results: [] }).join(), /plan job/);
   assert.match(verify({ planned: ['a'], jobs: ok, results: passed(['a', 'z']) }).join(), /z ran but was not in the plan/);
+  // Duplicate passing records, malformed seconds, and non-object records must all fail closed.
+  assert.match(verify({ planned: ['a'], jobs: ok, results: passed(['a', 'a']) }).join(), /2 result records \(expected exactly 1\)/);
+  assert.match(verify({ planned: ['a'], jobs: ok, results: [{ suite: 'a', status: 'passed', seconds: 'bogus' }] }).join(), /invalid seconds/);
+  assert.match(verify({ planned: ['a'], jobs: ok, results: [{ suite: 'a', status: 'passed', seconds: -1 }] }).join(), /invalid seconds/);
+  assert.match(verify({ planned: ['a'], jobs: ok, results: [null] }).join(), /expected a result object/);
+  assert.match(verify({ planned: ['a', 'a'], jobs: ok, results: passed(['a']) }).join(), /appears multiple times in the plan/);
+  assert.ok(validateResultRecord({ suite: 'a', status: 'passed', seconds: 1 }, { requireSeconds: true }).length === 0);
+  assert.ok(validateResultRecord({ suite: 'a', status: 'passed' }, { requireSeconds: true }).length > 0);
+});
+
+test('verify-results CLI rejects duplicate, object-shaped, malformed JSON, and invalid-seconds result files cleanly', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'md-verify-'));
+  try {
+    const entry = { suite: 'test:browser', status: 'passed', seconds: 2 };
+    const runVerify = (resultsDir) => spawnSync(
+      process.execPath,
+      [
+        'scripts/ci/verify-results.mjs',
+        '--plan', JSON.stringify(['test:browser']),
+        '--results-dir', resultsDir,
+        '--job', 'plan=success',
+        '--job', 'unit=success',
+        '--job', 'browser=success',
+      ],
+      { cwd: root, encoding: 'utf8', env: { ...process.env, GITHUB_STEP_SUMMARY: '' } },
+    );
+
+    const cases = [
+      ['duplicate-passed', JSON.stringify([entry, entry]), /2 result records \(expected exactly 1\)/],
+      ['object-not-array', JSON.stringify(entry), /expected a JSON array/],
+      ['malformed-json', '{bad', /malformed JSON/],
+      ['string-seconds', JSON.stringify([{ ...entry, seconds: '2' }]), /invalid seconds/],
+      ['missing-seconds', JSON.stringify([{ suite: 'test:browser', status: 'passed' }]), /missing numeric seconds/],
+    ];
+    for (const [name, payload, pattern] of cases) {
+      const sub = join(dir, name);
+      mkdirSync(sub);
+      writeFileSync(join(sub, 'results.json'), payload);
+      const res = runVerify(sub);
+      assert.equal(res.status, 1, `${name} must exit 1`);
+      assert.match(res.stdout, /## Result: FAILED/, name);
+      assert.match(res.stdout, pattern, name);
+      assert.equal(res.stderr, '', `${name} should report cleanly without an uncaught stack trace`);
+    }
+
+    // Valid array result passes both readResultFiles and CLI.
+    const good = join(dir, 'good');
+    mkdirSync(good);
+    writeFileSync(join(good, 'results.json'), JSON.stringify([entry]));
+    const parsed = readResultFiles(good);
+    assert.deepEqual(parsed.errors, []);
+    assert.equal(parsed.results.length, 1);
+    const okRun = runVerify(good);
+    assert.equal(okRun.status, 0, okRun.stdout);
+    assert.match(okRun.stdout, /## Result: passed/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 });
 
 test('the suite runner refuses to pass with nothing to run, or with an unknown suite', () => {

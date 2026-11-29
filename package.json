@@ -7,6 +7,7 @@
   "scripts": {
     "start": "node server.mjs",
     "test": "node --test test/*.test.mjs",
+    "test:qualify": "node scripts/ci/qualify.mjs",
     "test:records:browser": "node test/records-browser.mjs",
     "test:controller:browser": "node test/controller-browser.mjs",
     "test:browser": "node test/browser-check.mjs",

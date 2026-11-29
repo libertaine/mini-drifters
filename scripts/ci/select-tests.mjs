@@ -16,10 +16,10 @@ import { appendFileSync, readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import * as CONFIG from './test-plan.config.mjs';
 
-const FULL_EVENTS = Object.freeze({
+const FULL_EVENTS = Object.freeze(Object.assign(Object.create(null), {
   push: 'A push to main: the full regression, before Pages may deploy',
   workflow_dispatch: 'Requested by hand (workflow_dispatch): the full regression',
-});
+}));
 // A browser suite is any package.json script named test:browser or test:<name>:browser.
 const SUITE_SCRIPT = /^test:(?:[\w-]+:)?browser$/;
 
@@ -104,7 +104,10 @@ export function classifyChange(change, available, config = CONFIG) {
 function groupsFor(selected, config) {
   const order = [...config.GROUPS, 'unassigned'];
   const byGroup = new Map(order.map((group) => [group, []]));
-  for (const suite of selected) byGroup.get(config.SUITES[suite]?.group ?? 'unassigned').push(suite);
+  for (const suite of selected) {
+    const group = Object.hasOwn(config.SUITES, suite) ? config.SUITES[suite]?.group : undefined;
+    byGroup.get(group ?? 'unassigned').push(suite);
+  }
   return order.filter((group) => byGroup.get(group).length).map((group) => ({ group, suites: byGroup.get(group) }));
 }
 
@@ -125,7 +128,7 @@ export function plan({ event, changes = [], available, config = CONFIG, reason =
   let tier;
   let verdicts = [];
   let summary;
-  if (FULL_EVENTS[event]) {
+  if (Object.hasOwn(FULL_EVENTS, event)) {
     tier = 3;
     summary = FULL_EVENTS[event];
   } else if (event === 'full') {
@@ -144,7 +147,7 @@ export function plan({ event, changes = [], available, config = CONFIG, reason =
   }
 
   if (tier === 3) {
-    const cause = FULL_EVENTS[event] || event === 'full' ? summary
+    const cause = Object.hasOwn(FULL_EVENTS, event) || event === 'full' ? summary
       : `full regression: ${verdicts.filter((v) => v.tier === 3).map((v) => v.path).join(', ')}`;
     for (const suite of available) add(suite, cause);
   } else {
