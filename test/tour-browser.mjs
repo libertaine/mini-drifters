@@ -13,6 +13,12 @@
 //   - a Tour round sets the ordinary circuit records; the Tour keeps its own key and touches no
 //     other; an R2 research save is never read or changed; damaged data is set aside
 //   - denied storage: the Tour still plays and says it cannot be saved
+//   - persistence and data integrity (v0.10.0 R2A), with the Tour key's reads or writes failing
+//     inside real browser storage and two tabs sharing it: a retirement that cannot be written,
+//     a paid restart and a round result kept in the window through the Tour menu and saved on
+//     Continue, reload after a failed write, unreadable storage never written over, a v0.9.0 save
+//     resumed with its history and bests, damaged data reported, a stale tab against a same-seed
+//     Rematch, a Tour that was never saved, and a final round saved once when the next Tour starts
 //   - no page errors and no request leaves the page
 // Needs Playwright:  node test/tour-browser.mjs [/path/to/playwright/index.mjs]
 import assert from 'node:assert/strict';
@@ -21,8 +27,8 @@ import { mkdir, readFile } from 'node:fs/promises';
 import { extname } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { RECORDS_KEY } from '../src/records.js';
-import { TOUR_STORE_KEY, RESEARCH_TOUR_KEY } from '../src/tour-store.js';
-import { SERIES_POINTS } from '../src/tour.js';
+import { TOUR_STORE_KEY, RESEARCH_TOUR_KEY, summarise } from '../src/tour-store.js';
+import { SERIES_POINTS, TOUR_FIELDS, TOUR_LENGTHS, createTour, recordRound } from '../src/tour.js';
 
 const { chromium, firefox } = await import(process.argv[2] ? pathToFileURL(process.argv[2]) : 'playwright');
 const root = new URL('../', import.meta.url);
@@ -533,6 +539,12 @@ async function run(engine, name) {
     await denied.close();
     step('with storage denied the Tour plays on, the Joker still counts, and it says the round could not be saved');
 
+    // --- 10. Persistence and data integrity (v0.10.0 R2A: MD-007, MD-016, MD-017, MD-018) ------------
+    // Real browser storage, with the Tour key's reads or writes made to throw from inside the page
+    // (as a full or blocked store throws), and two tabs sharing one origin's storage. Every
+    // scenario runs in a fresh context; all of them run, and any failures are reported together.
+    await persistenceScenarios(browser, { name, step, watch });
+
     assert.deepEqual(errors, [], 'no page errors');
     assert.deepEqual(external, [], 'no request leaves the page');
     step('no page errors, no external requests');
@@ -541,9 +553,726 @@ async function run(engine, name) {
   }
 }
 
+// The Tour key's own reads and writes can be made to fail, as a blocked or full store fails.
+function installTourFaults(storeKey) {
+  const getItem = Storage.prototype.getItem;
+  const setItem = Storage.prototype.setItem;
+  Storage.prototype.getItem = function get(k) {
+    if (k === storeKey && window.__failTourRead) throw new DOMException('The operation is insecure.', 'SecurityError');
+    return getItem.call(this, k);
+  };
+  Storage.prototype.setItem = function set(k, v) {
+    if (k === storeKey && window.__failTourWrite) throw new DOMException('The quota has been exceeded.', 'QuotaExceededError');
+    return setItem.call(this, k, v);
+  };
+  window.__rawTour = () => { const was = window.__failTourRead; window.__failTourRead = false; try { return localStorage.getItem(storeKey); } finally { window.__failTourRead = was; } };
+}
+
+// A saved Tour as the store keeps it. `attempt` is left out for a Tour exactly as v0.9.0 saved it.
+const savedTour = (t, attemptId) => ({ ...t, ...(attemptId ? { attempt: attemptId } : {}), driving: null });
+const legacyStore = () => {
+  const done = [0, 1, 2, 3].reduce((t) => recordRound(t, { score: 999999 }), createTour({ seed: 900 }));
+  return {
+    version: 1,
+    active: savedTour(recordRound(createTour({ seed: 4510 }), { score: 5000 })),
+    history: [summarise(done)],
+    bests: { 'sprint|club|classic': { finished: 3, champion: 1, podium: 2, sweeps: 1, bestPlace: 1, bestTrophy: 'gold', bestPoints: 50 } },
+  };
+};
+
+async function persistenceScenarios(browser, { name, step, watch }) {
+  const failures = [];
+  const open = async (context) => {
+    const page = await context.newPage();
+    watch(page);
+    await page.addInitScript(installHarness, { denyStorage: false });
+    await page.addInitScript(installTourFaults, TOUR_STORE_KEY);
+    await page.goto(base);
+    await page.waitForFunction(() => window.__miniDrifters, null, { polling: 50 });
+    await page.evaluate(() => window.__frames(3));
+    return page;
+  };
+  const kit = (page) => {
+    const frames = (n = 2) => page.evaluate((count) => window.__frames(count), n);
+    const click = async (selector) => { await page.locator(selector).click(); await frames(2); };
+    return {
+      frames, click,
+      key: async (code) => { await page.keyboard.press(code); await frames(2); },
+      tour: () => page.evaluate(() => window.__miniDrifters.tour()),
+      raw: () => page.evaluate(() => window.__rawTour()),
+      stored: () => page.evaluate(() => JSON.parse(window.__rawTour() ?? 'null')),
+      write: (data) => page.evaluate(([k, v]) => localStorage.setItem(k, v), [TOUR_STORE_KEY, typeof data === 'string' ? data : JSON.stringify(data)]),
+      fail: (what, on) => page.evaluate(([w, v]) => { window[w === 'read' ? '__failTourRead' : '__failTourWrite'] = v; }, [what, on]),
+      notice: () => page.locator('#tour-notice').textContent(),
+      storeNote: () => page.locator('#tour-store-note').textContent(),
+      continueShown: () => page.locator('#tour-continue').isVisible(),
+      continueText: () => page.locator('#tour-continue-text').textContent(),
+      focused: () => page.evaluate(() => document.activeElement.id),
+      reload: async () => {
+        await page.reload();
+        await page.waitForFunction(() => window.__miniDrifters, null, { polling: 50 });
+        await frames(3);
+      },
+      menu: async () => {
+        if (await page.locator('#tour-menu').isVisible()) { await page.keyboard.press('Escape'); await frames(2); }
+        await click('#tour-open');
+      },
+      drive: (condition) => page.evaluate(async (cond) => {
+        const { driftDriver } = await import(new URL('test/support/drivers.mjs', document.baseURI).href);
+        const { tick } = await import(new URL('src/game.js', document.baseURI).href);
+        const g = window.__miniDrifters.game;
+        if (!window.__driver || window.__driverRun !== g.runId) { window.__driver = driftDriver(); window.__driverRun = g.runId; }
+        const done = new Function('g', `return ${cond};`);
+        const limit = g.ticks + 120 * 600;
+        while (!done(g) && g.state !== 'finished' && g.ticks < limit) tick(g, window.__driver(g));
+        window.__frames(3);
+        return g.state;
+      }, condition),
+    };
+  };
+  const scenario = async (label, body) => {
+    const started = Date.now();
+    const seconds = () => ((Date.now() - started) / 1000).toFixed(1);
+    const context = await browser.newContext({ viewport: { width: 1366, height: 768 }, reducedMotion: 'reduce' });
+    try {
+      await body(context);
+      step(`${label} (${seconds()} s)`);
+    } catch (error) {
+      failures.push(`${label}: ${error.message.split('\n')[0]}`);
+      console.log(`  FAILED: ${label} (${seconds()} s)\n    ${error.message.split('\n').slice(0, 8).join('\n    ')}`);
+      const pages = context.pages();
+      if (pages.length) await pages[pages.length - 1].screenshot({ path: artifact(`${name}-failed-${label.split(' ')[0]}.png`) }).catch(() => {});
+    } finally {
+      await context.close();
+    }
+  };
+
+  await scenario('D-01: Continue shows the active Tour settings for every supported combination', async (context) => {
+    const k = kit(await open(context));
+    for (const length of Object.values(TOUR_LENGTHS)) {
+      for (const field of Object.values(TOUR_FIELDS)) {
+        for (const [handling, name] of [['classic', 'Classic'], ['revised', 'Power']]) {
+          const active = savedTour(createTour({ seed: 4510, length: length.id, field: field.id, handling }));
+          await k.write({ version: 1, active, history: [], bests: {} });
+          await k.menu();
+          assert.equal(await k.focused(), 'tour-resume');
+          assert.ok((await k.continueText()).startsWith(`${length.name} · ${field.name} · ${name} · Round 1 of ${length.rounds}: `));
+        }
+      }
+    }
+  });
+
+  await scenario('D-03: missing or protected storage cannot retire the Tour and leaves visible focus', async (context) => {
+    const page = await open(context);
+    const a = kit(page);
+    const otherPage = await open(context);
+    const b = kit(otherPage);
+    const active = savedTour(createTour({ seed: 4510 }), 'retirement-conflict');
+    const data = { version: 1, active, history: [], bests: {} };
+
+    for (const [replacement, description] of [
+      [null, /saved Tour was removed/],
+      ['{damaged', /saved Tour data is damaged/],
+      [JSON.stringify({ ...data, version: 999 }), /incompatible version or rules/],
+    ]) {
+      await b.write(data);
+      await a.menu();
+      assert.ok(await a.continueShown());
+      if (replacement === null) await otherPage.evaluate((key) => localStorage.removeItem(key), TOUR_STORE_KEY);
+      else await b.write(replacement);
+      await page.locator('#tour-retire').focus();
+      if (replacement === null) {
+        await page.evaluate(() => { window.__padOn = true; window.__frames(3); });
+        await page.evaluate(() => window.__pressPad(0));
+        await a.frames(2);
+      } else await a.key('Enter');
+      assert.match(await a.notice(), description);
+      assert.equal(await a.raw(), replacement);
+      assert.equal(await a.continueShown(), false);
+      assert.equal(await a.focused(), 'tour-start');
+      assert.ok(await page.locator('#tour-start').isVisible());
+    }
+    await b.write(data);
+    await a.menu();
+    await a.fail('read', true);
+    await a.click('#tour-retire');
+    assert.match(await a.notice(), /storage could not be read/);
+    assert.deepEqual(await a.stored(), data);
+    assert.equal(await a.focused(), 'tour-retire');
+  });
+
+  await scenario('R2A-1 (MD-007): a retirement that cannot be written says so, keeps the Tour, and a retry records it once', async (context) => {
+    const page = await open(context);
+    const k = kit(page);
+    await k.click('#tour-open');
+    await k.click('#tour-start');
+    await k.click('#tour-round-leave');
+    const before = await k.raw();
+    await k.fail('write', true);
+    await k.click('#tour-retire');
+    const notice = await k.notice();
+    assert.doesNotMatch(notice, /kept in your Tour history/, 'no claim of a retirement that was not saved');
+    assert.match(notice, /could not be retired/);
+    assert.equal(await k.raw(), before, 'the saved Tour is exactly as it was');
+    assert.ok(await k.continueShown(), 'the Tour is still there to continue');
+    assert.equal(await k.focused(), 'tour-retire', 'Retire keeps the focus, ready to try again');
+    assert.ok(JSON.parse(before).active.attempt, 'a new Tour is saved with an attempt of its own');
+    // The Tour menu, read again, still offers it; a retry with working storage records it once.
+    await k.menu();
+    assert.ok(await k.continueShown());
+    await k.fail('write', false);
+    await k.click('#tour-retire');
+    assert.match(await k.notice(), /Tour retired\. It is kept in your Tour history\./);
+    let s = await k.stored();
+    assert.equal(s.active, null);
+    assert.deepEqual(s.history.map((h) => h.status), ['retired']);
+    assert.equal(await k.continueShown(), false);
+    await k.reload();
+    await k.click('#tour-open');
+    assert.equal(await k.continueShown(), false);
+    s = await k.stored();
+    assert.equal(s.history.length, 1, 'one retirement, recorded once');
+  });
+
+  await scenario('R2A-2 (MD-016): a restart paid while writes fail survives the Tour menu, is saved by Continue, and reload resumes as the sheet says', async (context) => {
+    const page = await open(context);
+    const k = kit(page);
+    await k.click('#tour-open');
+    await k.click('#tour-start');
+    await k.click('#tour-drive');
+    await k.drive('g.laps.completed >= 1');
+    assert.equal((await k.stored()).active.driving, 0);
+    const savedBytes = await k.raw();
+    await k.fail('write', true);
+    await k.key('KeyR');
+    assert.equal((await k.tour()).state.restartsLeft, 1);
+    await k.key('KeyP');
+    await k.click('#paused .return-title'); // Save & leave: free on the grid after the restart
+    let t = await k.tour();
+    assert.equal(t.picker, 'tour');
+    assert.equal(t.state.restartsLeft, 1, 'the restart paid in this window is still paid after the Tour menu reads storage');
+    assert.match(await k.continueText(), /Round 1 of 4/);
+    const notice = await k.notice();
+    assert.doesNotMatch(notice, /Tour saved/, 'no claim of a save that failed');
+    assert.match(notice, /could not be saved/);
+    assert.match(notice, /after a reload, the Tour would resume from its last save after charging the interrupted round \(round 1, 1 restart left\)/);
+    assert.equal(await k.raw(), savedBytes, 'storage still holds the last save');
+    await k.menu();
+    assert.equal((await k.tour()).state.restartsLeft, 1, 'and again on a second visit');
+    // Storage works again: Continue saves what the window holds, without charging the round again.
+    await k.fail('write', false);
+    await k.click('#tour-resume');
+    t = await k.tour();
+    assert.equal(t.screen, 'intro');
+    assert.equal(t.state.restartsLeft, 1);
+    let s = await k.stored();
+    assert.deepEqual([s.active.restartsLeft, s.active.driving, s.active.round], [1, null, 0]);
+    await k.key('Escape');
+    assert.match(await k.notice(), /^Tour saved\./);
+    await k.reload();
+    await k.click('#tour-open');
+    await k.click('#tour-resume');
+    assert.equal((await k.tour()).state.restartsLeft, 1, 'the reload resumes what the window had');
+    // A reload before storage recovers resumes from the last save, as the sheet said it would.
+    await k.click('#tour-drive');
+    await k.fail('write', true);
+    await k.drive('g.laps.completed >= 1');
+    assert.equal((await k.stored()).active.driving, null, 'the driving marker could not be saved either');
+    await k.key('KeyP');
+    await k.click('#paused .return-title'); // Leave (uses a restart)
+    assert.equal((await k.tour()).state.restartsLeft, 0);
+    assert.match(await k.notice(), /after a reload, the Tour would resume from its last save \(round 1, 1 restart left\)/);
+    await k.reload();
+    await k.click('#tour-open');
+    await k.click('#tour-resume');
+    s = await k.stored();
+    assert.equal((await k.tour()).state.restartsLeft, 1, 'the last save, as the sheet said');
+    assert.equal(s.active.restartsLeft, 1);
+  });
+
+  await scenario('R2A-3 (MD-016): a round result that cannot be written stays in the window through the menu and is saved on Continue', async (context) => {
+    const page = await open(context);
+    const k = kit(page);
+    await k.click('#tour-open');
+    await k.click('#tour-start');
+    await k.click('#tour-drive');
+    await k.fail('write', true);
+    assert.equal(await k.drive("g.state === 'finished'"), 'finished');
+    const t = await k.tour();
+    assert.equal(t.screen, 'result');
+    assert.match(await page.locator('#tour-result-notes').textContent(), /could not be saved/);
+    await k.click('#tour-result-leave');
+    assert.equal((await k.tour()).state.round, 1, 'the round driven here is kept');
+    assert.match(await k.continueText(), /Round 2 of 4/);
+    assert.match(await k.notice(), /could not be saved/);
+    assert.equal((await k.stored()).active.round, 0);
+    await k.menu();
+    assert.equal((await k.tour()).state.round, 1);
+    await k.fail('write', false);
+    await k.click('#tour-resume');
+    const s = await k.stored();
+    assert.deepEqual([s.active.round, s.active.results.length, s.active.results[0].score], [1, 1, t.state.results[0].score]);
+    assert.equal((await k.tour()).screen, 'intro');
+  });
+
+  await scenario('R2A-4 (MD-017): unreadable storage is reported, never written over, and the v0.9.0 save comes back intact', async (context) => {
+    const page = await open(context);
+    const k = kit(page);
+    const legacy = JSON.stringify(legacyStore());
+    await k.write(legacy);
+    await k.fail('read', true);
+    await k.click('#tour-open');
+    assert.equal(await k.continueShown(), false);
+    await k.click('#tour-start'); // a Tour for this window only
+    assert.equal((await k.tour()).screen, 'intro');
+    await k.key('Escape');
+    assert.equal(await k.raw(), legacy, 'the unreadable save is exactly as it was');
+    assert.doesNotMatch(await k.notice(), /Tour saved/);
+    assert.match(await k.notice(), /could not be saved/);
+    assert.match(await k.storeNote(), /Saved Tours could not be read/);
+    await k.reload();
+    await k.click('#tour-open');
+    assert.equal((await k.storeNote()).trim(), '');
+    assert.ok(await k.continueShown(), 'the v0.9.0 Tour is there to continue');
+    assert.match(await k.continueText(), /Round 2 of 4/);
+    assert.match(await page.locator('#tour-best').textContent(), /3 Tours finished/);
+    // It plays on as before: a round, saved, with history and bests kept and no attempt added.
+    await k.click('#tour-resume');
+    await k.click('#tour-drive');
+    await k.drive("g.state === 'finished'");
+    const s = await k.stored();
+    const was = JSON.parse(legacy);
+    assert.equal(s.active.round, 2);
+    assert.equal('attempt' in s.active, false);
+    assert.deepEqual(s.history, was.history);
+    assert.deepEqual(s.bests, was.bests);
+  });
+
+  await scenario('R2A-5: damaged Tour data is reported before a new Tour replaces it', async (context) => {
+    const page = await open(context);
+    const k = kit(page);
+    await k.write('{not json');
+    await k.click('#tour-open');
+    assert.match(await k.storeNote(), /damaged.*Starting a new Tour will replace it/);
+    assert.equal(await k.raw(), '{not json', 'not on load');
+    await k.click('#tour-start');
+    assert.equal((await k.stored()).version, 1);
+  });
+
+  await scenario('R2A-6 (MD-018): a stale tab cannot change a same-seed Rematch made in another tab', async (context) => {
+    const a = await open(context);
+    const b = await open(context);
+    const A = kit(a);
+    const B = kit(b);
+    await A.click('#tour-open');
+    await A.click('#tour-start'); // A waits on round 1's sheet, holding the Tour
+    const first = (await A.tour()).state;
+    // B continues the same Tour, drives all four rounds, and plays a Rematch.
+    await B.click('#tour-open');
+    await B.click('#tour-resume');
+    for (let round = 0; round < 4; round += 1) {
+      await B.click('#tour-drive');
+      assert.equal(await B.drive("g.state === 'finished'"), 'finished');
+      if (round < 3) await B.click('#tour-next');
+    }
+    assert.equal((await B.tour()).screen, 'final');
+    await B.click('#tour-rematch');
+    const rematch = (await B.tour()).state;
+    assert.equal(rematch.code, first.code);
+    assert.deepEqual([rematch.round, rematch.restartsLeft], [first.round, first.restartsLeft], 'the stale Tour matches its code, round and restarts');
+    const replacement = await B.raw();
+    // A drives its stale round: neither the driving marker nor a paid restart reaches B's Tour.
+    await A.click('#tour-drive');
+    await A.drive('g.laps.completed >= 1');
+    assert.equal(await A.raw(), replacement, 'the stale driving marker was not written');
+    await A.key('KeyR');
+    const t = await A.tour();
+    assert.equal(t.picker, 'tour', 'A is sent to the Tour menu');
+    assert.match(await A.notice(), /carried on in another tab or window/);
+    assert.match(await A.continueText(), /Round 1 of 4: .+Not started/);
+    assert.equal(t.state.restartsLeft, 2, 'A now shows B\'s Tour');
+    assert.equal(await A.raw(), replacement, 'B\'s Rematch is exactly as B left it');
+    const s = await A.stored();
+    assert.equal(s.history.length, 1);
+    assert.equal(s.history[0].status, 'complete');
+    assert.equal(s.bests['sprint|club|classic'].finished, 1, 'the finished Tour counted once');
+    // B carries on as normal.
+    await B.click('#tour-round-leave');
+    assert.match(await B.notice(), /^Tour saved\./);
+  });
+
+  await scenario('R2A-7: a Tour that could never be saved is not called saved, and retiring it says it is not in history', async (context) => {
+    const page = await open(context);
+    const k = kit(page);
+    await k.fail('write', true);
+    await k.click('#tour-open');
+    await k.click('#tour-start');
+    await k.key('Escape');
+    const notice = await k.notice();
+    assert.doesNotMatch(notice, /Tour saved/);
+    assert.match(notice, /could not be saved.*cannot be resumed after a reload/);
+    assert.ok(await k.continueShown());
+    await k.click('#tour-retire');
+    assert.match(await k.notice(), /never saved, so it is not in your Tour history/);
+    assert.equal(await k.continueShown(), false);
+    assert.equal(await k.raw(), null, 'nothing was written');
+  });
+
+  await scenario('R2A-8: a final round that cannot be written is kept, then saved once when the next Tour starts', async (context) => {
+    const page = await open(context);
+    const k = kit(page);
+    const base0 = legacyStore();
+    const nearly = [0, 1, 2].reduce((x) => recordRound(x, { score: 8000 }), createTour({ seed: 31337 }));
+    await k.write({ ...base0, active: savedTour(nearly, 'final1') });
+    await k.click('#tour-open');
+    await k.click('#tour-resume');
+    await k.click('#tour-drive');
+    await k.fail('write', true);
+    await k.drive("g.state === 'finished'");
+    assert.equal((await k.tour()).screen, 'final');
+    assert.match(await page.locator('#tour-final').textContent(), /could not be saved/);
+    await k.click('#tour-exit');
+    assert.equal(await k.continueShown(), false, 'the Tour is finished in this window');
+    assert.match(await k.notice(), /finished, but its result could not be saved/);
+    assert.equal((await k.stored()).active.round, 3);
+    await k.fail('write', false);
+    await k.click('#tour-start');
+    const s = await k.stored();
+    const finished = s.history.filter((h) => h.code === nearly.code);
+    assert.equal(finished.length, 1, 'the finished Tour is in history once');
+    assert.equal(finished[0].status, 'complete');
+    assert.equal(s.history.length, base0.history.length + 1, 'and nothing else was added');
+    assert.equal(s.bests['sprint|club|classic'].finished, 4, 'and counted in the bests once');
+    assert.notEqual(s.active.attempt, 'final1');
+    await k.key('Escape');
+    await k.click('#tour-retire');
+    const after = await k.stored();
+    assert.equal(after.bests['sprint|club|classic'].finished, 4);
+    assert.equal(after.history.filter((h) => h.code === nearly.code).length, 1);
+  });
+
+
+  await scenario('R2A-C MD-016: failed New Tour keeps a pending round until a durable replacement can proceed', async (context) => {
+    const page = await open(context);
+    const k = kit(page);
+    const legacy = legacyStore();
+    await k.write(legacy);
+    await k.click('#tour-open');
+    await k.click('#tour-resume');
+    await k.fail('write', true);
+    await k.click('#tour-drive');
+    await k.drive("g.state === 'finished'");
+    await k.click('#tour-result-leave');
+    const pending = (await k.tour()).state;
+    const durable = await k.raw();
+    for (let i = 0; i < 2; i += 1) {
+      await k.click('#tour-start');
+      assert.deepEqual((await k.tour()).state, pending, 'failed New Tour keeps the original pending attempt and results');
+      assert.equal(await k.raw(), durable);
+    }
+    await k.fail('write', false);
+    await k.click('#tour-start');
+    const after = await k.stored();
+    assert.notEqual(after.active.code, pending.code);
+    assert.deepEqual(after.history[0].rounds.map((r) => r.score), pending.results.map((r) => r.score));
+    assert.equal(after.history.filter((h) => h.code === pending.code).length, 1);
+    assert.deepEqual(after.bests, legacy.bests);
+  });
+
+  await scenario('R2A-C MD-016: Rematch waits for settlement and retries a failed replacement without double-counting', async (context) => {
+    const page = await open(context);
+    const k = kit(page);
+    const nearly = [0, 1, 2].reduce((x) => recordRound(x, { score: 8000 }), createTour({ seed: 31337 }));
+    const legacy = legacyStore();
+    await k.write({ ...legacy, active: savedTour(nearly, 'prior-final') });
+    await k.click('#tour-open');
+    await k.click('#tour-resume');
+    await k.fail('write', true);
+    await k.click('#tour-drive');
+    await k.drive("g.state === 'finished'");
+    const pending = (await k.tour()).state;
+    const durable = await k.raw();
+    await k.fail('write', false);
+    await page.evaluate((key) => {
+      const original = Storage.prototype.setItem;
+      window.__failStage = 'finish';
+      Storage.prototype.setItem = function setItem(k, value) {
+        if (k === key) {
+          const stored = JSON.parse(value);
+          const { active, history } = stored;
+          if ((window.__failStage === 'finish' && !active && history[0]?.status === 'complete')
+              || (window.__failStage === 'start' && active && active.attempt !== 'prior-final')) {
+            throw new DOMException('scoped regression fault', 'QuotaExceededError');
+          }
+        }
+        return original.call(this, k, value);
+      };
+    }, TOUR_STORE_KEY);
+    await k.click('#tour-rematch');
+    assert.equal(await k.raw(), durable, 'failed settlement must prevent an otherwise writable replacement');
+    assert.deepEqual((await k.tour()).state, pending);
+    assert.equal((await k.tour()).screen, 'final');
+    assert.match(await page.locator('#tour-final-summary').textContent(), /3 Tours finished here/);
+    assert.doesNotMatch(await page.locator('#tour-final-summary').textContent(), /New Tour best here/);
+    await page.evaluate(() => { window.__failStage = 'start'; });
+    await k.click('#tour-rematch');
+    assert.equal((await k.tour()).screen, 'final');
+    assert.equal((await k.stored()).active, null);
+    assert.equal((await k.stored()).history.length, 2);
+    assert.match(await page.locator('#tour-final-summary').textContent(), /4 Tours finished here/);
+    assert.doesNotMatch(await page.locator('#tour-final-summary').textContent(), /New Tour best here/);
+    await page.evaluate(() => { window.__failStage = ''; });
+    await k.click('#tour-rematch');
+    const after = await k.stored();
+    assert.equal(after.active.code, pending.code);
+    assert.deepEqual(after.active.marks, pending.marks);
+    assert.notEqual(after.active.attempt, 'prior-final');
+    assert.equal(after.history.length, 2);
+    assert.deepEqual(after.history[0].rounds.map((r) => r.score), pending.results.map((r) => r.score));
+    assert.equal(after.bests['sprint|club|classic'].finished, 4);
+  });
+
+  await scenario('R2A-C MD-017: damaged bytes changed after display need a fresh warning', async (context) => {
+    const a = kit(await open(context));
+    const b = kit(await open(context));
+    const broken = '{malformed after display';
+    const damaged = '{"version":1,"active":null,"history":{},"bests":[]}';
+    await a.click('#tour-open');
+    await b.write(broken);
+    await a.click('#tour-start');
+    assert.equal(await a.raw(), broken, 'empty view cannot authorize destructive replacement');
+    assert.match(await a.storeNote(), /replace it/);
+    await b.write(damaged);
+    await a.click('#tour-start');
+    assert.equal(await a.raw(), damaged, 'the malformed-data warning cannot authorize the changed v1 envelope');
+    assert.match(await a.storeNote(), /damaged.*replace it/);
+    await a.fail('read', true);
+    await a.click('#tour-start');
+    assert.equal(await a.raw(), damaged);
+    assert.equal((await a.tour()).screen, null);
+    await a.fail('read', false);
+    await a.click('#tour-start');
+    assert.equal(await a.raw(), damaged);
+    await a.click('#tour-start');
+    assert.equal((await a.stored()).version, 1);
+  });
+
+  await scenario('R2A-C MD-018: stale New Tour and Continue show the new attempt before writing', async (context) => {
+    const a = kit(await open(context));
+    const b = kit(await open(context));
+    await a.write(legacyStore());
+    await a.click('#tour-open');
+    await b.click('#tour-open');
+    await b.click('#tour-start');
+    await b.click('#tour-round-leave');
+    const replacement = await b.raw();
+    await a.click('#tour-start');
+    assert.equal(await a.raw(), replacement, 'stale New Tour leaves the latest attempt unchanged');
+    assert.equal((await a.tour()).state.attempt, (await b.stored()).active.attempt);
+    await b.click('#tour-resume');
+    await b.click('#tour-drive');
+    await b.drive('g.laps.completed >= 1');
+    const driving = await b.raw();
+    await a.click('#tour-resume');
+    assert.equal(await a.raw(), driving, 'stale Continue cannot charge driving from an unseen revision');
+    assert.equal((await a.tour()).picker, 'tour');
+    await a.click('#tour-retire');
+    const after = await a.stored();
+    assert.equal(after.active, null);
+    assert.equal(after.history[0].code, JSON.parse(replacement).active.code);
+  });
+
+  await scenario('R2A-C MD-018: a stale final Rematch protects a same-seed replacement', async (context) => {
+    const a = kit(await open(context));
+    const b = kit(await open(context));
+    const nearly = [0, 1, 2].reduce((x) => recordRound(x, { score: 8000 }), createTour({ seed: 31337 }));
+    await a.write({ version: 1, active: savedTour(nearly, 'prior-final'), history: [], bests: {} });
+    await a.click('#tour-open');
+    await a.click('#tour-resume');
+    await a.click('#tour-drive');
+    await a.drive("g.state === 'finished'");
+    const current = await b.stored();
+    const same = savedTour(createTour({ seed: nearly.seed }), 'same-seed-other-tab');
+    await b.write({ ...current, active: same });
+    const bytes = await b.raw();
+    await a.click('#tour-rematch');
+    assert.equal(await a.raw(), bytes, 'matching public codes cannot authorize a stale Rematch');
+    assert.equal((await a.tour()).state.attempt, same.attempt);
+    assert.deepEqual((await a.stored()).bests, current.bests);
+  });
+
+
+
+  await scenario('R2A-C2 MD-017: damage appearing mid-round blocks settlement and recovery', async (context) => {
+    const a = kit(await open(context));
+    const b = kit(await open(context));
+    const original = legacyStore();
+    const nearly = [0, 1, 2].reduce((t) => recordRound(t, { score: 6000 }), createTour({ seed: 627 }));
+    await b.write({ ...original, active: savedTour(nearly, 'damaged-final') });
+    await a.click('#tour-open');
+    await a.click('#tour-resume');
+    await a.click('#tour-drive');
+    await a.drive("g.laps.completed >= 1");
+    const durable = await b.raw();
+    const damaged = JSON.parse(durable);
+    delete damaged.bests['sprint|club|classic'].finished;
+    const bytes = JSON.stringify(damaged);
+    await b.write(bytes);
+    await a.drive("g.state === 'finished'");
+    const pending = (await a.tour()).state;
+    assert.equal((await a.tour()).screen, 'final');
+    assert.equal(pending.results.length, 4);
+    assert.equal(await b.raw(), bytes);
+    await a.click('#tour-rematch');
+    assert.equal(await b.raw(), bytes);
+    assert.deepEqual((await a.tour()).state.results, pending.results);
+    assert.match(await a.notice(), /result could not be saved/);
+    assert.match(await a.storeNote(), /damaged/);
+    assert.doesNotMatch(await a.storeNote(), /will replace it/);
+    await a.click('#tour-start');
+    assert.equal(await b.raw(), bytes);
+    await b.write(durable);
+    await a.click('#tour-start');
+    assert.equal(await b.raw(), durable, 'restored bytes must be shown first');
+    await a.click('#tour-start');
+    const saved = await b.stored();
+    assert.equal(saved.bests['sprint|club|classic'].finished, original.bests['sprint|club|classic'].finished + 1);
+    assert.equal(saved.history.filter((h) => h.code === nearly.code).length, 1);
+    assert.deepEqual(saved.history[0].rounds.map((r) => r.score), pending.results.map((r) => r.score));
+  });
+
+  await scenario('R2A-C2 MD-016: missing and unreadable checkpoints keep pending results and avoid promising reload', async (context) => {
+    const page = await open(context);
+    const a = kit(page);
+    const b = kit(await open(context));
+    await b.write(legacyStore());
+    await a.click('#tour-open');
+    await a.click('#tour-resume');
+    await a.fail('write', true);
+    await a.click('#tour-drive');
+    await a.drive("g.state === 'finished'");
+    const pending = (await a.tour()).state;
+    const durable = await b.raw();
+    await a.fail('read', true);
+    await a.click('#tour-result-leave');
+    assert.match(await a.notice(), /reload recovery cannot be confirmed/);
+    assert.doesNotMatch(await a.notice(), /would resume/);
+    assert.deepEqual((await a.tour()).state.results, pending.results);
+    await a.fail('read', false);
+    await page.evaluate((key) => localStorage.removeItem(key), TOUR_STORE_KEY);
+    await a.menu();
+    assert.equal(await b.raw(), null);
+    assert.match(await a.notice(), /previous checkpoint is no longer available/);
+    assert.deepEqual((await a.tour()).state.results, pending.results);
+    await a.click('#tour-start');
+    assert.equal(await b.raw(), null);
+    await a.fail('write', false);
+    await b.write(durable);
+    await a.click('#tour-start');
+    assert.equal(await b.raw(), durable);
+    await a.click('#tour-resume');
+    assert.deepEqual((await b.stored()).active.results, pending.results);
+  });
+
+  await scenario('R2A-C2 MD-018: recovered storage shows the same-seed saved Tour beside the local Tour', async (context) => {
+    const page = await open(context);
+    const a = kit(page);
+    const b = kit(await open(context));
+    await a.fail('read', true);
+    await a.click('#tour-open');
+    await a.click('#tour-start');
+    await a.click('#tour-drive');
+    await a.drive("g.state === 'finished'");
+    await a.click('#tour-result-leave');
+    const local = (await a.tour()).state;
+    const saved = savedTour(createTour({ seed: local.seed }), 'durable-same-seed');
+    await b.write({ version: 1, active: saved, history: [], bests: {} });
+    const bytes = await b.raw();
+    await a.fail('read', false);
+    await a.click('#tour-start');
+    assert.equal(await a.raw(), bytes);
+    assert.match(await a.continueText(), /^Window Tour: Sprint Tour · Club · Classic · Round 2/);
+    const savedView = page.locator('#tour-saved-elsewhere');
+    assert.ok(await savedView.isVisible());
+    assert.ok((await savedView.textContent()).includes(saved.code));
+    assert.match(await savedView.textContent(), /Saved Tour: .*Round 1/);
+    assert.deepEqual((await a.tour()).state.results, local.results);
+    await a.click('#tour-start');
+    assert.equal(await b.raw(), bytes);
+    await a.click('#tour-retire');
+    assert.equal(await b.raw(), bytes);
+    assert.equal((await a.tour()).state.attempt, saved.attempt);
+    assert.equal(await savedView.isVisible(), false);
+  });
+
+  await scenario('R2A-C2 MD-016: returning from a completed window-only Tour leaves a protected key intact', async (context) => {
+    const page = await open(context);
+    const a = kit(page);
+    const bytes = JSON.stringify({ version: 2, opaque: 'keep' });
+    await a.write(bytes);
+    await a.click('#tour-open');
+    await a.click('#tour-start');
+    const initial = (await a.tour()).state;
+    for (let i = 0; i < initial.lineup.length; i += 1) {
+      await a.click('#tour-drive');
+      await a.drive("g.state === 'finished'");
+      if (i < initial.lineup.length - 1) await a.click('#tour-next');
+    }
+    assert.match(await page.locator('#tour-final-storage').textContent(), /Returning to the Tour menu ends this window-only result/);
+    await a.click('#tour-rematch');
+    assert.equal((await a.tour()).screen, 'final');
+    assert.equal(await a.raw(), bytes);
+    await a.click('#tour-exit');
+    assert.equal(await a.raw(), bytes);
+    assert.match(await a.notice(), /result was never saved/);
+    await a.click('#tour-start');
+    assert.equal((await a.tour()).screen, 'intro');
+    assert.equal(await a.raw(), bytes);
+  });
+
+
+
+  await scenario('R2A-C2 MD-016 and MD-017: final exit rechecks which protected bytes cannot take its result', async (context) => {
+    const a = kit(await open(context));
+    const b = kit(await open(context));
+    const newer = JSON.stringify({ version: 2, opaque: 'keep' });
+    await b.write(newer);
+    await a.click('#tour-open');
+    await a.click('#tour-start');
+    const initial = (await a.tour()).state;
+    for (let i = 0; i < initial.lineup.length; i += 1) {
+      await a.click('#tour-drive');
+      await a.drive("g.state === 'finished'");
+      if (i < initial.lineup.length - 1) await a.click('#tour-next');
+    }
+    const pending = (await a.tour()).state;
+    const damaged = '{corrupt after the final was shown';
+    await b.write(damaged);
+    await a.click('#tour-exit');
+    assert.equal((await a.tour()).screen, 'final', 'refresh the changed bytes before ending the local result');
+    assert.deepEqual((await a.tour()).state, pending);
+    assert.equal(await b.raw(), damaged);
+    await a.click('#tour-exit');
+    assert.equal(await b.raw(), damaged, 'ending a window-only result never replaces damaged data');
+    assert.match(await a.notice(), /result was never saved/);
+    assert.match(await a.storeNote(), /will replace it/);
+    await a.click('#tour-start');
+    const saved = await b.stored();
+    assert.ok(saved.active);
+    assert.deepEqual(saved.history, []);
+    assert.deepEqual(saved.bests, {});
+  });
+
+
+  if (failures.length) throw new Error(`${failures.length} persistence scenario(s) failed in ${name}:\n  ${failures.join('\n  ')}`);
+}
+
 try {
-  await run(chromium, 'chromium');
-  await run(firefox, 'firefox');
+  const failures = [];
+  for (const [engine, name] of [[chromium, 'chromium'], [firefox, 'firefox']]) {
+    try { await run(engine, name); } catch (error) { failures.push(error); }
+  }
+  if (failures.length) throw new AggregateError(failures, 'Circuit Tour browser checks failed');
   console.log('Circuit Tour browser checks passed.');
 } finally {
   server.close();

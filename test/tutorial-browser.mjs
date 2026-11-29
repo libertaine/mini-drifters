@@ -6,12 +6,10 @@ import { startTrackWithEnter } from './support/track-menu.mjs';
 // presses keys through the browser. No test here writes to the scoring or the lesson.
 // Screenshots of each stage go to artifacts/.
 import assert from 'node:assert/strict';
-import http from 'node:http';
-import { mkdir, readFile, readdir } from 'node:fs/promises';
-import { extname } from 'node:path';
+import { mkdir, readFile } from 'node:fs/promises';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { RADIO_FILES } from '../src/radio-stations.js';
 import { TUTORIAL_STEPS } from '../src/tutorial.js';
+import { startPagesServer } from './support/local-server.mjs';
 
 const { chromium, firefox } = await import(process.argv[2] ? pathToFileURL(process.argv[2]) : 'playwright');
 
@@ -19,24 +17,9 @@ const root = new URL('../', import.meta.url);
 const artifact = (name) => fileURLToPath(new URL(`artifacts/tutorial-${name}`, root));
 await mkdir(new URL('artifacts/', root), { recursive: true });
 
-const siteFiles = ['index.html', 'style.css', 'audio-lab/assets/tire-foley.mp3', 'audio-lab/assets/ATTRIBUTION.md',
-  ...['idle', 'mid', 'load', 'high'].map((key) => `audio-lab/assets/coyote-local/${key}.wav`), ...RADIO_FILES,
-  ...(await readdir(new URL('src/', root))).map((name) => `src/${name}`)];
-const types = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mp3': 'audio/mpeg', '.wav': 'audio/wav', '.md': 'text/plain; charset=utf-8' };
-const server = http.createServer(async (req, res) => {
-  const path = new URL(req.url, 'http://localhost').pathname;
-  const file = path === '/mini-drifters/' ? 'index.html' : path.replace('/mini-drifters/', '');
-  if (!siteFiles.includes(file)) {
-    res.writeHead(404);
-    res.end('Not found');
-    return;
-  }
-  res.writeHead(200, { 'Content-Type': types[extname(file)] });
-  res.end(await readFile(new URL(file, root)));
-});
-await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
-const BASE = `http://127.0.0.1:${server.address().port}/mini-drifters/`;
-const ORIGIN = new URL(BASE).origin;
+const pagesServer = await startPagesServer({ root });
+const BASE = pagesServer.url;
+const ORIGIN = pagesServer.origin;
 
 const SIZES = [[1920, 1080], [1366, 768], [1024, 600]];
 const NO_KEYS = { up: false, down: false, left: false, right: false, handbrake: false };
@@ -173,10 +156,9 @@ async function check(name, engine) {
   const steps = [];
   const step = (label) => { steps.push(label); console.log(`  ok: ${label}`); };
   const browser = await engine.launch({ headless: true });
-  const guardTested = [];
   const errors = [];
   const external = [];
-  const open = async (viewport = { width: 1366, height: 768 }) => {
+  const open = async (viewport = { width: 1366, height: 768 }, { controlledClock = false } = {}) => {
     const context = await browser.newContext({ viewport });
     const page = await context.newPage();
     page.on('pageerror', (e) => errors.push(e.message));
@@ -187,9 +169,15 @@ async function check(name, engine) {
       contentType: 'text/javascript',
       body: await readFile(new URL('test/support/drivers.mjs', root)),
     }));
+    if (controlledClock) {
+      await page.clock.install({ time: new Date('2026-11-28T00:00:00Z') });
+      await page.clock.resume();
+    }
     await page.goto(BASE);
-    await page.waitForFunction(() => window.__miniDrifters);
-    await page.waitForTimeout(100);
+    await page.waitForFunction(() => window.__miniDrifters
+      && document.body.dataset.screen === 'title'
+      && !document.getElementById('menu').hidden
+      && document.activeElement?.id === 'tracks-open');
     return page;
   };
   const openTutorial = async (page) => {
@@ -418,36 +406,21 @@ async function check(name, engine) {
       await page.screenshot({ path: artifact(`${name}-banked-${width}x${height}.png`) });
       await release();
 
-      // Times the first key to arrive after the ending appears, to know the guard was on trial.
+      // Record when the ending sheet becomes visible so post-guard actions wait deterministically.
       await page.evaluate(() => {
         window.__doneAt = null;
-        window.__keyAfter = null;
         const sheet = document.getElementById('tutorial-done');
         new MutationObserver(() => {
           if (!sheet.hidden && window.__doneAt === null) window.__doneAt = performance.now();
         }).observe(sheet, { attributes: true });
-        window.addEventListener('keydown', (e) => {
-          if (!e.repeat && window.__doneAt !== null && window.__keyAfter === null) window.__keyAfter = performance.now() - window.__doneAt;
-        }, { capture: true });
       });
       // In one lesson, the driver's thumb is still on the handbrake when the ending appears.
       if (index === 1) await page.keyboard.down('Space');
 
       await page.waitForSelector('#tutorial-done:not([hidden])', { timeout: 20000 });
-      // Keys meant for the car, the moment the ending appears: none may press anything.
-      if (index > 0) {
-        await page.keyboard.press(index === 1 ? 'Enter' : 'Space');
-        const late = await page.evaluate(() => window.__keyAfter);
-        assert.ok(late !== null, 'the page saw the key');
-        await page.waitForTimeout(40);
-        if (late < 450) assert.ok(await visible(page, 'tutorial-done'), `a key ${Math.round(late)} ms in is ignored`);
-        else console.log(`  note: the key took ${Math.round(late)} ms to arrive, past the guard, so the guard went untested this time`);
-        guardTested.push(late < 450);
-        if (index === 1) {
-          await page.keyboard.up('Space');
-          await page.waitForTimeout(40);
-          assert.ok(await visible(page, 'tutorial-done') || late >= 450, 'releasing a held handbrake presses nothing');
-        }
+      if (index === 1) {
+        await page.keyboard.up('Space');
+        assert.ok(await visible(page, 'tutorial-done'), 'releasing a held handbrake presses nothing');
       }
       assert.deepEqual(seen, [0, 1, 2, 3, 4], 'every step, in order');
       const banked = await page.locator('#done-banked').textContent();
@@ -463,16 +436,16 @@ async function check(name, engine) {
       assert.deepEqual(g.input, NO_KEYS);
       await page.screenshot({ path: artifact(`${name}-ending-${width}x${height}.png`) });
 
+      // Wait until the 500 ms accidental-key guard has elapsed before deliberate ending actions.
+      await page.waitForFunction(() => window.__doneAt !== null && performance.now() - window.__doneAt >= 550);
       if (index === 0) {
         // Start Driving: a clean normal run, with every trace of the lesson gone.
-        await page.waitForTimeout(600);
         await page.keyboard.press('Enter');
         await assertNormalRunWorks(page, 'Start Driving from the ending');
         assert.equal(await visible(page, 'tutorial-done'), false);
         assert.equal(await focused(page), 'BODY');
       } else if (index === 1) {
         // A deliberate press, held: one run starts, and the repeats press nothing more.
-        await page.waitForTimeout(600);
         const run = (await game(page)).runId;
         await page.keyboard.down('Enter');
         await page.keyboard.down('Enter');
@@ -481,7 +454,6 @@ async function check(name, engine) {
         assert.equal((await game(page)).runId, run + 1, 'one run from a held Enter');
         await assertNormalRunWorks(page, 'Start Driving after a held Enter');
       } else {
-        await page.waitForTimeout(600);
         await page.keyboard.press('Escape');
         await assertCleanTitle(page, 'Esc from the ending');
       }
@@ -489,8 +461,111 @@ async function check(name, engine) {
     }
     step('a whole lesson can be finished with real keys at 1920x1080, 1366x768 and 1024x600');
     step('each step shows its words and clears the HUD, and the ending shows real banked points');
-    assert.ok(guardTested.includes(true) || process.env.CI, 'the Enter guard was exercised');
-    step('a held handbrake or a stray Enter cannot press a button on the ending');
+
+    // --- Deterministic ending key-guard timing (MD-003) ---------------------------------
+    // Uses Playwright's browser clock with real trusted keyboard input so both rejected
+    // (< 500 ms) and accepted (>= 500 ms) timings are always exercised, even under CPU load.
+    {
+      const openDoneFrozen = async (clockPage, { holdSpace = false } = {}) => {
+        await clockPage.clock.resume();
+        await openTutorial(clockPage);
+        for (let s = 0; s < 4; s += 1) {
+          await clockPage.keyboard.press('KeyP');
+          await clockPage.locator('#tutorial-skip').click();
+        }
+        await clockPage.keyboard.press('KeyP');
+        await clockPage.waitForSelector('#tutorial-skip:not([hidden])');
+        await clockPage.evaluate(() => {
+          window.__guardDoneAt = null;
+          const sheet = document.getElementById('tutorial-done');
+          window.__guardObs?.disconnect();
+          window.__guardObs = new MutationObserver(() => {
+            if (!sheet.hidden && window.__guardDoneAt === null) window.__guardDoneAt = performance.now();
+          });
+          window.__guardObs.observe(sheet, { attributes: true });
+        });
+        if (holdSpace) await clockPage.keyboard.down('Space');
+        // Jump ahead of the running clock so pauseAt never races behind wall-clock IPC.
+        const futurePause = await clockPage.evaluate(() => Date.now() + 60_000);
+        await clockPage.clock.pauseAt(futurePause);
+        await clockPage.locator('#tutorial-skip').click();
+        await clockPage.clock.runFor(25);
+        assert.ok(await visible(clockPage, 'tutorial-done'), 'ending sheet opened under deterministic clock');
+        assert.equal(await focused(clockPage), 'done-start', 'ending sheet focused Start Driving');
+      };
+
+      const advanceGuardTo = async (clockPage, targetMs) => {
+        const elapsed = await clockPage.evaluate(() => performance.now() - window.__guardDoneAt);
+        assert.ok(Number.isFinite(elapsed) && elapsed >= 0, `valid guard clock baseline (${elapsed})`);
+        const delta = Math.round(targetMs - elapsed);
+        if (delta > 0) await clockPage.clock.fastForward(delta);
+        return clockPage.evaluate(() => performance.now() - window.__guardDoneAt);
+      };
+
+      page = await open({ width: 1366, height: 768 }, { controlledClock: true });
+      // 1) Inside guard (< 500 ms): Enter and Space are rejected; Escape still exits immediately.
+      await openDoneFrozen(page);
+      let elapsed = await advanceGuardTo(page, 25);
+      assert.ok(elapsed < 500, `expected < 500 ms (got ${elapsed})`);
+      await page.keyboard.press('Enter');
+      assert.ok(await visible(page, 'tutorial-done'), `Enter at ${Math.round(elapsed)} ms inside guard is ignored`);
+      assert.equal(await focused(page), 'done-start');
+      assert.equal((await game(page)).state, 'menu');
+
+      elapsed = await advanceGuardTo(page, 250);
+      assert.ok(elapsed < 500, `expected < 500 ms (got ${elapsed})`);
+      await page.keyboard.press('Space');
+      assert.ok(await visible(page, 'tutorial-done'), `Space at ${Math.round(elapsed)} ms inside guard is ignored`);
+      assert.equal(await focused(page), 'done-start');
+
+      elapsed = await advanceGuardTo(page, 450);
+      assert.ok(elapsed < 500, `expected < 500 ms (got ${elapsed})`);
+      await page.keyboard.press('Enter');
+      assert.ok(await visible(page, 'tutorial-done'), `Enter at ${Math.round(elapsed)} ms inside guard is ignored`);
+      assert.equal(await focused(page), 'done-start');
+
+      await page.keyboard.press('Escape');
+      assert.equal(await visible(page, 'tutorial-done'), false, 'Escape inside guard still returns to title');
+      assert.equal(await focused(page), 'tracks-open');
+
+      // 2) Held handbrake across opening + Enter accepted once >= 500 ms has elapsed.
+      await openDoneFrozen(page, { holdSpace: true });
+      elapsed = await advanceGuardTo(page, 100);
+      assert.ok(elapsed < 500, `expected < 500 ms (got ${elapsed})`);
+      await page.keyboard.up('Space');
+      assert.ok(await visible(page, 'tutorial-done'), 'releasing held Space inside guard presses nothing');
+      assert.equal(await focused(page), 'done-start');
+
+      elapsed = await advanceGuardTo(page, 520);
+      assert.ok(elapsed >= 500, `expected >= 500 ms (got ${elapsed})`);
+      await page.keyboard.press('Enter');
+      await page.clock.resume();
+      await assertNormalRunWorks(page, 'Enter after 500 ms guard starts a normal run');
+      assert.equal(await visible(page, 'tutorial-done'), false);
+
+      // Return to title via pause so pass 3 exercises Space acceptance past the guard.
+      await page.keyboard.press('KeyP');
+      await page.locator('#paused .return-title').click();
+      await assertCleanTitle(page, 'return to title before Space guard check');
+
+      // 3) Space rejected at 480 ms (< 500 ms), then accepted at 520 ms (>= 500 ms).
+      await openDoneFrozen(page);
+      elapsed = await advanceGuardTo(page, 480);
+      assert.ok(elapsed < 500, `expected < 500 ms (got ${elapsed})`);
+      await page.keyboard.press('Space');
+      assert.ok(await visible(page, 'tutorial-done'), `Space at ${Math.round(elapsed)} ms inside guard is ignored`);
+      assert.equal(await focused(page), 'done-start');
+
+      elapsed = await advanceGuardTo(page, 520);
+      assert.ok(elapsed >= 500, `expected >= 500 ms (got ${elapsed})`);
+      await page.keyboard.press('Space');
+      await page.clock.resume();
+      await assertNormalRunWorks(page, 'Space after 500 ms guard starts a normal run');
+      assert.equal(await visible(page, 'tutorial-done'), false);
+
+      await page.context().close();
+    }
+    step('a held handbrake or a stray Enter/Space inside the 500 ms guard is rejected, and accepted once it expires');
 
     // --- The longest thing the prompt ever says ---------------------------------------
     page = await open();
@@ -727,7 +802,7 @@ async function check(name, engine) {
 }
 
 const results = [await check('chromium', chromium), await check('firefox', firefox)];
-server.close();
+await pagesServer.stop();
 for (const r of results) {
   console.log(`${r.name} ${r.version}: ${r.passed ? 'PASSED' : `FAILED after "${r.steps.at(-1) ?? 'start'}"\n${r.error}`}`);
 }

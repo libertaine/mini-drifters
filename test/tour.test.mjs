@@ -368,7 +368,7 @@ test('the Joker is only spent by a recorded round: leaving, restarting or a DNF 
   const store = createTourStore(() => storage);
   store.begin(t);
   const played = recordRound(t, { score: 5000, joker: true });
-  assert.deepEqual(store.update(t, played), { ok: true });
+  assert.equal(store.update(t, played).ok, true);
   const reloaded = createTourStore(() => storage).load().active;
   assert.equal(reloaded.jokerRound, 0);
   assert.equal(jokerState(reloaded).state, 'used');
@@ -423,10 +423,10 @@ test('the Tour store: one key of its own, a round written only to the same Tour 
   assert.equal(store.load().active, null);
   assert.equal(storage.map.has(TOUR_STORE_KEY), false, 'nothing is written on load');
   const t = createTour({ seed: 3 });
-  assert.ok(store.begin(t));
+  assert.ok(store.begin(t).ok);
   assert.equal(store.load().active.code, t.code);
   const t1 = recordRound(t, { score: 4000 });
-  assert.deepEqual(store.update(t, t1), { ok: true });
+  assert.equal(store.update(t, t1).ok, true);
   // A second tab still holding round 0 cannot overwrite round 1.
   assert.deepEqual(store.update(t, recordRound(t, { score: 99999 })), { ok: false, reason: 'moved' });
   assert.equal(store.load().active.results[0].score, 4000);
@@ -434,7 +434,7 @@ test('the Tour store: one key of its own, a round written only to the same Tour 
   assert.equal(store.load().active.driving, 1);
   assert.equal(store.setDriving(t, 0), false);
   const done = play(t1, () => 4000);
-  assert.deepEqual(store.update(t1, done), { ok: true });
+  assert.equal(store.update(t1, done).ok, true);
   const after = store.load();
   assert.equal(after.active, null);
   assert.equal(after.history[0].code, t.code);
@@ -448,7 +448,7 @@ test('the Tour store: one key of its own, a round written only to the same Tour 
 test('the Tour store: new Tours retire the old one, history is capped, bests only from finished Tours', () => {
   const storage = memory();
   const store = createTourStore(() => storage);
-  for (let i = 0; i < HISTORY_LIMIT + 3; i += 1) store.begin(createTour({ seed: 100 + i }));
+  for (let i = 0; i < HISTORY_LIMIT + 3; i += 1) store.begin(createTour({ seed: 100 + i }), store.load().snapshot);
   const loaded = store.load();
   assert.equal(loaded.history.length, HISTORY_LIMIT);
   assert.ok(loaded.history.every((h) => h.status === 'retired' && h.outcome === null));
@@ -474,7 +474,7 @@ test('the Tour store reads damaged, foreign and later data safely', () => {
   const production = createTourStore(() => both);
   assert.equal(production.load().active, null, 'a research save does not appear as a Tour to continue');
   assert.equal(production.load().setAside, false);
-  assert.ok(production.begin(createTour({ seed: 2 })));
+  assert.ok(production.begin(createTour({ seed: 2 })).ok);
   assert.equal(both.getItem(RESEARCH_TOUR_KEY), research, 'the research save is left exactly as it was');
   assert.deepEqual([...both.map.keys()].sort(), [RESEARCH_TOUR_KEY, TOUR_STORE_KEY].sort());
   // A damaged active Tour is set aside, never resumed.
@@ -488,16 +488,16 @@ test('the Tour store reads damaged, foreign and later data safely', () => {
   const newer = memory({ [TOUR_STORE_KEY]: later });
   const readOnly = createTourStore(() => newer);
   readOnly.load();
-  assert.equal(readOnly.begin(createTour({ seed: 1 })), false);
+  assert.equal(readOnly.begin(createTour({ seed: 1 }), readOnly.load().snapshot).ok, false);
   assert.equal(readOnly.readOnly, true);
   assert.equal(newer.getItem(TOUR_STORE_KEY), later);
   // No storage at all, or storage that throws: nothing breaks, nothing is claimed.
   const none = createTourStore(() => { throw new Error('denied'); });
   assert.equal(none.available, false);
-  assert.equal(none.begin(createTour({ seed: 1 })), false);
+  assert.equal(none.begin(createTour({ seed: 1 })).ok, false);
   const full = { getItem: () => null, setItem: () => { throw new Error('QuotaExceededError'); } };
   const quota = createTourStore(() => full);
-  assert.equal(quota.begin(createTour({ seed: 1 })), false);
+  assert.equal(quota.begin(createTour({ seed: 1 })).ok, false);
   assert.equal(quota.available, false);
 });
 
@@ -516,7 +516,7 @@ test('a Tour round is a normal three-lap run: same score, and the circuit record
   while (game.state !== 'finished' && game.ticks < 120 * 600) tick(game, driver(game));
   assert.equal(game.state, 'finished');
   const next = recordRound(tour, { score: game.results.score });
-  assert.deepEqual(tourStore.update(tour, next), { ok: true });
+  assert.equal(tourStore.update(tour, next).ok, true);
   tour = next;
   assert.equal(tour.results[0].score, game.results.score, 'the Tour keeps exactly the run\'s counted score');
   assert.equal(records.forTrack(trackId, 'revised').score, game.results.score, 'the run set the ordinary circuit record');

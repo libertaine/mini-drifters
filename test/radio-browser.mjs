@@ -7,11 +7,10 @@ import { startTrackWithEnter } from './support/track-menu.mjs';
 // By default it serves what gets deployed, under /mini-drifters/. To check a deployed site:
 //   TEST_URL=https://libertaine.github.io/mini-drifters/ npm run test:radio:browser
 import assert from 'node:assert/strict';
-import http from 'node:http';
-import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
-import { extname } from 'node:path';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { RADIO_FILES, STATIONS } from '../src/radio-stations.js';
+import { STATIONS } from '../src/radio-stations.js';
+import { startPagesServer } from './support/local-server.mjs';
 
 const { chromium, firefox } = await import(process.argv[2] ? pathToFileURL(process.argv[2]) : 'playwright');
 const root = new URL('../', import.meta.url);
@@ -20,19 +19,8 @@ const artifact = (name) => fileURLToPath(new URL(`artifacts/${PUBLIC_URL ? 'publ
 await mkdir(new URL('artifacts/', root), { recursive: true });
 
 const SILENCE = 0.0005;
-const siteFiles = ['index.html', 'style.css', 'audio-lab/assets/tire-foley.mp3', 'audio-lab/assets/ATTRIBUTION.md',
-  ...['idle', 'mid', 'load', 'high'].map((key) => `audio-lab/assets/coyote-local/${key}.wav`), ...RADIO_FILES,
-  ...(await readdir(new URL('src/', root))).map((name) => `src/${name}`)];
-const types = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mp3': 'audio/mpeg', '.wav': 'audio/wav', '.md': 'text/plain; charset=utf-8' };
-const server = PUBLIC_URL ? null : http.createServer(async (req, res) => {
-  const path = new URL(req.url, 'http://localhost').pathname;
-  const file = path === '/mini-drifters/' ? 'index.html' : path.replace('/mini-drifters/', '');
-  if (!siteFiles.includes(file)) { res.writeHead(404); res.end('Not found'); return; }
-  res.writeHead(200, { 'Content-Type': types[extname(file)] });
-  res.end(await readFile(new URL(file, root)));
-});
-if (server) await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
-const BASE = PUBLIC_URL ?? `http://127.0.0.1:${server.address().port}/mini-drifters/`;
+const pagesServer = PUBLIC_URL ? null : await startPagesServer({ root });
+const BASE = PUBLIC_URL ?? pagesServer.url;
 
 // Taps whatever reaches the destination and counts contexts. It observes only.
 const instrument = () => {
@@ -724,7 +712,7 @@ try {
     }
   }
 } finally {
-  server?.close();
+  await pagesServer?.stop();
 }
 await writeFile(artifact('report.json'), `${JSON.stringify(report, null, 2)}\n`);
 for (const r of report.runs) {

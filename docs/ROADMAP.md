@@ -131,9 +131,21 @@ Released as [v0.9.0](https://github.com/libertaine/mini-drifters/releases/tag/v0
 
 Physics, handling, drift scoring, record formats, ghost compatibility and the analytics contract are unchanged from v0.8.0. Dockyard's chicane shortcut remains an accepted TODO. See [the release notes](RELEASE-v0.9.0.md).
 
+## Prototype 0.10: Reliability and cleanup (complete)
+
+Released as [v0.10.0](https://github.com/libertaine/mini-drifters/releases/tag/v0.10.0), after an architectural and reliability review of v0.9.0:
+
+- **Circuit Tour persistence and recovery**: progress kept in the window can be saved again after a failed write, stale tabs can't overwrite or retire a newer Tour, and authorized recovery keeps readable history and bests. See [Circuit Tour](CIRCUIT-TOUR.md).
+- **Collision feedback** that survives grouped simulation steps and redraws, including hits just before the result.
+- **Outcome audio** that waits briefly, up to one second, while the sound device wakes or sleeps, and never replays after mute or restart.
+- **Presentation corrections**: Getaway's guide and minimap hold still while paused and on the result screen, reduced motion is followed live and honoured in the cities, Continue names the Tour's settings, and failed retirements explain why.
+- **Qualification and CI**: the supported `npm run test:qualify` command, stricter result verification, and Pages fixtures and test selection that match the deployed files. See [the CI testing notes](CI-TESTING.md).
+
+Physics, handling, drift scoring, record formats, Tour rules, ghost compatibility and the analytics contract are unchanged from v0.9.0. Dockyard's chicane shortcut remains an accepted TODO. Coordinator extraction and the other deferred review findings are not part of v0.10.0. See [the release notes](RELEASE-v0.10.0.md).
+
 ## Upcoming versions
 
-- **v0.10.0** focuses on technical cleanup, an architectural review, test reliability and project direction.
+- No later version has been planned yet.
 
 ### Research candidates
 

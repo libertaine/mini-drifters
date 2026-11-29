@@ -188,7 +188,11 @@ export function navCue(city, guide, car, { colliders = city.colliders, N = NAV, 
       // corners provide a bounded way back, without aiming through that truck.
       const target = pointAt(s0 + N.lookMin);
       for (const b of colliders) {
-        if (Math.hypot(car.x - b.cx, car.y - b.cy) > 60) continue;
+        // Use the bounds shared by buildings and props. A wide building can
+        // border the car's street even when its center is far away.
+        const dx = car.x - clamp(car.x, b.minX, b.maxX);
+        const dy = car.y - clamp(car.y, b.minY, b.maxY);
+        if (dx * dx + dy * dy > 60 ** 2) continue;
         for (const x of [b.minX - 2.5, b.maxX + 2.5]) for (const y of [b.minY - 2.5, b.maxY + 2.5]) {
           const cost = Math.hypot(x - car.x, y - car.y) + Math.hypot(target[0] - x, target[1] - y);
           if (cost < nearest && clearSight(colliders, car.x, car.y, x, y, N.aimPad)

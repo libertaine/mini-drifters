@@ -175,19 +175,109 @@ itself, judged by the old rules. The new rules apply to the PRs after it merges.
 
 ## Parallel groups
 
-The 28 browser suites (v0.9.0) run in four jobs, balanced by measured time (seconds on GitHub's runners). A tier 3 run, on `main` or when asked for, runs all of them:
+The 28 browser suites run in four hosted jobs, balanced by measured time on GitHub's `ubuntu-latest` runners (production v0.9.0 run `45535149476`, commit `04851843`). A tier 3 run, on `main` or when asked for, runs all of them:
 
-| Group | Suites | Measured |
+| Group | Suites | Projected from run `45535149476` |
 |---|---|---|
-| `circuits` | tracks, records, ghost, reference ghost, scoring, environment, v0.8.0 R2 polish, v0.9.0 seven-circuit integration | 545 s |
-| `menus-input` | handling, controller, menus, the smoke test, analytics | 500 s |
-| `gymkhana-getaway` | gymkhana, medals, categories, getaway, showmanship, Getaway records, Dockyard/Slalom | 503 s |
-| `audio-lessons` | tutorial, gameplay audio, radio, wheelspin, audio lab, Coyote, Getaway Driver, Circuit Tour | 538 s (Circuit Tour's 40 s estimated) |
+| `circuits` | tracks, records, ghost, reference ghost, scoring, environment, R2 polish (`18 s` pre-R2B), seven-circuit integration | 622 s |
+| `menus-input` | handling, controller, menus, the smoke test, analytics, Dockyard/Slalom | 652 s |
+| `gymkhana-getaway` | gymkhana, medals, categories, getaway, showmanship, Getaway records | 623 s |
+| `audio-lessons` | tutorial, gameplay audio, radio, wheelspin, audio lab, Coyote, Getaway Driver, Circuit Tour (`24 s` pre-R2A) | 564 s |
 
 Each job repeats the setup: about 25 s to start the Playwright container, a few seconds for
-checkout, Node and Playwright. Each job is its own virtual machine, so ports, artifacts and
-CPU are not shared. A group keeps running after a failing suite, so one run reports every
-failure. Screenshots from a failed group are kept as `browser-artifacts-<group>`.
+checkout, Node and Playwright. Each job is its own virtual machine and runs its suites
+serially (`scripts/ci/run-suites.mjs`), so ports, artifacts and CPU are not shared between
+browser suites in hosted CI. A group keeps running after a failing suite, so one run reports
+every failure. Screenshots from a failed group are kept as `browser-artifacts-<group>`.
+
+## Local qualification (`npm run test:qualify`)
+
+To run repeatable local qualification matching the authoritative `package.json` and
+`scripts/ci/test-plan.config.mjs` registry (and verified by `scripts/ci/verify-results.mjs`),
+use the supported qualification command:
+
+```
+npm run test:qualify
+```
+
+If Playwright is installed outside this checkout, pass `--playwright <path>` or set
+`PLAYWRIGHT_PATH`.
+
+### Common qualification modes
+
+```
+# Full local qualification: unit suite + all 28 browser suites (Chromium & Firefox)
+npm run test:qualify -- --playwright /path/to/playwright/index.mjs
+
+# Unit regression only
+npm run test:qualify -- --unit-only
+
+# CI-selected qualification plan for specific changed files
+npm run test:qualify -- --files src/tutorial.js,src/controller.js
+
+# Focused browser suites (with or without unit tests)
+npm run test:qualify -- --skip-unit --suites test:tutorial:browser,test:r2-polish:browser
+
+# One CI group or only timing-sensitive suites
+npm run test:qualify -- --group circuits
+npm run test:qualify -- --isolated-only
+
+# Override concurrency or inspect the resolved plan without executing
+npm run test:qualify -- --concurrency 3
+npm run test:qualify -- --isolate-all
+npm run test:qualify -- --dry-run
+```
+
+A reviewed candidate can use a targeted plan with explicit suite names. `--files` instead applies the hosted CI selection rules, so changes to shared runtime modules such as `src/main.js` select the full browser plan. Use `--dry-run` to inspect the plan and `--out` with a fresh directory for each execution. Document the scope and keep the full run for the final qualification gate.
+
+### Isolation, concurrency and qualification integrity
+
+- **Timing-sensitive isolation:** Six suites marked `isolated: true` in `SUITES`
+  (`test:r2-polish:browser`, `test:tutorial:browser`, `test:gameplay-audio:browser`,
+  `test:radio:browser`, `test:showmanship:browser`, `test:wheelspin:browser`) run first at
+  strict concurrency `1`. The remaining suites run afterward at `--concurrency` (default `2`,
+  evidence-supported starting configuration; adjust for host CPU/memory or pass
+  `--isolate-all` for pure serial execution).
+- **Empty-plan refusal vs. valid CI skip behavior:** A qualification invocation must
+  execute at least one real test. Combining a Tier 1 documentation-only CI selection with
+  `--skip-unit` (e.g. `--files README.md --skip-unit`), passing empty `--suites` / `--files`
+  lists, combining conflicting flags, or running against an empty/all-skipped unit directory
+  fails closed (`exit 1`). By contrast, a valid Tier 1 documentation-only CI selection with
+  unit tests enabled (`--files README.md`) executes the unit suite and records
+  `jobs.browser = "skipped"` (`scope.browserDisposition = "no-tests-required"`,
+  `scope.fullQualification = false`), preserving hosted CI Tier 1 semantics without
+  representing the run as a full browser regression.
+- **Explicit scope & authoritative commands:** Full qualification (`mode = "full"`,
+  `scope.fullQualification = true`) requires both the unit suite and the complete registered
+  browser inventory; omitting scope selectors with `--skip-unit` is recorded as
+  `mode = "browser-only"` (`scope.fullQualification = false`). Before running any browser
+  suite, the runner verifies that each planned `package.json` script matches its registered
+  `node <entry.file>` command in `scripts/ci/test-plan.config.mjs`.
+- **Atomic output-directory ownership:** Each invocation creates missing parent directories
+  separately and claims its final `--out` directory atomically via non-recursive `mkdir`,
+  then writes an exclusive `owner.json` manifest (`invocationId`, `pid`, `startedAt`) and
+  writes `plan.json`, `logs/*`, `ci-results/*.json`, and `summary.json` exclusively
+  (`O_CREAT | O_EXCL`). Keep each first-attempt directory. Diagnose failures from its `summary.json` and logs, then run a focused check into a new directory. Run one browser qualification per checkout to keep checkout-relative screenshots and reports attributable. Any existing target path (completed, failed, incomplete, logs-only,
+  empty, or regular file) or concurrent second process targeting the same `--out` fails
+  closed (`exit 1`) without modifying any existing artifact.
+- **Incomplete and interrupted runs:** Interrupted or terminated executions preserve
+  `owner.json`, `plan.json`, and partial logs on disk and never emit a passing summary
+  (graceful `SIGINT`/`SIGTERM` cleanup stops child processes and records
+  `completed: false`, `overallStatus: "interrupted"`, `exitCode: 1`; hard termination leaves
+  no `summary.json`). `scripts/ci/verify-results.mjs` rejects missing, duplicate, non-array,
+  or malformed result files, and subsequent runs cannot reuse an incomplete directory.
+- **Result status, exit codes & no automatic retries:** Every planned suite runs once.
+  Exit code is `0` only when the run completes (`completed: true`), executes and passes at
+  least one real test, records zero unit/browser failures, and passes strict
+  `scripts/ci/verify-results.mjs` validation against the persisted `ci-results/*.json`
+  files. Any validation error, plan rejection, ownership collision, failure, or interruption
+  exits non-zero (`1`, or `130`/`143` on handled `SIGINT`/`SIGTERM`).
+- **Justified rerun procedure:** Preserve the original failed or interrupted output
+  directory untouched, diagnose the cause from its preserved logs and `summary.json`, and
+  execute any justified rerun into a **fresh, distinct** `--out` directory (e.g.
+  `--skip-unit --suites <failing-suite> --isolate-all --out <new-dir>`). Report both
+  first-attempt and rerun outcomes together; a passing focused rerun records
+  `scope.fullQualification = false` and never replaces an earlier full qualification.
 
 ## Known limits
 

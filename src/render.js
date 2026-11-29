@@ -1,6 +1,7 @@
 // Everything drawn on the canvas: the circuit, the car, skid marks, smoke and the
 // minimap. Nothing here feeds back into the simulation.
 import { TUNING } from './tuning.js';
+import { selectImpactFeedback } from './game.js';
 import { ghostDisplay } from './ghost.js';
 import { drawPad, drawPadMap } from './practice-pad.js';
 import { drawChallenge, drawChallengeMap } from './gymkhana-draw.js';
@@ -257,6 +258,7 @@ function landscapeOf(course) {
 
 // The poster always shows `titleTrack`, whichever circuit is being driven.
 export function createRenderer(canvas, track, titleTrack = track) {
+  const motionPreference = window.matchMedia('(prefers-reduced-motion: reduce)');
   const ctx = canvas.getContext('2d', { alpha: false });
   const courses = new Map();
   const r = {
@@ -283,7 +285,9 @@ export function createRenderer(canvas, track, titleTrack = track) {
     paperCooldown: new Map(),
     shake: { mag: 0, x: 0, y: 0, phase: 0 },
     exhaust: { pop: 0, prevThrottle: 0 },
-    lastImpactTick: -1,
+    lastImpactGame: null,
+    lastImpactRunId: -1,
+    lastImpactSerial: 0,
     lastSmashCount: 0,
     lastChallengeRun: null,
     lastLapSerial: 0,
@@ -301,7 +305,8 @@ export function createRenderer(canvas, track, titleTrack = track) {
     glowRed: buildGlowSprite(255, 52, 48),
     glowBlue: buildGlowSprite(54, 128, 255),
     glowWarm: buildGlowSprite(255, 232, 168),
-    titleStill: window.matchMedia('(prefers-reduced-motion: reduce)').matches,
+    titleStill: null, // explicit override for scenery comparison tools
+    get reducedMotion() { return this.titleStill ?? motionPreference.matches; },
     width: 0,
     height: 0,
     dpr: 1,
@@ -355,7 +360,6 @@ function clearTyreMarks(r) {
   r.shake.y = 0;
   r.exhaust.pop = 0;
   r.exhaust.prevThrottle = 0;
-  r.lastImpactTick = -1;
   r.lastSmashCount = 0;
   r.lastChallengeRun = null;
   r.lastLapSerial = 0;
@@ -477,6 +481,8 @@ function updateEffects(r, game, pose, dt) {
 // Secondary cosmetic effects: impact sparks & shake, twin exhaust pops, urban slipstream
 // flyers, and pursuing police skid marks / smoke. Strictly bounded and read-only on `game`.
 const SOFT_IMPACT = new Set(['tree', 'pine', 'stand', 'tyrewall', 'tyres', 'planter']);
+// Existing visual collision activation thresholds (> 3.5 m/s barriers, > 3 m/s scenery).
+const VISUAL_IMPACT_THRESHOLDS = Object.freeze({ barrierMin: 3.5, obstacleMin: 3 });
 function pushPoliceSkid(r, a, b, alpha) {
   for (let i = 0; i < 2; i += 1) {
     const seg = { ax: a[i].x, ay: a[i].y, bx: b[i].x, by: b[i].y, alpha };
@@ -487,35 +493,31 @@ function pushPoliceSkid(r, a, b, alpha) {
 }
 
 function addShake(r, amount) {
-  if (r.titleStill) return;
+  if (r.reducedMotion) return;
   r.shake.mag = Math.min(5.2, Math.max(r.shake.mag, amount));
 }
 
-function updatePolishEffects(r, game, pose, dt) {
+function updateImpactSparks(r, game, pose, dt) {
   const { car } = game;
-
-  // 1. Twin exhaust backfire pop on sharp throttle lift from high speed/load.
-  if (r.exhaust.prevThrottle > 0.65 && car.throttle < 0.2 && car.speed > 14) {
-    r.exhaust.pop = 0.13;
-  } else {
-    r.exhaust.pop = Math.max(0, r.exhaust.pop - dt);
+  // Cosmetic resets leave consumption intact. A new game or a new run
+  // has a separate producer serial sequence.
+  if (r.lastImpactGame !== game || r.lastImpactRunId !== game.runId) {
+    r.lastImpactGame = game;
+    r.lastImpactRunId = game.runId;
+    r.lastImpactSerial = 0;
   }
-  r.exhaust.prevThrottle = car.throttle;
-
-  // 2. Impact sparks (cream-gold, 0.28 s max life) and micro-camera shake.
-  const hit = game.lastContact;
-  const freshObstacle = hit && hit.tick !== r.lastImpactTick && (game.ticks - hit.tick) <= 4 && hit.impact > 3;
-  const freshBarrier = !freshObstacle && game.lastImpact > 3.5 && game.ticks !== r.lastImpactTick;
-  if (freshObstacle || freshBarrier) {
-    r.lastImpactTick = freshObstacle ? hit.tick : game.ticks;
-    const impact = freshObstacle ? hit.impact : game.lastImpact;
-    const power = Math.min(1, impact / 22);
+  const selected = selectImpactFeedback(game, r.lastImpactSerial, VISUAL_IMPACT_THRESHOLDS);
+  r.lastImpactSerial = selected.serial;
+  if (selected.event) {
+    const hit = selected.event;
+    const isObstacle = hit.source === 'obstacle';
+    const power = Math.min(1, hit.impact / 22);
     addShake(r, 1.4 + power * 3.6);
-    const soft = freshObstacle && SOFT_IMPACT.has(hit.kind);
-    const sx = freshObstacle ? hit.x : pose.x + Math.cos(pose.heading) * 1.8;
-    const sy = freshObstacle ? hit.y : pose.y + Math.sin(pose.heading) * 1.8;
-    const nx = freshObstacle ? hit.nx : -Math.cos(pose.heading);
-    const ny = freshObstacle ? hit.ny : -Math.sin(pose.heading);
+    const soft = isObstacle && SOFT_IMPACT.has(hit.kind);
+    const sx = isObstacle ? hit.x : pose.x + Math.cos(pose.heading) * 1.8;
+    const sy = isObstacle ? hit.y : pose.y + Math.sin(pose.heading) * 1.8;
+    const nx = isObstacle ? hit.nx : -Math.cos(pose.heading);
+    const ny = isObstacle ? hit.ny : -Math.sin(pose.heading);
     const baseAngle = Math.atan2(ny, nx);
     const count = Math.round(5 + power * 9);
     for (let i = 0; i < count; i += 1) {
@@ -548,6 +550,20 @@ function updatePolishEffects(r, game, pose, dt) {
       sp.vy *= Math.exp(-5 * dt);
     }
   }
+}
+
+function updatePolishEffects(r, game, pose, dt) {
+  const { car } = game;
+
+  // Twin exhaust backfire pop on sharp throttle lift from high speed/load.
+  if (r.exhaust.prevThrottle > 0.65 && car.throttle < 0.2 && car.speed > 14) {
+    r.exhaust.pop = 0.13;
+  } else {
+    r.exhaust.pop = Math.max(0, r.exhaust.pop - dt);
+  }
+  r.exhaust.prevThrottle = car.throttle;
+
+  updateImpactSparks(r, game, pose, dt);
 
   // 3. Urban reactions: smash camera jolt, slipstream street flyers, and police pursuit skids/smoke.
   const urban = game.mode === 'gymkhana' && game.challengeDef?.layout === 'urban' && game.challenge;
@@ -662,7 +678,11 @@ function updatePolishEffects(r, game, pose, dt) {
     else { p.x += p.vx * dt; p.y += p.vy * dt; }
   }
 
-  // 4. Decay micro-camera shake smoothly.
+  updateShake(r, dt);
+}
+
+function updateShake(r, dt) {
+  // Decay micro-camera shake smoothly.
   if (r.shake.mag > 0.05) {
     r.shake.phase += dt * 62;
     r.shake.mag *= Math.exp(-15 * dt);
@@ -968,7 +988,7 @@ function drawHeadlightCones(ctx, x, y, heading, range = 16, width = 5.2, alpha =
 }
 
 function drawSpeedLines(r, car) {
-  if (r.titleStill || car.speed < 32) return;
+  if (r.reducedMotion || car.speed < 32) return;
   const { ctx, width, height } = r;
   const strength = Math.min(1, (car.speed - 32) / 10);
   const dir = Math.atan2(car.vy, car.vx);
@@ -1259,7 +1279,7 @@ function drawMinimap(r, car, ghost, game) {
   ctx.lineWidth = 3.4 / scale;
   ctx.lineJoin = 'round';
   if (!track.pad) ctx.stroke(r.course.road);
-  if (game.mode === 'gymkhana' && game.challenge) drawChallengeMap(ctx, game, 1 / scale);
+  if (game.mode === 'gymkhana' && game.challenge) drawChallengeMap(ctx, game, 1 / scale, r.fxTime, r.reducedMotion);
   else if (game.mode === 'practice') drawPadMap(ctx, track, 1 / scale);
   if (ghost) {
     ctx.fillStyle = GHOST_COLORS.body;
@@ -1438,7 +1458,7 @@ function drawTitleCar(ctx, scene, sprite, time) {
 
 function drawTitleScene(r, step) {
   const { ctx, title: scene, width, height } = r;
-  if (!r.titleStill) r.titleTime += step;
+  if (!r.reducedMotion) r.titleTime += step;
   const time = r.titleTime;
   const visibleWidth = width * (1 - TITLE.panelShare);
   const zoom = Math.min(visibleWidth / TITLE.viewWidth, height / TITLE.viewHeight);
@@ -1577,14 +1597,14 @@ function drawPolice(r, p, alpha, live, unitNum = null) {
   drawHeadlightCones(ctx, x, y, heading, live ? 16 : 13, 4.6, live ? 0.21 : 0.15);
 
   // Alternating red/blue strobe light wash cast onto the street around lit cruisers!
-  const phase = r.titleStill ? 0 : Math.floor((r.fxTime * 1000 + (unitNum ?? 0) * 85) / 145) % 2;
+  const phase = r.reducedMotion ? 0 : Math.floor((r.fxTime * 1000 + (unitNum ?? 0) * 85) / 145) % 2;
   const flash = live && phase === 0;
   if (live) {
     const cos = Math.cos(heading);
     const sin = Math.sin(heading);
     const off = 2.6;
     const rad = 11.5;
-    if (r.titleStill) {
+    if (r.reducedMotion) {
       ctx.globalAlpha = 0.42;
       ctx.drawImage(r.glowRed, x + sin * off - rad, y - cos * off - rad, rad * 2, rad * 2);
       ctx.drawImage(r.glowBlue, x - sin * off - rad, y + cos * off - rad, rad * 2, rad * 2);
@@ -1633,7 +1653,7 @@ function drawPoliceMarker(r, run, pose, bottom = 0) {
   const ey = cy + Math.sin(a) * k;
   const gap = Math.hypot(p.x - pose.x, p.y - pose.y);
   const chasing = !run.police || p.mode === 'pursue';
-  const strobe = !r.titleStill && Math.floor((r.fxTime * 1000) / 180) % 2 === 0;
+  const strobe = !r.reducedMotion && Math.floor((r.fxTime * 1000) / 180) % 2 === 0;
   const accent = !chasing ? '#ffb627' : gap < 30 ? (strobe ? '#ff5a4f' : '#4a8cff') : 'rgba(255,90,79,0.88)';
 
   ctx.save();
@@ -1801,7 +1821,7 @@ function drawStartGantry(r, game) {
 
 // Living trackside atmospheric motion (purely visual, bounded, still under prefers-reduced-motion).
 function drawTracksideLife(r, game, land, yard, view) {
-  const { ctx, fxTime, titleStill } = r;
+  const { ctx, fxTime, reducedMotion: titleStill } = r;
 
   // 1. Original: animated fluttering marshal flags reflecting live race state.
   if (land?.marshals?.length) {
@@ -1995,6 +2015,10 @@ export function drawFrame(r, game, alpha, dt, debug) {
   useTrack(r, game.track);
   const step = Math.min(dt, FX.maxDt);
   if (!game.paused && game.state !== 'finished' && game.state !== 'menu') updateEffects(r, game, pose, step);
+  else if (!game.paused && game.state === 'finished') {
+    updateImpactSparks(r, game, pose, step);
+    updateShake(r, step);
+  }
   if (game.state === 'ready') {
     r.wasReady = true;
     r.launchFlash = 0;
@@ -2031,16 +2055,16 @@ export function drawFrame(r, game, alpha, dt, debug) {
   const land = yard ? null : landscapeOf(r.course);
   const view = { x: r.cam.x, y: r.cam.y, hw: r.width / 2 / r.cam.zoom, hh: r.height / 2 / r.cam.zoom };
   if (yard) {
-    drawDockyardGroundPolished(ctx, view, r.track.bounds, r.fxTime, r.titleStill);
+    drawDockyardGroundPolished(ctx, view, r.track.bounds, r.fxTime, r.reducedMotion);
     drawDockyardSceneryPolished(ctx, yard, view);
   } else if (land) {
     if (land.style === 'grassroots') drawGrass(r);
-    drawLandscapeBelow(ctx, r.track, land, view, r.fxTime, r.titleStill);
+    drawLandscapeBelow(ctx, r.track, land, view, r.fxTime, r.reducedMotion);
   } else drawGrass(r);
   if (r.track.pad) drawPad(ctx, r.track);
   else drawRoad(ctx, r.course, land?.roadColors ?? COLORS, false, r.lapFlash);
   // A gymkhana challenge paints its gates, zones and cones on its pad.
-  if (game.mode === 'gymkhana' && game.challenge) drawChallenge(ctx, game, view, r.fxTime, r.titleStill);
+  if (game.mode === 'gymkhana' && game.challenge) drawChallenge(ctx, game, view, r.fxTime, r.reducedMotion);
   drawSkids(r);
   if (!land && !(game.mode === 'gymkhana' && game.challengeDef?.layout === 'urban')) drawWall(r); // a landscape draws its own perimeter, under its scenery
   if (ghost) drawGhost(r, ghost);
@@ -2074,7 +2098,7 @@ export function drawFrame(r, game, alpha, dt, debug) {
     ctx.restore();
   }
   if (!r.track.pad) drawStartGantry(r, game);
-  if (urban) drawUrbanAbove(ctx, urban, game.challenge, view, r.fxTime);
+  if (urban) drawUrbanAbove(ctx, urban, game.challenge, view, r.reducedMotion ? 0 : r.fxTime);
   else if (land) drawLandscapeAbove(ctx, land, view);
   else if (!yard) drawTrees(r);
   if (!urban) drawTracksideLife(r, game, land, yard, view);
@@ -2090,11 +2114,11 @@ export function drawFrame(r, game, alpha, dt, debug) {
         : wonGymkhana ? '#5fd38a'
           : outcome === 'low profile' ? '#ffb627' : outcome === 'lost them' ? '#ff7a3d' : '#5fd38a';
       r.celebrate = { run: key, x: pose.x, y: pose.y, age: 0, color };
-    } else if (!game.paused && !r.titleStill) {
+    } else if (!game.paused && !r.reducedMotion) {
       r.celebrate.age = Math.min(1.4, r.celebrate.age + step);
     }
     const c = r.celebrate;
-    const t = r.titleStill ? 0.35 : c.age / 1.4;
+    const t = r.reducedMotion ? 0.35 : c.age / 1.4;
     if (t < 1) {
       const ease = 1 - (1 - t) ** 3;
       const radius = 3.5 + ease * 24;

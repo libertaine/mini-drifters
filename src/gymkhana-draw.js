@@ -488,7 +488,7 @@ export function drawChallenge(ctx, game, view = null, time = 0, still = false) {
   const anim = getAnim(run);
   if (def.layout === 'box') drawPrecision(ctx, def, run, anim, time, still);
   else if (def.layout === 'slalom') drawSlalom(ctx, def, run, anim, time, still);
-  else if (def.layout === 'urban') drawUrban(ctx, def, run, game, time || performance.now() / 1000, view);
+  else if (def.layout === 'urban') drawUrban(ctx, def, run, game, time, view, still);
   else drawLinked(ctx, def, run, anim, time, still);
   if (def.layout !== 'urban') drawPulses(ctx, anim.pulses, time, still);
   drawCones(ctx, run.cones, def.kind === 'time' ? def.geometry.conePenalty : 0, anim, time, still);
@@ -496,13 +496,13 @@ export function drawChallenge(ctx, game, view = null, time = 0, still = false) {
 }
 
 // Called by render.js inside the minimap's own transform. `px` is one screen pixel in metres.
-export function drawChallengeMap(ctx, game, px) {
+export function drawChallengeMap(ctx, game, px, time, still) {
   const def = game.challengeDef;
   const run = game.challenge;
   if (!def || !run) return;
   ctx.save();
   ctx.lineJoin = 'round';
-  if (def.layout === 'urban') drawUrbanMap(ctx, game, px);
+  if (def.layout === 'urban') drawUrbanMap(ctx, game, px, time, still);
   else if (def.layout === 'box') {
     const { box, gate, zoneFrom } = def.geometry;
     ctx.fillStyle = run.reached ? 'rgba(95,211,138,0.5)' : 'rgba(255,182,39,0.5)';

@@ -968,18 +968,17 @@ function drawTurnArrow(ctx, side, around) {
   ctx.restore();
 }
 
-function drawGuideArrow(ctx, run, game) {
+function drawGuideArrow(ctx, run, game, now, still) {
   const cue = cueForGame(game);
   if (!cue) return;
   const car = game.car;
-  const now = performance.now() / 1000;
   const state = shown.get(run) ?? { dir: null, at: now, turn: null };
   const dt = Math.min(0.1, Math.max(0, now - state.at));
   state.at = now;
   const turn = cue.around ? { side: 'around', in: 0, from: car.heading }
     : cue.announce && cue.announce.in > ARROW.bendFrom ? cue.announce : null;
   const target = turn ? turnBearing(cue, car) : cue.dir;
-  state.dir = easeAngle(state.dir, target, dt);
+  state.dir = still ? target : easeAngle(state.dir, target, dt);
   shown.set(run, state);
   const ax = car.x + Math.cos(state.dir) * ARROW.gap;
   const ay = car.y + Math.sin(state.dir) * ARROW.gap;
@@ -1032,7 +1031,8 @@ function drawTurnChevrons(ctx, run, game, time) {
 }
 
 // --- Entry points -----------------------------------------------------------------------------------------
-export function drawUrban(ctx, def, run, game, time, view) {
+export function drawUrban(ctx, def, run, game, presentationTime, view, still = false) {
+  const time = still ? 0 : presentationTime;
   const { city } = def.geometry;
   const {
     S, pavement, road, curb, gutter, sidewalkJoints, dashes, avenueLines,
@@ -1143,7 +1143,7 @@ export function drawUrban(ctx, def, run, game, time, view) {
 
   if (run.phase === 'running' && game) {
     drawTurnChevrons(ctx, run, game, time);
-    drawGuideArrow(ctx, run, game);
+    drawGuideArrow(ctx, run, game, presentationTime, still);
   }
 
   if (driver) {
@@ -1465,7 +1465,7 @@ export function drawUrbanAbove(ctx, def, run, view, time) {
 }
 
 // Inside the minimap's own transform. `px` is one screen pixel in metres.
-export function drawUrbanMap(ctx, game, px) {
+export function drawUrbanMap(ctx, game, px, time = game.challenge?.time ?? 0, still = false) {
   const def = game.challengeDef;
   const run = game.challenge;
   const { city } = def.geometry;
@@ -1510,7 +1510,8 @@ export function drawUrbanMap(ctx, game, px) {
     ctx.fillStyle = BURNT;
     ctx.fillRect(br.cx - 2.5 * px, br.cy - 2.5 * px, 5 * px, 5 * px);
   }
-  const now = performance.now() / 1000;
+  const now = still ? 0 : time;
+  const flash = Math.floor(now / 0.22) % 2;
   const live = run.phase === 'running';
   const sweep = live ? run.time - run.objectiveAt : Infinity;
   const ring = (x, y, color) => {
@@ -1519,7 +1520,7 @@ export function drawUrbanMap(ctx, game, px) {
     ctx.beginPath();
     ctx.arc(x, y, (7.5 + 1.5 * Math.sin(now * 5)) * px, 0, Math.PI * 2);
     ctx.stroke();
-    if (sweep < 2.5) {
+    if (!still && sweep < 2.5) {
       ctx.globalAlpha = 1 - sweep / 2.5;
       ctx.beginPath();
       ctx.arc(x, y, (8 + 16 * (1 - Math.min(1, sweep / 0.8))) * px, 0, Math.PI * 2);
@@ -1562,7 +1563,6 @@ export function drawUrbanMap(ctx, game, px) {
     tag(driver ? 'SAFE' : 'EXIT', exit.cx - exit.tx * 2 * px, exit.cy + (driver ? 15 * px : exit.ty * 16 * px), GREEN);
   }
   if (driver) {
-    const flash = Math.floor(performance.now() / 220) % 2;
     // Dispatch ping rings for reported / searching locations on the minimap.
     for (const u of run.police) {
       const spot = u.mode === 'respond' ? u.report : u.mode === 'search' ? u.known : null;
@@ -1592,7 +1592,6 @@ export function drawUrbanMap(ctx, game, px) {
   }
   const p = driver ? null : run.pursuer;
   if (p) {
-    const flash = Math.floor(performance.now() / 220) % 2;
     ctx.fillStyle = flash ? 'rgba(61,123,255,0.3)' : 'rgba(255,90,79,0.3)';
     ctx.beginPath();
     ctx.arc(p.x, p.y, 7.5 * px, 0, Math.PI * 2);

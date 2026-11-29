@@ -5,17 +5,15 @@ import { chooseTracks } from './support/track-menu.mjs';
 // save is ever read or written. Needs Playwright, like the other browser checks:
 //   node test/reference-ghost-browser.mjs [/path/to/playwright/index.mjs]
 import assert from 'node:assert/strict';
-import http from 'node:http';
-import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
-import { extname } from 'node:path';
+import { mkdir, writeFile } from 'node:fs/promises';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { RADIO_FILES } from '../src/radio-stations.js';
 import { createGame, startRun, tick } from '../src/game.js';
 import { trackById } from '../src/track.js';
 import { GHOST_STORE_KEY, GHOST_COMPATIBILITY, encodeEntry, entryChecksum, expectedIdentity } from '../src/ghost-store.js';
 import { GHOST_PREFERENCE_KEY } from '../src/ghost-preferences.js';
 import { RECORDS_KEY } from '../src/records.js';
 import { gripDriver } from './support/drivers.mjs';
+import { startPagesServer } from './support/local-server.mjs';
 
 const { chromium, firefox } = await import(process.argv[2] ? pathToFileURL(process.argv[2]) : 'playwright');
 
@@ -23,19 +21,8 @@ const root = new URL('../', import.meta.url);
 const artifact = (name) => fileURLToPath(new URL(`artifacts/reference-ghost-${name}`, root));
 await mkdir(new URL('artifacts/', root), { recursive: true });
 
-const siteFiles = ['index.html', 'style.css', 'audio-lab/assets/tire-foley.mp3', 'audio-lab/assets/ATTRIBUTION.md',
-  ...['idle', 'mid', 'load', 'high'].map((key) => `audio-lab/assets/coyote-local/${key}.wav`), ...RADIO_FILES,
-  ...(await readdir(new URL('src/', root))).map((name) => `src/${name}`), 'test/support/drivers.mjs'];
-const types = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8', '.mp3': 'audio/mpeg', '.wav': 'audio/wav', '.md': 'text/plain; charset=utf-8' };
-const server = http.createServer(async (req, res) => {
-  const path = new URL(req.url, 'http://localhost').pathname;
-  const file = path === '/mini-drifters/' ? 'index.html' : path.replace('/mini-drifters/', '');
-  if (!siteFiles.includes(file)) { res.writeHead(404); res.end('Not found'); return; }
-  res.writeHead(200, { 'Content-Type': types[extname(file)] });
-  res.end(await readFile(new URL(file, root)));
-});
-await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
-const BASE = `http://127.0.0.1:${server.address().port}/mini-drifters/`;
+const pagesServer = await startPagesServer({ root, extraFiles: ['test/support/drivers.mjs'] });
+const BASE = pagesServer.url;
 
 // A real flying lap on Dockyard in Classic, encoded by the same module the page uses, for seeding.
 function dockyardEntry() {
@@ -663,6 +650,6 @@ for (const [name, engine] of [['chromium', chromium], ['firefox', firefox]]) {
   }
 }
 await writeFile(new URL('artifacts/reference-ghost-browser.json', root), JSON.stringify(results, null, 2));
-server.close();
+await pagesServer.stop();
 if (failed) process.exit(1);
 console.log('Reference ghost browser checks passed.');

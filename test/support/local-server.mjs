@@ -1,12 +1,119 @@
-// Bounded startup and cleanup helper for tests that spawn server.mjs.
-// Prefers OS-allocated dynamic ports (PORT=0), verifies the exact listening banner and HTTP
-// identity of the server this call started, rejects explicitly on bind or startup failure,
-// and only ever terminates the child process it created.
+// Bounded startup and cleanup helpers for browser and unit tests:
+// - startLocalServer(): spawns server.mjs on an ephemeral port (PORT=0) with health check
+//   and strict child-only termination.
+// - publishedSiteFiles() / startPagesServer(): per-invocation strict GitHub Pages fixture
+//   serving only the published runtime allowlist on an ephemeral port with zero shared state.
 import { spawn } from 'node:child_process';
+import http from 'node:http';
+import { readFile, readdir } from 'node:fs/promises';
+import { extname } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { RADIO_FILES } from '../../src/radio-stations.js';
 
+const DEFAULT_ROOT = new URL('../../', import.meta.url);
 const DEFAULT_SCRIPT = fileURLToPath(new URL('../../server.mjs', import.meta.url));
 const LISTEN_BANNER = /^Mini Drifters: (http:\/\/127\.0\.0\.1:(\d+))$/;
+
+export const PUBLISHED_AUDIO_FILES = Object.freeze([
+  'audio-lab/assets/tire-foley.mp3',
+  'audio-lab/assets/busted-voice.wav',
+  'audio-lab/assets/ATTRIBUTION.md',
+  ...['idle', 'mid', 'load', 'high'].map((key) => `audio-lab/assets/coyote-local/${key}.wav`),
+]);
+
+const PAGES_MIME_TYPES = Object.freeze({
+  '.html': 'text/html; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.js': 'text/javascript; charset=utf-8',
+  '.mjs': 'text/javascript; charset=utf-8',
+  '.mp3': 'audio/mpeg',
+  '.wav': 'audio/wav',
+  '.md': 'text/plain; charset=utf-8',
+});
+
+/** Exact static file allowlist published to GitHub Pages (plus optional test-only extraFiles). */
+export async function publishedSiteFiles({ root = DEFAULT_ROOT, extraFiles = [] } = {}) {
+  const srcFiles = (await readdir(new URL('src/', root)))
+    .filter((name) => name.endsWith('.js'))
+    .sort()
+    .map((name) => `src/${name}`);
+  return [
+    'index.html',
+    'style.css',
+    ...PUBLISHED_AUDIO_FILES,
+    ...RADIO_FILES,
+    ...srcFiles,
+    ...extraFiles,
+  ];
+}
+
+/**
+ * Starts an isolated, ephemeral-port HTTP server serving only allowlisted GitHub Pages assets
+ * under `prefix` (default `/mini-drifters/`). Everything outside the allowlist returns 404.
+ */
+export async function startPagesServer({
+  root = DEFAULT_ROOT,
+  prefix = '/mini-drifters/',
+  extraFiles = [],
+  files = null,
+  onRequest = null,
+} = {}) {
+  if (!prefix.startsWith('/') || !prefix.endsWith('/')) {
+    throw new RangeError(`Pages server prefix must start and end with "/": ${prefix}`);
+  }
+  const allowlist = files ? [...files] : await publishedSiteFiles({ root, extraFiles });
+  const allowed = new Set(allowlist);
+
+  const server = http.createServer(async (req, res) => {
+    try {
+      const pathname = new URL(req.url ?? '/', 'http://localhost').pathname;
+      if (!pathname.startsWith(prefix)) {
+        res.writeHead(404);
+        res.end('Not found');
+        return;
+      }
+      const rel = pathname === prefix ? 'index.html' : pathname.slice(prefix.length);
+      if (rel.includes('..') || !allowed.has(rel)) {
+        res.writeHead(404);
+        res.end('Not found');
+        return;
+      }
+      if (onRequest) onRequest(rel, req);
+      const data = await readFile(new URL(rel, root));
+      res.writeHead(200, { 'Content-Type': PAGES_MIME_TYPES[extname(rel)] ?? 'application/octet-stream' });
+      res.end(data);
+    } catch {
+      if (!res.headersSent) res.writeHead(404);
+      res.end('Not found');
+    }
+  });
+
+  await new Promise((resolve, reject) => {
+    server.once('error', reject);
+    server.listen(0, '127.0.0.1', () => {
+      server.off('error', reject);
+      resolve();
+    });
+  });
+
+  const { port } = server.address();
+  const origin = `http://127.0.0.1:${port}`;
+  const url = `${origin}${prefix}`;
+  let stopped = false;
+  return {
+    server,
+    port,
+    origin,
+    url,
+    base: url,
+    files: Object.freeze([...allowlist]),
+    stop: async () => {
+      if (stopped) return;
+      stopped = true;
+      await new Promise((resolve) => server.close(() => resolve()));
+    },
+  };
+}
 
 function stopChild(child) {
   if (!child || child.exitCode !== null || child.signalCode !== null) return Promise.resolve();

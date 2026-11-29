@@ -73,6 +73,28 @@ test('navigation: a dead-end route leads to its mouth and asks the nose-in car t
     assert.ok((c.aim[0]-x)*(mouth.x-x)+(c.aim[1]-y)*(mouth.y-y)>0);
   }
 });
+test('navigation: the corner fallback culls distant boxes with or without explicit centers', () => {
+  const guide = { points: [[10, 0], [50, 0]] };
+  const blocker = { minX: 5, maxX: 8, minY: -10, maxY: 10 };
+  const far = { minX: 20, maxX: 22, minY: 69, maxY: 71 };
+  const car = carAt(0, 0, 0, 0);
+  const aim = (other, at = car) => navCue({ colliders: [blocker, other] }, guide, at).aim;
+  assert.deepEqual(aim({ ...far, cx: 21, cy: 70 }), [0, 0]);
+  assert.deepEqual(aim(far), [0, 0]);
+  const edge = { minX: 0, maxX: 22, minY: 60, maxY: 62 };
+  assert.deepEqual(aim(edge), [-2.5, 57.5], 'bounds on the radius remain eligible');
+  assert.deepEqual(aim({ ...edge, minY: 60.001 }), [0, 0]);
+  const near = { ...far, minY: 56, maxY: 58 };
+  assert.deepEqual(aim(near, carAt(-1, 0, 0, 0)), [17.5, 53.5]);
+  assert.deepEqual(aim(near), [17.5, 53.5], 'nearby movement keeps the same clear corner');
+  for (const variant of ['downtown', 'industrial']) {
+    const city = cityFor(variant);
+    for (const box of city.colliders) {
+      assert.ok([box.minX, box.minY, box.maxX, box.maxY].every(Number.isFinite));
+    }
+  }
+});
+
 test('navigation: blocked streets are detoured through reachable roads', () => {
   for(const variant of ['downtown','industrial']) {
     const city=cityFor(variant),car=carAt(city.start.x,city.start.y,city.start.heading);

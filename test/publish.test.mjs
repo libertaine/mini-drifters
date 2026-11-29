@@ -8,7 +8,9 @@ import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { dirname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { RADIO_FILES, STATIONS } from '../src/radio-stations.js';
-import { startLocalServer } from './support/local-server.mjs';
+import * as CI_CONFIG from '../scripts/ci/test-plan.config.mjs';
+import { globToRegExp } from '../scripts/ci/select-tests.mjs';
+import { publishedSiteFiles, startLocalServer } from './support/local-server.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const sourceFiles = readdirSync(join(root, 'src')).map((name) => join(root, 'src', name));
@@ -104,6 +106,35 @@ test('Pages publishes the tire file, busted voice, the four authorized loops, th
   ]);
   assert.doesNotMatch(workflow, /Mustang|incar-reference|engine-(low|high)\.wav|\*\.wav/i);
   assert.equal(workflow.match(/pull_request:\s+branches: \[([^\]]+)\]/)[1], 'main');
+});
+
+test('the shared Pages test fixture allowlist matches the deployed workflow contract exactly', async () => {
+  const siteFiles = await publishedSiteFiles();
+  const deployedMatchers = CI_CONFIG.DEPLOYED.map(globToRegExp);
+  for (const file of siteFiles) {
+    assert.ok(deployedMatchers.some((re) => re.test(file)), `${file} in publishedSiteFiles() is not covered by DEPLOYED`);
+    assert.ok(existsWithExactCase(join(root, file)), `${file} exists with exact case`);
+  }
+  const expectedDeployed = [
+    'index.html',
+    'style.css',
+    'audio-lab/assets/tire-foley.mp3',
+    'audio-lab/assets/busted-voice.wav',
+    'audio-lab/assets/ATTRIBUTION.md',
+    ...COYOTE_LOOPS,
+    ...RADIO_FILES,
+    ...sourceFiles.map((f) => relative(root, f).replaceAll(sep, '/')),
+  ].sort();
+  assert.deepEqual([...siteFiles].sort(), expectedDeployed);
+
+  // Guard against future inline siteFiles drift omitting busted-voice.wav in browser tests.
+  const browserTests = readdirSync(join(root, 'test')).filter((f) => f.endsWith('-browser.mjs') || f === 'browser-check.mjs');
+  for (const file of browserTests) {
+    const text = readFileSync(join(root, 'test', file), 'utf8');
+    if (/\bconst siteFiles\s*=\s*\[/.test(text)) {
+      assert.ok(text.includes('busted-voice.wav'), `${file} defines inline siteFiles without busted-voice.wav`);
+    }
+  }
 });
 
 test('the published tire file is the attributed CC0 original, and the busted voice matches its Apache 2.0 attribution', () => {

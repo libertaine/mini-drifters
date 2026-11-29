@@ -137,7 +137,7 @@ Circuit Tour keeps one key of its own, **`mini-drifters-tour-v1`**:
 
 ```
 { version: 1,
-  active:  <the Tour in progress, as src/tour.js makes it, plus `driving`> | null,
+  active:  <the Tour in progress, as src/tour.js makes it, plus `driving` and `attempt`> | null,
   history: [ <the last 12 finished or retired Tours: settings, outcome, each round> ],
   bests:   { "<length>|<field>|<handling>": { finished, champion, podium, sweeps,
                                               bestPlace, bestTrophy, bestPoints } } }
@@ -147,18 +147,45 @@ A saved Tour carries everything about itself: its seed and code, the lineup, eve
 the results so far, the restarts left, the round the Joker was played in (`jokerRound`) and its
 rules id (`tour-1`). A saved Tour never changes, even if the game's Tour code later does.
 
-- **Rules, as in `src/records.js`.** Nothing is written on load. Every write re-reads the key first.
-  Data from a later store version is kept and never written over. Damaged data reads as empty and
-  is replaced by the next Tour. A saved Tour that fails `isTour` (other rules, or damaged) is set
-  aside, never resumed, and the sheet says so.
-- **Other tabs.** A round's result is written only if the stored Tour is still the same Tour at the
-  same round. A second tab can't overwrite a Tour that has moved on, and the sheet says the Tour was
-  carried on elsewhere.
-- **Denied or full storage.** The Tour plays on in that window, the Joker and points still count,
-  and the sheets say the Tour can't be saved or resumed.
+- **Reading the save.** Opening the menu never writes. An empty key starts clean. A read error
+  leaves the save untouched. Newer formats and incompatible rules are kept and cannot be
+  resumed in this version. Malformed JSON or damaged version-1 data is explained before Start
+  Tour can replace it. Every write checks the full envelope, including round summaries and
+  lifetime counters. Deliberate replacement keeps intact history and bests groups. If a bests
+  group is missing or inconsistent with its retained completions, replacement leaves that
+  group and its completed history out. Capped history cannot recover lifetime totals. If
+  the bytes change after a warning, the next action refreshes the menu before any replacement.
+- **Attempt identity.** A saved Tour has an opaque attempt ID. Rematch keeps the public Tour
+  code, circuits and posted scores while creating a fresh attempt. The ID is optional in the
+  version-1 save. An active v0.9.0 Tour resumes without an ID, and v0.9.0 carries the ID when
+  it reads and continues a Tour from this version.
+- **Other tabs.** Round results, restarts, leaving, retirement and driving marks are checked
+  against the expected attempt, code, round and restarts. Menu actions also check what the
+  menu displayed before writing. New Tour and Rematch require the exact bytes shown to
+  the player or saved by the final sheet. If storage moved on, the menu first shows the
+  now-current Tour, even when the seed matches. When an unsaved window Tour is still open,
+  the menu labels both Tours and shows the saved Tour's code and round.
+- **After a write failure.** Continue and the exit actions can retry pending progress. A failed
+  New Tour or Rematch retry keeps that progress in the window. If the progress is saved but
+  creating the replacement fails, retrying creates the replacement without folding the old
+  results or bests again. The final sheet shows the recovered bests even if the next start fails.
+  A Tour begun with unavailable storage can be played in the window and can recover to a
+  readable empty key. Retiring a never-saved Tour ends it locally. If a readable save prevents
+  a window-only final from being saved, the final explains what returning to the menu will do.
+  A durable Tour is reported in history after the retirement write succeeds.
+- **Reload.** The menu describes a currently readable checkpoint and the effect of its driving
+  marker. If the checkpoint is missing, damaged or inaccessible, the notice says so. The next Continue charges an interrupted round once or counts it as a DNF when no
+  restarts remain. A failed driving-marker write leaves that charge to in-window actions.
+
 - **Research saves.** The v0.9.0 R2 research build used `mini-drifters-r2-tour`. Production never
   reads, writes or migrates that key, so research Tours stay where they were and don't appear here.
 - No other key is read or written.
+
+## Continue and Retire
+
+Continue shows the active Tour's length, field, handling and current round. When a pending window Tour and a separate saved Tour coexist, the menu labels both.
+
+Retire reports a successful history entry after the save succeeds. A failed attempt describes whether the key was removed, damaged, incompatible, unreadable or unwritable. If the current Tour remains available, focus stays on Retire for a retry. Otherwise, focus returns to an available Tour action. The menu still preserves pending window progress and the storage contract under the original v1 key.
 
 ## Architecture
 
@@ -232,10 +259,19 @@ share of Tours whose title is still undecided in the last round from 41–47% to
   - the double final, Rematch and Retire
   - damaged data, research-save isolation and denied storage
   - fit at 1024×600, 1280×720, 1366×768 and 1920×1080
+  - persistence (v0.10.0 R2A), with the Tour key's reads or writes failing inside real browser
+    storage, and two tabs: a retirement that can't be written, a restart and a round result kept
+    through the Tour sheet and saved on Continue, reload after a failed write, unreadable storage
+    never written over, a v0.9.0 save resumed with its history and bests, damaged data reported, a
+    stale tab against a same-seed Rematch, and a finished Tour saved once. R2A-C checks failed
+    replacement retries, renewed damaged-save warnings and stale actions from both sheets.
+- `test/tour-persistence.test.mjs` covers the store against storage that fails to read or write or
+  holds damaged, v0.9.0 or later data, shared by two windows, and which Tour a window keeps when
+  it reads storage again (`reconcileTour`).
 - `test/analytics-browser.mjs` drives a Tour round on the published address and checks that it is
   counted once as a `tracks` run, with nothing about the Tour sent.
 
-All three are registered in `scripts/ci/test-plan.config.mjs`.
+The Tour and analytics browser suites are registered in `scripts/ci/test-plan.config.mjs`. The unit files run with `npm test` and the supported qualification runner.
 
 ## Known limitations
 
@@ -247,3 +283,11 @@ All three are registered in `scripts/ci/test-plan.config.mjs`.
   posted scores aren't shown until those rounds are reached.
 - The Tour menu shows the Tour in progress and the bests. History is kept but not yet shown.
 - Tours are saved in this browser only, like every other record.
+- Tabs are guarded, not locked. `localStorage` has no compare-and-swap: every write re-reads the
+  key first, but two tabs writing in the same instant are not ordered by that check, and the later
+  write wins. The check also cannot distinguish a byte-identical rewrite. A tab still running
+  v0.9.0's code after an update checks only code, round and restarts until it is reloaded.
+- Reload can recover a still-readable durable checkpoint. Progress held only in a window ends
+  when the window reloads or closes.
+- History is capped at 12 and is not deduplicated by code: two finished Tours of the same seed are
+  two entries. Each Tour is written to history once.

@@ -147,7 +147,7 @@ export function createTourUi({ $, trackName, trackMeta, formatNumber, onChoice }
     inputs,
     groupOf: (input) => input?.dataset?.group ?? null,
 
-    renderMenu({ choice, handlingName, handlingId, active, bests, notice, storeNote, device }) {
+    renderMenu({ choice, handlingName, handlingId, active, windowFinal, savedElsewhere, bests, notice, storeNote, device }) {
       for (const [group, list] of Object.entries(inputs)) for (const input of list) input.checked = input.value === choice[group];
       const pill = $('tour-handling');
       pill.dataset.handling = handlingId;
@@ -156,14 +156,23 @@ export function createTourUi({ $, trackName, trackMeta, formatNumber, onChoice }
       const field = TOUR_FIELDS[choice.field];
       setText('tour-choice-note', `${length.rounds} circuits, three laps each (about ${length.rounds === 4 ? '10' : '20'} minutes). Places score ${SERIES_POINTS.join('-')}, and the final round counts double for everyone. ${plural(length.restarts, 'restart')} for the whole Tour. ${field.name}: ${field.summary}`);
       const best = bests?.[bestsKey({ ...choice, handling: handlingId })];
-      setText('tour-best', !best ? `No ${length.name} finished here yet.`
+      setText('tour-best', !bests ? '' : !best ? `No ${length.name} finished here yet.`
         : `Here: ${plural(best.finished, 'Tour')} finished · ${plural(best.champion, 'title')} · best finish ${best.bestPlace ? ordinal(best.bestPlace) : '--'} · best ${pts(best.bestPoints ?? 0)}`);
       const box = $('tour-continue');
-      box.hidden = !active;
+      box.hidden = !active && !windowFinal;
+      $('tour-retire').hidden = !active;
+      $('tour-resume').firstChild.textContent = windowFinal ? 'View Tour result ' : savedElsewhere ? 'Continue window Tour ' : 'Continue ';
+      setText('tour-retire', savedElsewhere ? 'Retire window Tour' : 'Retire');
+      $('tour-saved-elsewhere').hidden = !savedElsewhere;
+      if (savedElsewhere) {
+        const saved = savedElsewhere;
+        setText('tour-saved-elsewhere', `Saved Tour: ${settings(saved)} · code ${saved.code} · Round ${saved.round + 1} of ${saved.lineup.length}: ${trackName(saved.lineup[saved.round])}. The window Tour has separate progress.`);
+      }
+      if (windowFinal) setText('tour-continue-text', 'Finished Tour held in this window.');
       if (active) {
         const s = standings(active).find((r) => r.player);
         const where = active.results.length === 0 ? 'Not started' : `${ordinal(s.position)} on ${pts(s.points)}`;
-        setText('tour-continue-text', `${settings(active)} · Round ${active.round + 1} of ${active.lineup.length}: ${trackName(active.lineup[active.round])}. ${where}. ${jokerSummary(active)}`);
+        setText('tour-continue-text', `${savedElsewhere ? 'Window Tour: ' : ''}${settings(active)} · Round ${active.round + 1} of ${active.lineup.length}: ${trackName(active.lineup[active.round])}. ${where}. ${jokerSummary(active)}`);
       }
       setText('tour-start', active ? 'New Tour' : 'Start Tour');
       setText('tour-notice', notice ?? '');
@@ -218,7 +227,7 @@ export function createTourUi({ $, trackName, trackMeta, formatNumber, onChoice }
       setText('tour-result-notes', [notice, ...notes].filter(Boolean).join(' '));
     },
 
-    renderFinal(t, { before, best, previousBest, notice }) {
+    renderFinal(t, { before }) {
       const o = tourOutcome(t);
       const sheet = $('tour-final');
       sheet.dataset.trophy = o.trophy ?? '';
@@ -230,11 +239,14 @@ export function createTourUi({ $, trackName, trackMeta, formatNumber, onChoice }
       fill('tour-final-rounds', t.results.map((r, i) => ({ place: `R${i + 1}`, name: trackName(r.trackId), color: trackMeta(r.trackId).accent,
         score: r.dnf ? 'DNF' : formatNumber(r.score), points: `${r.dnf ? 'DNF' : ordinal(r.position)} · ${pts(r.points)}`, joker: r.joker,
         move: r.joker ? `×${JOKER_MULTIPLIER}` : '', title: breakdownText(t, i) })));
-      const improved = !previousBest || (best && ((best.bestPoints ?? 0) > (previousBest.bestPoints ?? 0)
-        || (best.bestPlace ?? 99) < (previousBest.bestPlace ?? 99)));
-      const bestLine = !best ? ''
-        : `${improved ? 'New Tour best here. ' : ''}${plural(best.finished, 'Tour')} finished here · ${plural(best.champion, 'title')} · best ${ordinal(best.bestPlace ?? 6)}, ${pts(best.bestPoints ?? 0)}.`;
-      setText('tour-final-best', [notice, jokerSummary(t), bestLine].filter(Boolean).join(' '));
+    },
+
+    renderFinalStorage(t, { best, previousBest, recorded, notice }) {
+      const improved = recorded && best && previousBest !== undefined && (!previousBest || best.bestPoints > previousBest.bestPoints
+        || best.bestPlace < previousBest.bestPlace);
+      const bestLine = !best ? '' : `${improved ? 'New Tour best here. ' : ''}${plural(best.finished, 'Tour')} finished here · ${plural(best.champion, 'title')} · best ${ordinal(best.bestPlace)}, ${pts(best.bestPoints)}.`;
+      setText('tour-final-storage', notice ? notice + ' ' : '');
+      setText('tour-final-summary', [jokerSummary(t), bestLine].filter(Boolean).join(' '));
     },
 
     // The HUD panel, every frame. Returns where the player stands, for the overtaking banners.

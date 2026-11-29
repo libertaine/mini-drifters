@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Mini Drifters v0.9.0</title>
+  <title>Mini Drifters v0.10.0</title>
   <link rel="stylesheet" href="style.css">
   <meta name="mini-drifters-engine" content="coyote-local">
 </head>
@@ -91,7 +91,7 @@
   <div id="prompt" class="prompt" aria-live="polite" hidden></div>
 
   <section id="menu" class="overlay title-screen">
-    <span class="release-version">v0.9.0</span>
+    <span class="release-version">v0.10.0</span>
     <div class="title-panel">
       <h1 class="title"><span>MINI</span> <span>DRIFTERS</span></h1>
       <p class="tagline">ONE OVERPOWERED CAR. ZERO GOOD IDEAS.</p>
@@ -163,6 +163,7 @@
         <p id="tour-handling" class="stats-note tracks-handling-pill"></p>
       </div>
       <p class="tour-pitch">A short championship across the circuits. Five rivals post their scores first; you drive last, knowing what it takes.</p>
+      <p id="tour-saved-elsewhere" class="stats-note" hidden></p>
       <div id="tour-continue" class="tour-continue" hidden>
         <p id="tour-continue-text"></p>
         <div class="actions">
@@ -241,7 +242,7 @@
         <section><h2 id="tour-final-standings-head">Final standings</h2><ol id="tour-final-standings" class="tour-table"></ol></section>
         <section><h2>Your rounds</h2><ol id="tour-final-rounds" class="tour-table"></ol></section>
       </div>
-      <p id="tour-final-best" class="stats-note"></p>
+      <p id="tour-final-best" class="stats-note"><span id="tour-final-storage" role="status"></span><span id="tour-final-summary"></span></p>
       <div class="actions">
         <button id="tour-rematch" type="button">Rematch <span>Enter</span></button>
         <button id="tour-new" class="quiet" type="button">New Tour</button>
