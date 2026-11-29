@@ -96,10 +96,13 @@ export class GameAudio {
   }
 
   // Velocity-scaled solid collision thump (all modes). Capped and cancelled like smashes.
-  impact(intensity, kind = 'wall') {
+  impact(intensity, kind = 'wall', { finishing = false } = {}) {
     this.guard(() => {
       const s = this.session;
-      if (!s || this.mode !== 'live' || s.ctx.state !== 'running' || this.effectsVolume === 0) return;
+      // The final simulation frame delivers its impact after sync starts the
+      // finish fade and disposes the previous live voices.
+      const active = this.mode === 'live' || (finishing && this.mode === 'fade');
+      if (!s || !active || s.ctx.state !== 'running' || this.effectsVolume === 0) return;
       const now = s.ctx.currentTime;
       s.impactVoices = (s.impactVoices ?? []).filter((v) => v.end > now);
       if (s.impactVoices.length >= FX_LIMITS.impactMaxVoices) return;

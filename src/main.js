@@ -3,7 +3,7 @@ import { TUNING } from './tuning.js';
 import { createRecords } from './records.js';
 import { Controller, NEUTRAL_DRIVE } from './controller.js';
 import { InputArbiter, drivingActive } from './controls.js';
-import { createGame, startRun, restartRun, returnToMenu, togglePause, toggleGhost, advance, countedScore } from './game.js';
+import { createGame, startRun, restartRun, returnToMenu, togglePause, toggleGhost, advance, countedScore, selectImpactFeedback } from './game.js';
 import { createRenderer, drawFrame, effectsSnapshot, resize, resetEffects } from './render.js';
 import { currentMultiplier, angleScore } from './scoring.js';
 import { DEFAULT_TRACK_ID, TRACKS, projectOnTrack, trackById } from './track.js';
@@ -2062,6 +2062,9 @@ function playSmashSounds() {
   }
 }
 
+// Existing collision audio activation thresholds (> 3 m/s for both barriers and scenery).
+const FX_IMPACT_THRESHOLDS = Object.freeze({ barrierMin: 3, obstacleMin: 3 });
+
 // Cohesive R2 / R2b sound-effect cues: solid impacts, cones, apex curbs, pursuit/stealth
 // transitions, spotting radar, camera shutters, laps, combo tier-ups, Gymkhana gates/slalom/turn-zone,
 // banked drifts and mission/medal outcomes. Every event fires once per serial/tick; nothing queues.
@@ -2069,7 +2072,7 @@ let fxRunId = -1;
 let fxChallengeSerial = 0;
 let fxScoreSerial = 0;
 let fxLapSerial = 0;
-let fxImpactTick = -1;
+let fxImpactSerial = 0;
 let fxImpactCd = 0;
 let fxSpotCd = 0;
 let fxCurbCd = 0;
@@ -2089,7 +2092,7 @@ function playFxSounds(dt) {
     fxChallengeSerial = game.challenge?.eventSerial ?? 0;
     fxScoreSerial = game.scoring.eventSerial;
     fxLapSerial = game.lapEventSerial;
-    fxImpactTick = -1;
+    fxImpactSerial = 0;
     fxImpactCd = 0;
     fxSpotCd = 0;
     fxCurbCd = 0;
@@ -2101,20 +2104,21 @@ function playFxSounds(dt) {
     fxFinished = false;
   }
   const active = game.state === 'racing' && !game.paused;
-  if (active) {
+  const finishingImpact = game.state === 'finished' && !game.paused
+    && (game.impactFrame.barrier !== null || game.impactFrame.obstacle !== null);
+  if (active || finishingImpact) {
     fxImpactCd = Math.max(0, fxImpactCd - dt);
+    const selected = selectImpactFeedback(game, fxImpactSerial, FX_IMPACT_THRESHOLDS);
+    fxImpactSerial = selected.serial;
+    if (selected.event && fxImpactCd <= 0) {
+      fxImpactCd = 0.14;
+      audio.impact(Math.min(1, selected.event.impact / 22), selected.event.kind, { finishing: finishingImpact });
+    }
+  }
+  if (active) {
     fxSpotCd = Math.max(0, fxSpotCd - dt);
     fxCurbCd = Math.max(0, fxCurbCd - dt);
     fxWrongWayCd = Math.max(0, fxWrongWayCd - dt);
-    const hit = game.lastContact;
-    const freshObstacle = hit && hit.tick !== fxImpactTick && (game.ticks - hit.tick) <= 6 && hit.impact > 3;
-    const freshBarrier = !freshObstacle && game.lastImpact > 3 && game.ticks !== fxImpactTick;
-    if ((freshObstacle || freshBarrier) && fxImpactCd <= 0) {
-      fxImpactTick = freshObstacle ? hit.tick : game.ticks;
-      fxImpactCd = 0.14;
-      const impact = freshObstacle ? hit.impact : game.lastImpact;
-      audio.impact(Math.min(1, impact / 22), freshObstacle ? hit.kind : 'wall');
-    }
     // Tactile apex curb rumble cadence on circuit curbs at speed.
     if (!game.track.pad && game.car.surface === 'curb' && game.car.speed > 7 && fxCurbCd <= 0) {
       const ratio = Math.min(1, game.car.speed / TUNING.topSpeed);

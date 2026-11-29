@@ -15,6 +15,7 @@ import http from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { extname } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { assertCollisionLifecycle, captureCollisionLifecycle } from './support/collision-lifecycle-browser.mjs';
 
 const { chromium, firefox } = await import(process.argv[2] ? pathToFileURL(process.argv[2]) : 'playwright');
 const root = new URL('../', import.meta.url);
@@ -582,6 +583,157 @@ async function check(name, engine) {
     assert.equal(rmAnim.banner, 'none');
     ok('Reduced motion keeps title still and disables pursuit/banner CSS animations');
     await rmCtx.close();
+
+    // --- 4. Collision feedback lifecycle (MD-001 grouped wall impacts & zero-tick scenery deduplication) ---
+    const installImpactProbe = () => {
+      const nativeRaf = window.requestAnimationFrame.bind(window);
+      window.requestAnimationFrame = (cb) => {
+        if (window.__r2bHold) window.__r2bFrame = cb;
+        else nativeRaf((t) => {
+          if (window.__r2bHold) window.__r2bFrame = cb;
+          else { window.__r2bNow = t; cb(t); }
+        });
+        return 0;
+      };
+      window.__r2bAdvance = (dtMs) => {
+        const cb = window.__r2bFrame;
+        window.__r2bNow += dtMs;
+        cb(window.__r2bNow);
+      };
+      const proto = CanvasRenderingContext2D.prototype;
+      const origStroke = proto.stroke;
+      proto.stroke = function (...args) {
+        if (this.strokeStyle === '#fffef5' || this.strokeStyle === '#dceeff') window.__r2bSparks += 1;
+        return origStroke.apply(this, args);
+      };
+      const origTranslate = proto.translate;
+      proto.translate = function (x, y) {
+        if (this.canvas.id === 'view' && Math.abs(x - this.canvas.clientWidth / 2) < 7
+            && Math.abs(y - this.canvas.clientHeight / 2) < 7) {
+          window.__r2bShake = [x - this.canvas.clientWidth / 2, y - this.canvas.clientHeight / 2];
+        }
+        return origTranslate.call(this, x, y);
+      };
+    };
+
+    const runImpactScenario = async ({ frameCount, totalTicks, scenery = false, reducedMotion = 'no-preference', lifecycle = null }) => {
+      const c = await browser.newContext({ viewport: { width: 1366, height: 768 }, reducedMotion });
+      await c.addInitScript(installImpactProbe);
+      const p = await c.newPage();
+      p.on('pageerror', (e) => errors.push(`${name}-impact: ${e.message}`));
+      try {
+        await p.goto(base);
+        await p.waitForFunction(() => window.__miniDrifters, null, { polling: 20 });
+        await p.click('#tracks-open');
+        await p.click('#start');
+        if (realtimeAudio) {
+          await p.waitForFunction(() => window.__miniDrifters.audio().contextState === 'running', null, { timeout: 4000 });
+        }
+        await p.evaluate(() => { window.__r2bHold = true; window.__r2bSparks = 0; });
+        await p.waitForFunction(() => !!window.__r2bFrame, null, { polling: 20 });
+        return await p.evaluate(({ count, ticks, scenery, lifecycle }) => {
+          const hook = window.__miniDrifters;
+          const g = hook.game;
+          const startTick = g.ticks;
+          g.state = 'racing';
+          g.obstacles = [];
+          g.accumulator = 0;
+          Object.assign(g.car, {
+            x: g.track.bounds.maxX - 2.21, y: g.track.start.y,
+            vx: 15, vy: 0, heading: 0, speed: 15, forwardSpeed: 15,
+          });
+          if (scenery) {
+            g.car.x = 0; g.car.y = 0;
+            g.obstacles = [{ minX: 2.21, maxX: 4, minY: -8, maxY: 8, kind: 'wall' }];
+          }
+          const snaps = [];
+          const dtPerFrame = (ticks / count) * (1000 / 120);
+          for (let i = 0; i < count; i += 1) {
+            window.__r2bSparks = 0;
+            window.__r2bShake = null;
+            window.__r2bAdvance(dtPerFrame);
+            snaps.push({
+              ticks: g.ticks - startTick, impact: g.lastImpact,
+              audio: hook.fxAudio().impacts, sparks: window.__r2bSparks, shake: window.__r2bShake,
+              x: g.car.x, vx: g.car.vx,
+            });
+          }
+          window.__r2bSparks = 0;
+          window.__r2bAdvance(1); // zero physics ticks
+          const afterZeroTick = { audio: hook.fxAudio().impacts, sparks: window.__r2bSparks, ticks: g.ticks - startTick };
+          let extra = null;
+          if (lifecycle === 'pause-resume') {
+            window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyP', bubbles: true }));
+            window.__r2bSparks = 0;
+            window.__r2bAdvance(16);
+            window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyP', bubbles: true }));
+            window.__r2bSparks = 0;
+            window.__r2bAdvance(1);
+            extra = { paused: g.paused, audioAfterResume: hook.fxAudio().impacts, sparksAfterResume: window.__r2bSparks };
+          } else if (lifecycle === 'restart') {
+            window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyR', bubbles: true }));
+            window.__r2bSparks = 0;
+            window.__r2bAdvance(16);
+            extra = { state: g.state, audioAfterRestart: hook.fxAudio().impacts, sparksAfterRestart: window.__r2bSparks };
+          } else if (lifecycle === 'mode-transition') {
+            // Pause -> Return to Title -> Practice Pad: zero stale sparks or audio across mode switch.
+            window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyP', bubbles: true }));
+            document.querySelector('#paused .return-title').click();
+            document.getElementById('practice').click();
+            window.__r2bSparks = 0;
+            window.__r2bAdvance(16);
+            extra = { mode: g.mode, state: g.state, audioAfterSwitch: hook.fxAudio().impacts, sparksAfterSwitch: window.__r2bSparks };
+          }
+          return { snaps, afterZeroTick, extra };
+        }, { count: frameCount, ticks: totalTicks, scenery, lifecycle });
+      } finally {
+        await c.close();
+      }
+    };
+
+    const splitWall = await runImpactScenario({ frameCount: 2, totalTicks: 2 });
+    const groupedWall60 = await runImpactScenario({ frameCount: 1, totalTicks: 2 });
+    const groupedWall30 = await runImpactScenario({ frameCount: 1, totalTicks: 4 });
+    assert.deepEqual([splitWall.snaps[1].x, splitWall.snaps[1].vx], [groupedWall60.snaps[0].x, groupedWall60.snaps[0].vx], 'grouped 60 Hz matches split wall physics');
+    assert.ok(groupedWall60.snaps[0].sparks > 0 && groupedWall60.snaps[0].sparks === splitWall.snaps[0].sparks, 'grouped 60 Hz wall impact emits sparks');
+    assert.ok(groupedWall30.snaps[0].sparks > 0, 'grouped 30 Hz (4-tick) wall impact emits sparks');
+    assert.ok(groupedWall60.snaps[0].shake && (groupedWall60.snaps[0].shake[0] !== 0 || groupedWall60.snaps[0].shake[1] !== 0), 'grouped wall impact triggers camera shake');
+    assert.equal(groupedWall60.afterZeroTick.sparks, groupedWall60.snaps[0].sparks, 'zero-tick redraw does not duplicate wall sparks');
+    if (realtimeAudio) {
+      assert.equal(splitWall.snaps[0].audio, 1);
+      assert.equal(groupedWall60.snaps[0].audio, 1, 'grouped 60 Hz wall impact plays audio');
+      assert.equal(groupedWall60.afterZeroTick.audio, 1, 'zero-tick redraw does not replay wall audio');
+      assert.equal(groupedWall30.snaps[0].audio, 1, 'grouped 30 Hz wall impact plays audio');
+    }
+
+    const sceneryHit = await runImpactScenario({ frameCount: 1, totalTicks: 1, scenery: true, lifecycle: 'pause-resume' });
+    assert.ok(sceneryHit.snaps[0].sparks > 0, 'scenery impact emits sparks');
+    assert.equal(sceneryHit.afterZeroTick.sparks, sceneryHit.snaps[0].sparks, 'zero-tick redraw does not duplicate scenery sparks');
+    assert.equal(sceneryHit.extra.paused, false);
+    assert.equal(sceneryHit.extra.sparksAfterResume, sceneryHit.snaps[0].sparks, 'pause/resume does not replay scenery sparks');
+    if (realtimeAudio) {
+      assert.equal(sceneryHit.snaps[0].audio, 1);
+      assert.equal(sceneryHit.afterZeroTick.audio, 1);
+      assert.equal(sceneryHit.extra.audioAfterResume, 1);
+    }
+
+    const restartHit = await runImpactScenario({ frameCount: 1, totalTicks: 2, lifecycle: 'restart' });
+    assert.equal(restartHit.extra.state, 'ready');
+    assert.equal(restartHit.extra.sparksAfterRestart, 0, 'restart clears sparks and does not replay stale wall impact');
+    if (realtimeAudio) assert.equal(restartHit.extra.audioAfterRestart, 1);
+
+    const modeHit = await runImpactScenario({ frameCount: 1, totalTicks: 2, lifecycle: 'mode-transition' });
+    assert.equal(modeHit.extra.mode, 'practice');
+    assert.equal(modeHit.extra.sparksAfterSwitch, 0, 'mode transition clears sparks and does not replay stale impact');
+    if (realtimeAudio) assert.equal(modeHit.extra.audioAfterSwitch, 1);
+
+    const rmHit = await runImpactScenario({ frameCount: 1, totalTicks: 2, reducedMotion: 'reduce' });
+    assert.ok(rmHit.snaps[0].sparks > 0, 'reduced motion still emits impact sparks');
+    assert.deepEqual(rmHit.snaps[0].shake, [0, 0], 'reduced motion keeps camera shake suppressed');
+    ok('Multi-tick wall feedback, zero-tick scenery deduplication, pause/resume, restart, mode transition and reduced motion verified');
+
+    assertCollisionLifecycle(await captureCollisionLifecycle(browser, base, realtimeAudio), realtimeAudio);
+    ok('Finish-frame collision audio, sparks and shake, expiry, and renderer reset verified');
 
     assert.deepEqual(errors, [], `zero page errors (${errors.join('; ')})`);
   } finally {

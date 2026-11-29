@@ -1,6 +1,7 @@
 // Everything drawn on the canvas: the circuit, the car, skid marks, smoke and the
 // minimap. Nothing here feeds back into the simulation.
 import { TUNING } from './tuning.js';
+import { selectImpactFeedback } from './game.js';
 import { ghostDisplay } from './ghost.js';
 import { drawPad, drawPadMap } from './practice-pad.js';
 import { drawChallenge, drawChallengeMap } from './gymkhana-draw.js';
@@ -283,7 +284,9 @@ export function createRenderer(canvas, track, titleTrack = track) {
     paperCooldown: new Map(),
     shake: { mag: 0, x: 0, y: 0, phase: 0 },
     exhaust: { pop: 0, prevThrottle: 0 },
-    lastImpactTick: -1,
+    lastImpactGame: null,
+    lastImpactRunId: -1,
+    lastImpactSerial: 0,
     lastSmashCount: 0,
     lastChallengeRun: null,
     lastLapSerial: 0,
@@ -355,7 +358,6 @@ function clearTyreMarks(r) {
   r.shake.y = 0;
   r.exhaust.pop = 0;
   r.exhaust.prevThrottle = 0;
-  r.lastImpactTick = -1;
   r.lastSmashCount = 0;
   r.lastChallengeRun = null;
   r.lastLapSerial = 0;
@@ -477,6 +479,8 @@ function updateEffects(r, game, pose, dt) {
 // Secondary cosmetic effects: impact sparks & shake, twin exhaust pops, urban slipstream
 // flyers, and pursuing police skid marks / smoke. Strictly bounded and read-only on `game`.
 const SOFT_IMPACT = new Set(['tree', 'pine', 'stand', 'tyrewall', 'tyres', 'planter']);
+// Existing visual collision activation thresholds (> 3.5 m/s barriers, > 3 m/s scenery).
+const VISUAL_IMPACT_THRESHOLDS = Object.freeze({ barrierMin: 3.5, obstacleMin: 3 });
 function pushPoliceSkid(r, a, b, alpha) {
   for (let i = 0; i < 2; i += 1) {
     const seg = { ax: a[i].x, ay: a[i].y, bx: b[i].x, by: b[i].y, alpha };
@@ -491,31 +495,27 @@ function addShake(r, amount) {
   r.shake.mag = Math.min(5.2, Math.max(r.shake.mag, amount));
 }
 
-function updatePolishEffects(r, game, pose, dt) {
+function updateImpactSparks(r, game, pose, dt) {
   const { car } = game;
-
-  // 1. Twin exhaust backfire pop on sharp throttle lift from high speed/load.
-  if (r.exhaust.prevThrottle > 0.65 && car.throttle < 0.2 && car.speed > 14) {
-    r.exhaust.pop = 0.13;
-  } else {
-    r.exhaust.pop = Math.max(0, r.exhaust.pop - dt);
+  // Cosmetic resets leave consumption intact. A new game or a new run
+  // has a separate producer serial sequence.
+  if (r.lastImpactGame !== game || r.lastImpactRunId !== game.runId) {
+    r.lastImpactGame = game;
+    r.lastImpactRunId = game.runId;
+    r.lastImpactSerial = 0;
   }
-  r.exhaust.prevThrottle = car.throttle;
-
-  // 2. Impact sparks (cream-gold, 0.28 s max life) and micro-camera shake.
-  const hit = game.lastContact;
-  const freshObstacle = hit && hit.tick !== r.lastImpactTick && (game.ticks - hit.tick) <= 4 && hit.impact > 3;
-  const freshBarrier = !freshObstacle && game.lastImpact > 3.5 && game.ticks !== r.lastImpactTick;
-  if (freshObstacle || freshBarrier) {
-    r.lastImpactTick = freshObstacle ? hit.tick : game.ticks;
-    const impact = freshObstacle ? hit.impact : game.lastImpact;
-    const power = Math.min(1, impact / 22);
+  const selected = selectImpactFeedback(game, r.lastImpactSerial, VISUAL_IMPACT_THRESHOLDS);
+  r.lastImpactSerial = selected.serial;
+  if (selected.event) {
+    const hit = selected.event;
+    const isObstacle = hit.source === 'obstacle';
+    const power = Math.min(1, hit.impact / 22);
     addShake(r, 1.4 + power * 3.6);
-    const soft = freshObstacle && SOFT_IMPACT.has(hit.kind);
-    const sx = freshObstacle ? hit.x : pose.x + Math.cos(pose.heading) * 1.8;
-    const sy = freshObstacle ? hit.y : pose.y + Math.sin(pose.heading) * 1.8;
-    const nx = freshObstacle ? hit.nx : -Math.cos(pose.heading);
-    const ny = freshObstacle ? hit.ny : -Math.sin(pose.heading);
+    const soft = isObstacle && SOFT_IMPACT.has(hit.kind);
+    const sx = isObstacle ? hit.x : pose.x + Math.cos(pose.heading) * 1.8;
+    const sy = isObstacle ? hit.y : pose.y + Math.sin(pose.heading) * 1.8;
+    const nx = isObstacle ? hit.nx : -Math.cos(pose.heading);
+    const ny = isObstacle ? hit.ny : -Math.sin(pose.heading);
     const baseAngle = Math.atan2(ny, nx);
     const count = Math.round(5 + power * 9);
     for (let i = 0; i < count; i += 1) {
@@ -548,6 +548,20 @@ function updatePolishEffects(r, game, pose, dt) {
       sp.vy *= Math.exp(-5 * dt);
     }
   }
+}
+
+function updatePolishEffects(r, game, pose, dt) {
+  const { car } = game;
+
+  // Twin exhaust backfire pop on sharp throttle lift from high speed/load.
+  if (r.exhaust.prevThrottle > 0.65 && car.throttle < 0.2 && car.speed > 14) {
+    r.exhaust.pop = 0.13;
+  } else {
+    r.exhaust.pop = Math.max(0, r.exhaust.pop - dt);
+  }
+  r.exhaust.prevThrottle = car.throttle;
+
+  updateImpactSparks(r, game, pose, dt);
 
   // 3. Urban reactions: smash camera jolt, slipstream street flyers, and police pursuit skids/smoke.
   const urban = game.mode === 'gymkhana' && game.challengeDef?.layout === 'urban' && game.challenge;
@@ -662,7 +676,11 @@ function updatePolishEffects(r, game, pose, dt) {
     else { p.x += p.vx * dt; p.y += p.vy * dt; }
   }
 
-  // 4. Decay micro-camera shake smoothly.
+  updateShake(r, dt);
+}
+
+function updateShake(r, dt) {
+  // Decay micro-camera shake smoothly.
   if (r.shake.mag > 0.05) {
     r.shake.phase += dt * 62;
     r.shake.mag *= Math.exp(-15 * dt);
@@ -1995,6 +2013,10 @@ export function drawFrame(r, game, alpha, dt, debug) {
   useTrack(r, game.track);
   const step = Math.min(dt, FX.maxDt);
   if (!game.paused && game.state !== 'finished' && game.state !== 'menu') updateEffects(r, game, pose, step);
+  else if (!game.paused && game.state === 'finished') {
+    updateImpactSparks(r, game, pose, step);
+    updateShake(r, step);
+  }
   if (game.state === 'ready') {
     r.wasReady = true;
     r.launchFlash = 0;

@@ -67,6 +67,8 @@ function resetRun(game) {
   game.onCourse = true;
   game.obstacles = obstaclesFor(track); // solid scenery, if the circuit has any
   game.lastContact = null;              // the most recent scenery hit, for the debug view
+  game.impactSerial = 0;                // monotonic per-run counter for presentation impact feedback
+  game.impactFrame = { barrier: null, obstacle: null }; // bounded per-frame collision summary
   game.ghost = createGhost(track, game.tuning);
   game.ghostReference = null; // a reference belongs to one track and mode, so never carries over
   game.runId = (game.runId ?? 0) + 1;
@@ -112,8 +114,72 @@ export function returnToMenu(game) {
 }
 
 export function togglePause(game) {
-  if (game.state === 'ready' || game.state === 'racing') game.paused = !game.paused;
+  if (game.state === 'ready' || game.state === 'racing') {
+    game.paused = !game.paused;
+    if (game.paused) clearImpactFrame(game);
+  }
   return game.paused;
+}
+
+function clearImpactFrame(game) {
+  game.impactFrame.barrier = null;
+  game.impactFrame.obstacle = null;
+}
+
+function recordBarrierImpact(game, impact, tickIndex) {
+  if (impact <= 0) return;
+  const prev = game.impactFrame.barrier;
+  if (!prev || impact > prev.impact) {
+    game.impactSerial += 1;
+    game.impactFrame.barrier = {
+      source: 'barrier',
+      kind: 'wall',
+      impact,
+      tick: tickIndex,
+      serial: game.impactSerial,
+    };
+  }
+}
+
+function recordObstacleImpact(game, contact, tickIndex) {
+  if (!contact || contact.impact <= 0) return;
+  const prev = game.impactFrame.obstacle;
+  if (!prev || contact.impact > prev.impact) {
+    game.impactSerial += 1;
+    game.impactFrame.obstacle = {
+      source: 'obstacle',
+      kind: contact.kind,
+      impact: contact.impact,
+      x: contact.x,
+      y: contact.y,
+      nx: contact.nx,
+      ny: contact.ny,
+      tick: tickIndex,
+      serial: game.impactSerial,
+    };
+  }
+}
+
+// Select the strongest unseen impact from the current frame summary that satisfies the
+// caller's per-source thresholds. Returning the frame's high-water serial lets each
+// presentation consumer mark the whole frame consumed so zero-tick redraws or cooldown
+// drops cannot replay stale hits.
+export function selectImpactFeedback(game, lastSerial, { barrierMin, obstacleMin }) {
+  const frame = game.impactFrame;
+  if (!frame) return { event: null, serial: lastSerial };
+  const { barrier, obstacle } = frame;
+  const maxSerial = Math.max(
+    lastSerial,
+    barrier ? barrier.serial : 0,
+    obstacle ? obstacle.serial : 0,
+  );
+  const bOk = barrier && barrier.serial > lastSerial && barrier.impact > barrierMin ? barrier : null;
+  const oOk = obstacle && obstacle.serial > lastSerial && obstacle.impact > obstacleMin ? obstacle : null;
+  if (!bOk && !oOk) return { event: null, serial: maxSerial };
+  if (bOk && oOk) {
+    return { event: oOk.impact >= bOk.impact ? oOk : bOk, serial: maxSerial };
+  }
+  return { event: oOk ?? bOk, serial: maxSerial };
 }
 
 // Only hides the ghost. It keeps recording, so it can come back at any time.
@@ -175,8 +241,14 @@ function checkedNewGround(game, s, counted) {
   return paid;
 }
 
-// One fixed simulation step.
+// One fixed simulation step. Direct callers get a single-step impact frame;
+// advance() clears the impact frame once and accumulates across all sub-ticks.
 export function tick(game, input = NO_INPUT) {
+  clearImpactFrame(game);
+  stepTick(game, input);
+}
+
+function stepTick(game, input = NO_INPUT) {
   const T = TUNING;
   const dt = T.simStep;
   const { car, track } = game;
@@ -197,7 +269,8 @@ export function tick(game, input = NO_INPUT) {
   // The surface decides how the car drives; whether it is on the course is the rules' own question.
   game.onCourse = isOnCourse(track, game.trackInfo.distance);
   stepCar(car, input, surfaceFromDistance(track, game.trackInfo.distance), dt, game.tuning);
-  let impact = resolveBarrier(game);
+  const barrierImpact = resolveBarrier(game);
+  let impact = barrierImpact;
   let impactKind = 'wall';
   const contact = resolveObstacles(car, game.obstacles, ax, ay);
   if (contact) {
@@ -207,6 +280,11 @@ export function tick(game, input = NO_INPUT) {
   }
   if (impact > 0 || contact) updateDerived(car);
   game.lastImpact = impact;
+  // Record eligibility before scoring or a challenge step can finish the run.
+  if (!game.paused && (racing || game.state === 'ready')) {
+    recordBarrierImpact(game, barrierImpact, game.ticks);
+    recordObstacleImpact(game, contact, game.ticks);
+  }
 
   // Along-track progress. Jumps (the nearest centreline point hopping to another
   // part of the circuit while crossing the infield) are not treated as driving.
@@ -358,13 +436,14 @@ function finishChallenge(game) {
 // Consume real frame time in fixed steps. Rendering speed never changes the
 // result: only how many steps run per frame.
 export function advance(game, frameDt, input = NO_INPUT) {
+  clearImpactFrame(game);
   if (game.state === 'menu' || game.state === 'finished' || game.paused) return 0;
   const T = TUNING;
   game.accumulator += Math.min(frameDt, T.maxFrameTime);
   let steps = 0;
   // The small tolerance stops rounding from pushing a whole step into the next frame.
   while (game.accumulator >= T.simStep - 1e-9 && game.state !== 'finished') {
-    tick(game, input);
+    stepTick(game, input);
     game.accumulator -= T.simStep;
     steps += 1;
   }
