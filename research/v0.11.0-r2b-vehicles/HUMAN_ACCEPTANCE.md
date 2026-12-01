@@ -1,7 +1,7 @@
-# Mini Drifters v0.11.0 R2B — Human Acceptance Checklist
+# Mini Drifters v0.11.0 R2B — Human Acceptance Record
 
-> **Status: PENDING OWNER EVALUATION**
-> Do not declare R2B accepted or proceed to R2C/R3/R4 until the owner completes this short regression-detection check and provides explicit sign-off.
+> **Status: ACCEPTED — R2B HUMAN ACCEPTANCE PASS (9/9)**
+> Evaluated by the owner against qualified R2B integration candidate `0cb37b75197d0ce53307b007bbb86acfc4701d78` (`feature/v0.11.0-r2b-vehicles`, documentation HEAD `c3326ef5f357f2555273b5c4a6e73136fbd76fc0`; all intervening commits verified documentation-only). Authorization granted to proceed to **R2C (`feature/v0.11.0-r2c-garage`)**.
 
 ---
 
@@ -44,12 +44,23 @@ This is an engineering integration verification, not a rebalance phase. Check th
 
 ---
 
-## 3. Owner Sign-Off Form (Pending)
+## 3. Official Owner Sign-Off Results (Recorded)
 
-- [ ] **Muscle parity (handling, visuals, Coyote V8 audio, records):** PASS / FAIL
-- [ ] **Roadster & Street match accepted R1 experience:** PASS / FAIL
-- [ ] **Sport Classic & Sport Power S2 match accepted R1/R2A experience:** PASS / FAIL
-- [ ] **Vehicle switching, restart, pause/resume, audio & rendering hygiene:** PASS / FAIL
-- [ ] **Persistence protection & temporary mode boundaries clear and safe:** PASS / FAIL
-- [ ] **Approve R2B integration candidate and authorize R2C (Production Vehicle Selection UI)?** YES / NO
-- **Comments / Issues Observed:** *(none yet — pending owner evaluation)*
+- **Tested Candidate Commit:** `0cb37b75197d0ce53307b007bbb86acfc4701d78`
+- **Documentation HEAD Verified Docs-Only:** `c3326ef5f357f2555273b5c4a6e73136fbd76fc0`
+- **Verdict:** **R2B HUMAN ACCEPTANCE PASS — 9/9**
+
+| # | Acceptance Criterion | Result |
+|---:|---|---|
+| 1 | Muscle behaves as previously released | **PASS** |
+| 2 | Roadster retains its accepted personality | **PASS** |
+| 3 | Street retains its accepted personality | **PASS** |
+| 4 | Sport retains its accepted personality | **PASS** |
+| 5 | Sport Power S2 recovery behaves correctly | **PASS** |
+| 6 | Vehicle appearance remains satisfactory | **PASS** |
+| 7 | Engine audio remains satisfactory | **PASS** |
+| 8 | Vehicle switching and restarts work correctly | **PASS** |
+| 9 | No noticeable performance degradation | **PASS** |
+
+- **Additional Owner Comments:** None.
+- **Next Authorized Phase:** **R2C — Production Vehicle Selection and Menu Integration** (`feature/v0.11.0-r2c-garage`).

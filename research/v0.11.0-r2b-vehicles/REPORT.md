@@ -1,7 +1,7 @@
 # Mini Drifters v0.11.0 — R2B Production Vehicle Architecture Report
 
-> **Review Gate Status:** **QUALIFIED R2B PRODUCTION INTEGRATION CANDIDATE READY — HUMAN ACCEPTANCE PENDING OWNER EVALUATION**
-> Production `main` (`v0.10.0`, `9cfffde`) and the research worktree (`6ed0d83`) remain completely unmodified. Nothing has been merged into `main`, tagged, released, or deployed, R2C/R3/R4 have not been started, and **R2B human acceptance has not been declared**.
+> **Review Gate Status:** **CLOSED — R2B HUMAN ACCEPTANCE PASS (9/9)**
+> Owner accepted qualified candidate `0cb37b75197d0ce53307b007bbb86acfc4701d78` across all 9 criteria (zero comments/issues). Intervening commits through `c3326ef5f357f2555273b5c4a6e73136fbd76fc0` verified documentation-only. Branch `feature/v0.11.0-r2b-vehicles` is preserved complete; production `main` (`9cfffde`) and research (`6ed0d83`) remain untouched. Authorized continuation: **R2C (`feature/v0.11.0-r2c-garage`)**.
 
 ---
 
@@ -104,16 +104,15 @@ All 16 hash-pinned v0.10.0 `SIMULATION_SOURCES` (`src/physics.js`, `src/tuning.j
 7. [`PERSISTENCE_SAFETY.md`](./PERSISTENCE_SAFETY.md) — Two-layer non-contamination protection and complete R3 persistence inventory
 8. [`GAMEPLAY_COMPATIBILITY.md`](./GAMEPLAY_COMPATIBILITY.md) — Circuit, Practice, Tutorial, Gymkhana, Getaway, and Tour readiness + temporary R2B restrictions
 9. [`TEST_RESULTS.md`](./TEST_RESULTS.md) — Full `1,097`-pass unit suite, `29/29` Chromium+Firefox browser suites, and frame-time measurements
-10. [`HUMAN_ACCEPTANCE.md`](./HUMAN_ACCEPTANCE.md) — Owner regression-detection checklist at `http://127.0.0.1:4345/` (**PENDING OWNER EVALUATION**)
+10. [`HUMAN_ACCEPTANCE.md`](./HUMAN_ACCEPTANCE.md) — Official owner acceptance record (**PASS — 9/9**, zero issues)
 11. [`R2C_RECOMMENDATION.md`](./R2C_RECOMMENDATION.md) — Recommended R2C production vehicle-selection UI scope and R3/R4 dependencies
 12. Supporting harness & data: [`harness/verify-parity.mjs`](./harness/verify-parity.mjs), [`parity-results.json`](./parity-results.json).
 
 ---
 
-## 9. Answer to Central R2B Question & Review Gate
+## 9. Answer to Central R2B Question & Closure
 
 **Can the four accepted vehicles operate through a maintainable production architecture without losing any of their accepted driving characteristics or compromising existing player data?**
-**Yes** — all four vehicles now run on a single validated, shared production architecture (`src/vehicles.js`, `src/vehicle-physics.js`, `src/spinout-policy.js`, `src/vehicle-render.js`, `src/vehicle-audio.js`, `src/session-config.js`) with **100% bit-for-bit deterministic parity (`99/99` runs, `0.000000` delta)** against v0.10.0 Muscle, accepted R1 Roadster/Street/Sport Classic, and accepted R2A Sport Power S2, **zero storage writes** against existing Muscle player data during non-Muscle runs, and **`1,097/1,097` unit tests + `29/29` Chromium/Firefox browser suites passing**.
+**Yes** — all four vehicles now run on a single validated, shared production architecture (`src/vehicles.js`, `src/vehicle-physics.js`, `src/spinout-policy.js`, `src/vehicle-render.js`, `src/vehicle-audio.js`, `src/session-config.js`) with **100% bit-for-bit deterministic parity (`99/99` runs, `0.000000` delta)** against v0.10.0 Muscle, accepted R1 Roadster/Street/Sport Classic, and accepted R2A Sport Power S2, **zero storage writes** against existing Muscle player data during non-Muscle runs, **`1,097/1,097` unit tests + `29/29` Chromium/Firefox browser suites passing**, and **official owner human acceptance (9/9 PASS)**.
 
-Stopped cleanly at the **R2B human review gate**.
-Please evaluate the local R2B integration preview at **`http://127.0.0.1:4345/`** using the concise checklist in [`HUMAN_ACCEPTANCE.md`](./HUMAN_ACCEPTANCE.md). Upon explicit owner sign-off on R2B, the next authorized phase is **R2C (Production Vehicle Selection UI)**.
+**R2B Status:** Closed on `feature/v0.11.0-r2b-vehicles`. Continuation authorized on `feature/v0.11.0-r2c-garage`.
