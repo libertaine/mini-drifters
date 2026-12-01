@@ -14,8 +14,6 @@ const LAB = new Set(['index.html', 'lab.css', 'lab.js', 'model.js', 'audio.js', 
   .map((file) => `/audio-lab/${file}`));
 const SOURCE = /^\/src\/[a-z]+(-[a-z]+)*\.js$/;
 const RADIO = /^\/radio\/(ATTRIBUTION\.md|[a-z0-9-]+\/[a-z0-9-]+\.(wav|mp3))$/;
-const DEV_VEHICLES = process.env.DEV_VEHICLES === '1';
-const DEV_VEHICLE_BAR = '/dev/r2b-vehicle-bar.js';
 const port = process.env.PORT !== undefined && process.env.PORT !== '' ? Number(process.env.PORT) : 4190;
 
 // The page asks for the Coyote recordings because of this tag. COYOTE_LOCAL=off removes
@@ -29,21 +27,15 @@ const server = http.createServer(async (req, res) => {
   }
   if (path === '/audio-lab/') path = '/audio-lab/index.html';
   if (path === '/') path = '/index.html';
-  const allowedDev = DEV_VEHICLES && path === DEV_VEHICLE_BAR;
-  if (!['GET', 'HEAD'].includes(req.method) || !(ALLOWED.has(path) || SOURCE.test(path) || RADIO.test(path) || LAB.has(path) || allowedDev)) {
+  if (!['GET', 'HEAD'].includes(req.method) || !(ALLOWED.has(path) || SOURCE.test(path) || RADIO.test(path) || LAB.has(path))) {
     res.writeHead(404);
     res.end('Not found');
     return;
   }
   try {
     let bytes = await readFile(fileURLToPath(new URL(`.${path}`, import.meta.url)));
-    if (path === '/index.html') {
-      let html = bytes.toString('utf8');
-      if (process.env.COYOTE_LOCAL === 'off') html = html.replace(COYOTE_TAG, '');
-      if (DEV_VEHICLES) {
-        html = html.replace('</body>', `  <script type="module" src="${DEV_VEHICLE_BAR}"></script>\n</body>`);
-      }
-      bytes = Buffer.from(html);
+    if (path === '/index.html' && process.env.COYOTE_LOCAL === 'off') {
+      bytes = Buffer.from(bytes.toString('utf8').replace(COYOTE_TAG, ''));
     }
     res.writeHead(200, { 'Content-Type': TYPES[path.split('.').pop()], 'Cache-Control': 'no-store' });
     res.end(req.method === 'HEAD' ? undefined : bytes);

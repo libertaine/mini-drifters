@@ -115,7 +115,7 @@ async function run(engine, name) {
     const categories = ['Tracks', 'Circuit Tour', 'Gymkhana', 'Getaway'];
     await load();
     assert.deepEqual(await page.locator('.title-menu button').allTextContents().then((names) => names.slice(0, 4)), categories);
-    assert.equal(await page.locator('.tagline').textContent(), 'ONE OVERPOWERED CAR. ZERO GOOD IDEAS.');
+    assert.equal(await page.locator('.tagline').textContent(), 'FOUR DRIFT CARS. ZERO GOOD IDEAS.');
 
     for (const [width, height] of sizes) {
       await page.setViewportSize({ width, height });

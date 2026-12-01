@@ -4,7 +4,7 @@ import { createRecords } from './records.js';
 import { Controller, NEUTRAL_DRIVE } from './controller.js';
 import { InputArbiter, drivingActive } from './controls.js';
 import { createGame, startRun, restartRun, returnToMenu, togglePause, toggleGhost, advance, countedScore, selectImpactFeedback } from './game.js';
-import { createRenderer, drawFrame, effectsSnapshot, resize, resetEffects } from './render.js';
+import { createRenderer, drawFrame, effectsSnapshot, resize, resetEffects, setTitleVehicle } from './render.js';
 import { currentMultiplier, angleScore } from './scoring.js';
 import { DEFAULT_TRACK_ID, TRACKS, projectOnTrack, trackById } from './track.js';
 import { GameAudio } from './audio.js';
@@ -29,6 +29,8 @@ import { createTour, recordRound, useRestart, leaveRound, retireTour, standings,
 import { createTourStore, bestsKey, sameTour, reconcileTour } from './tour-store.js';
 import { createTourUi } from './tour-ui.js';
 import { VEHICLES, DEFAULT_VEHICLE_ID, MUSCLE_VEHICLE, vehicleById } from './vehicles.js';
+import { readVehiclePreference, writeVehiclePreference } from './vehicle-preferences.js';
+import { createGarageUi } from './garage-ui.js';
 import { isPersistenceEnabledForVehicle, persistenceRestrictionNotice, resolveSessionConfig } from './session-config.js';
 import { VEHICLE_AUDIO_PROFILES } from './vehicle-audio.js';
 
@@ -263,77 +265,83 @@ function selectHandling(id, { remember = true } = {}) {
   if (picker === 'tracks') showTracksHandling();
   if (challengePicker()) showGymkhanaMenu();
   if (picker === 'tour') showTourMenu();
+  if (picker === 'garage') showGarage();
 }
 
 function stepHandling(direction) {
   const i = MENU_MODES.findIndex((m) => m.id === selectedHandlingId);
   selectHandling(MENU_MODES[(i + direction + MENU_MODES.length) % MENU_MODES.length].id);
   if (handlingInputs.includes(document.activeElement)) handlingInputs.find((input) => input.checked).focus();
+  else if (garageUi.handlingInputs.includes(document.activeElement)) garageUi.handlingInputs.find((input) => input.checked).focus();
 }
 
 const selectedHandling = () => handlingById(selectedHandlingId);
 
-// --- Vehicle -----------------------------------------------------------------
-// Production sessions default to Muscle. Production-facing vehicle selection UI is reserved
-// for R2C; during R2B integration qualification, an isolated development preview bar can
-// drive selectVehicle() without touching production menus or Muscle persistence.
-let selectedVehicleId = DEFAULT_VEHICLE_ID;
+// --- Vehicle & Garage --------------------------------------------------------
+// The car for the next run, chosen in the Garage and remembered separately from records and
+// handling (vehicle-preferences.js). A first visit starts on Muscle with zero writes until
+// the player makes a choice. A session keeps its vehicle through restarts and Drive again.
+let selectedVehicleId = readVehiclePreference(preferenceStorage);
+let garageReturn = null;
 const selectedVehicle = () => vehicleById(selectedVehicleId) ?? MUSCLE_VEHICLE;
 
-function selectVehicle(id, { restartActive = false } = {}) {
+const garageUi = createGarageUi({
+  $,
+  onSelectVehicle: (id) => selectVehicle(id, { remember: true }),
+  onSelectHandling: (id) => selectHandling(id),
+});
+
+function syncVehicleBadges() {
+  const v = selectedVehicle();
+  const chipText = `${v.identity.shortName} · V`;
+  const garageBtn = $('garage-open');
+  if (garageBtn) garageBtn.style.setProperty('--car-accent', v.render.minimapColor);
+  setText('garage-active-chip', chipText);
+  for (const id of ['tracks-vehicle', 'gymkhana-vehicle']) {
+    const el = $(id);
+    if (!el) continue;
+    el.style.setProperty('--car-accent', v.render.minimapColor);
+    el.dataset.vehicle = v.identity.id;
+    el.textContent = chipText;
+  }
+  const tourEl = $('tour-vehicle');
+  if (tourEl) {
+    const nonMuscle = v.identity.id !== DEFAULT_VEHICLE_ID;
+    tourEl.hidden = !nonMuscle;
+    tourEl.dataset.locked = 'true';
+    tourEl.style.setProperty('--car-accent', MUSCLE_VEHICLE.render.minimapColor);
+    tourEl.textContent = nonMuscle ? 'Muscle · Circuit Tour runs Muscle' : '';
+  }
+}
+
+function showGarage(time = performance.now() / 1000) {
+  garageUi.render({
+    vehicleId: selectedVehicleId,
+    handlingId: selectedHandlingId,
+    returnTarget: garageReturn?.picker ?? null,
+    time,
+    reducedMotion: renderer.reducedMotion,
+  });
+}
+
+function selectVehicle(id, { remember = true } = {}) {
   const next = vehicleById(id);
   if (!next) return { ok: false, reason: 'invalid', vehicleId: selectedVehicleId };
   if (game.state !== 'menu') {
-    if (!restartActive) return { ok: false, reason: 'active-run', vehicleId: selectedVehicleId };
-    if (tutorial) return { ok: false, reason: 'tutorial-locked', vehicleId: selectedVehicleId };
-    if (tourRoundLive) return { ok: false, reason: 'tour-locked', vehicleId: selectedVehicleId };
-    selectedVehicleId = next.identity.id;
-    clearInput();
-    startRun(game, {
-      ghost: game.mode === 'normal',
-      track: game.track,
-      mode: game.mode,
-      handling: game.handling,
-      vehicle: next,
-      challenge: game.mode === 'gymkhana' ? game.challengeDef : null,
-    });
-    resetEffects(renderer, game.car);
-    syncScreens();
-    audio.newRun(game);
-    return { ok: true, vehicleId: selectedVehicleId, persistenceProtected: !isPersistenceEnabledForVehicle(selectedVehicleId) };
+    const reason = tutorial ? 'tutorial-locked' : tourRoundLive ? 'tour-locked' : 'active-run';
+    return { ok: false, reason, vehicleId: selectedVehicleId };
   }
   selectedVehicleId = next.identity.id;
+  if (remember) writeVehiclePreference(preferenceStorage, selectedVehicleId);
+  setTitleVehicle(renderer, next);
+  syncVehicleBadges();
   audio.setVehicle(selectedVehicleId, game);
   showPersonalBests();
+  if (picker === 'garage') showGarage();
+  if (challengePicker()) showGymkhanaMenu();
   if (optionsOpen) showGhostOptions();
   if (picker === 'tour') showTourMenu();
   return { ok: true, vehicleId: selectedVehicleId, persistenceProtected: !isPersistenceEnabledForVehicle(selectedVehicleId) };
-}
-
-function selectHandlingMode(id, { restartActive = false } = {}) {
-  const next = handlingById(id);
-  if (!next) return { ok: false, reason: 'invalid', handlingId: selectedHandlingId };
-  if (game.state === 'menu') {
-    selectHandling(id, { remember: false });
-    return { ok: true, handlingId: selectedHandlingId };
-  }
-  if (!restartActive) return { ok: false, reason: 'active-run', handlingId: game.handling.id };
-  if (tutorial) return { ok: false, reason: 'tutorial-locked', handlingId: game.handling.id };
-  if (tourRoundLive) return { ok: false, reason: 'tour-locked', handlingId: game.handling.id };
-  selectedHandlingId = next.id;
-  clearInput();
-  startRun(game, {
-    ghost: game.mode === 'normal',
-    track: game.track,
-    mode: game.mode,
-    handling: next,
-    vehicle: game.vehicle,
-    challenge: game.mode === 'gymkhana' ? game.challengeDef : null,
-  });
-  resetEffects(renderer, game.car);
-  syncScreens();
-  audio.newRun(game);
-  return { ok: true, handlingId: next.id };
 }
 
 // --- Ghost -------------------------------------------------------------------
@@ -526,8 +534,11 @@ function beginPractice() {
 const PICKER_SHEETS = {
   tracks: 'tracks-menu', challenges: 'gymkhana-menu',
   missions: 'getaway-menu', environments: 'gymkhana-menu', tour: 'tour-menu',
+  garage: 'garage-menu',
 };
-const CATEGORY_BUTTON = { tracks: 'tracks-open', tour: 'tour-open', challenges: 'gymkhana', missions: 'getaway' };
+const CATEGORY_BUTTON = {
+  tracks: 'tracks-open', tour: 'tour-open', challenges: 'gymkhana', missions: 'getaway', garage: 'garage-open',
+};
 let picker = null;
 let mission = null;
 const gymkhana = createGymkhanaUi({ records: gymkhanaRecords, getawayRecords, driverRecords, onChoose: () => showGymkhanaMenu() });
@@ -562,10 +573,20 @@ function showTracksHandling() {
 
 function showGymkhanaMenu() {
   gymkhana.showMenu(selectedHandling(), instructionDevice);
+  if (!isPersistenceEnabledForVehicle(selectedVehicleId)) {
+    setText('gymkhana-records-note', persistenceRestrictionNotice(selectedVehicle()));
+  }
+}
+
+function openGarage(returnTo = null) {
+  if (game.state !== 'menu') return;
+  garageReturn = returnTo;
+  openPicker('garage');
 }
 
 function openPicker(level, selectedMission = null) {
   if (game.state !== 'menu') return;
+  if (level !== 'garage') garageReturn = null;
   picker = level;
   mission = selectedMission;
   if (challengePicker()) {
@@ -578,15 +599,23 @@ function openPicker(level, selectedMission = null) {
   }
   if (picker === 'tracks') showTracksHandling();
   if (picker === 'tour') showTourMenu();
+  if (picker === 'garage') showGarage();
   syncScreens();
   const first = {
     tracks: $('start'), challenges: $('gymkhana-start'), missions: missionButtons[0], environments: $('gymkhana-start'),
     tour: picker === 'tour' ? tourPrimary() : null,
+    garage: picker === 'garage' ? (garageUi.inputs.find((input) => input.checked) ?? garageUi.inputs[0]) : null,
   };
   first[picker].focus();
 }
 
 function closePicker({ restoreFocus = true } = {}) {
+  if (picker === 'garage' && garageReturn) {
+    const back = garageReturn;
+    garageReturn = null;
+    openPicker(back.picker, back.mission);
+    return;
+  }
   if (picker === 'environments') {
     const button = $(mission.id);
     openPicker('missions');
@@ -595,6 +624,7 @@ function closePicker({ restoreFocus = true } = {}) {
   }
   const opener = $(CATEGORY_BUTTON[picker]);
   picker = null;
+  garageReturn = null;
   syncScreens();
   settleFocus(opener, restoreFocus);
 }
@@ -609,6 +639,14 @@ function pickerStops() {
   if (picker === 'tracks') return [trackInputs.find((input) => input.checked), $('start'), $('practice'), $('tracks-back')];
   if (picker === 'missions') return [...missionButtons, $('getaway-back')];
   if (picker === 'tour') return tourMenuStops();
+  if (picker === 'garage') {
+    return [
+      garageUi.inputs.find((input) => input.checked),
+      garageUi.handlingInputs.find((input) => input.checked),
+      $('garage-drive'),
+      $('garage-back'),
+    ].filter(Boolean);
+  }
   return [gymkhana.inputs.find((input) => input.checked), $('gymkhana-start'), $('gymkhana-back')];
 }
 
@@ -667,6 +705,7 @@ function leaveSession() {
   endTourSession();
   tutorial = null;
   picker = null;
+  garageReturn = null;
   mission = null;
   optionsOpen = false;
   optionsOpener = null;
@@ -1364,7 +1403,10 @@ const keepsKeys = (target) => target instanceof Element && target.matches('#soun
 
 // While driving, Space is always the handbrake, even with the Sound button focused.
 function buttonOwnsSpace(e) {
-  if (game.state === 'menu') return e.target instanceof HTMLButtonElement || trackInputs.includes(e.target) || handlingInputs.includes(e.target);
+  if (game.state === 'menu') {
+    return e.target instanceof HTMLButtonElement || trackInputs.includes(e.target) || handlingInputs.includes(e.target)
+      || garageUi.inputs.includes(e.target) || garageUi.handlingInputs.includes(e.target);
+  }
   return keepsKeys(e.target) && (game.paused || game.state === 'finished');
 }
 
@@ -1410,6 +1452,10 @@ window.addEventListener('keydown', (e) => {
       if (e.repeat) return;
       if (horizontal && picker === 'tracks') stepTrack(horizontal);
       else if (horizontal && challengePicker()) stepChallenge(horizontal);
+      else if (horizontal && picker === 'garage') {
+        if (garageUi.handlingInputs.includes(document.activeElement)) stepHandling(horizontal);
+        else garageUi.stepVehicle(horizontal);
+      }
       else if (horizontal && picker === 'tour' && tourUi.groupOf(document.activeElement)) stepTourChoice(document.activeElement, horizontal);
       else moveMenuFocus(pickerStops(), vertical || horizontal);
     } else if (e.repeat) {
@@ -1417,6 +1463,18 @@ window.addEventListener('keydown', (e) => {
     } else if (e.code === 'Escape') {
       e.preventDefault();
       closePicker();
+    } else if (e.code === 'KeyV' && plain) {
+      e.preventDefault();
+      if (picker === 'garage') closePicker();
+      else if (picker !== 'tour') openGarage({ picker, mission });
+    } else if (picker === 'garage' && plain && /^Digit[1-4]$/.test(e.code)) {
+      const target = VEHICLES[Number(e.code.slice(5)) - 1];
+      if (target) {
+        selectVehicle(target.identity.id, { remember: true });
+        if (garageUi.inputs.includes(document.activeElement)) {
+          garageUi.inputs.find((input) => input.checked)?.focus();
+        }
+      }
     } else if (e.code === 'KeyH' && plain) {
       stepHandling(e.shiftKey ? -1 : 1);
     } else if (e.code === 'KeyO' && plain) {
@@ -1426,6 +1484,7 @@ window.addEventListener('keydown', (e) => {
       if (picker === 'tracks') beginRun();
       else if (challengePicker()) beginGymkhana();
       else if (picker === 'tour') tourPrimary().click();
+      else if (picker === 'garage') $('garage-drive').click();
     }
     return;
   }
@@ -1463,6 +1522,11 @@ window.addEventListener('keydown', (e) => {
   }
   if (game.state === 'menu' && e.code === 'KeyH' && !e.repeat && !(e.ctrlKey || e.metaKey || e.altKey)) {
     stepHandling(e.shiftKey ? -1 : 1);
+    return;
+  }
+  if (game.state === 'menu' && e.code === 'KeyV' && !e.repeat && !(e.ctrlKey || e.metaKey || e.altKey)) {
+    e.preventDefault();
+    openGarage();
     return;
   }
   const held = CODE_TO_KEY[e.code];
@@ -1544,10 +1608,19 @@ $('restart').addEventListener('click', restart);
 $('start').addEventListener('click', beginRun);
 $('practice').addEventListener('click', beginPractice);
 for (const [level, button] of Object.entries(CATEGORY_BUTTON)) {
-  $(button).addEventListener('click', () => openPicker(level));
+  $(button).addEventListener('click', () => (level === 'garage' ? openGarage() : openPicker(level)));
 }
-for (const id of ['tracks-back', 'getaway-back', 'gymkhana-back', 'tour-back']) {
+for (const id of ['tracks-back', 'getaway-back', 'gymkhana-back', 'tour-back', 'garage-back']) {
   $(id).addEventListener('click', (e) => closePicker({ restoreFocus: e.detail === 0 }));
+}
+$('garage-drive').addEventListener('click', () => {
+  if (garageReturn) closePicker();
+  else openPicker('tracks');
+});
+for (const id of ['tracks-vehicle', 'gymkhana-vehicle']) {
+  $(id)?.addEventListener('click', () => {
+    if (picker && picker !== 'garage' && picker !== 'tour') openGarage({ picker, mission });
+  });
 }
 $('gymkhana-start').addEventListener('click', beginGymkhana);
 $('gymkhana-again').addEventListener('click', restart);
@@ -1830,12 +1903,19 @@ function syncScreens() {
   }
   $('gym-panel').hidden = !inGymkhana();
   if (!inGymkhana()) hideBust();
-  setText('handling-status', practice ? `Practice · ${game.handling.name}` : game.handling.name);
-  $('handling-status').title = `Handling: ${game.handling.name}. Change it on the title screen.`;
+  const nonMuscleActive = state !== 'menu' && game.vehicle.identity.id !== DEFAULT_VEHICLE_ID;
+  const handlingLabel = nonMuscleActive
+    ? `${game.vehicle.identity.shortName} · ${game.handling.name}`
+    : game.handling.name;
+  setText('handling-status', practice ? `Practice · ${handlingLabel}` : handlingLabel);
+  $('handling-status').title = nonMuscleActive
+    ? `Vehicle: ${game.vehicle.identity.name}. Handling: ${game.handling.name}. Change either from the title screen.`
+    : `Handling: ${game.handling.name}. Change it on the title screen.`;
   $('menu').hidden = state !== 'menu' || optionsOpen || helpOpen || doneOpen || picker !== null || tourScreen !== null;
   if (!$('menu').hidden) fitTitle();
   $('help').hidden = !helpOpen;
   $('tracks-menu').hidden = optionsOpen || picker !== 'tracks';
+  $('garage-menu').hidden = optionsOpen || picker !== 'garage';
   $('getaway-menu').hidden = optionsOpen || picker !== 'missions';
   $('gymkhana-menu').hidden = optionsOpen || !challengePicker();
   $('tour-menu').hidden = optionsOpen || picker !== 'tour';
@@ -1869,6 +1949,10 @@ function syncScreens() {
   if (finished && game.mode === 'gymkhana') {
     setText('gymkhana-change', inGetaway() ? 'Environments' : 'Challenges');
     gymkhana.showResults(game);
+    if (!isPersistenceEnabledForVehicle(game.vehicle.identity.id)) {
+      setText('gr-eyebrow', `${game.challengeDef.name} · ${game.vehicle.identity.shortName} · ${game.handling.name} handling`);
+      setText('gr-records-note', persistenceRestrictionNotice(game.vehicle));
+    }
   }
   else if (finished && !tourRoundLive) showResults();
   if (document.activeElement instanceof HTMLElement && state !== 'menu' && !finished && !optionsOpen && !tourScreen) document.activeElement.blur();
@@ -2358,12 +2442,18 @@ function frame(now) {
   playFxSounds(dt);
   const alpha = Math.min(1, game.accumulator / TUNING.simStep);
   drawFrame(renderer, game, alpha, dt, debug);
+  if (game.state === 'menu' && picker === 'garage' && !optionsOpen) {
+    garageUi.animate(now / 1000, renderer.reducedMotion);
+  }
   if (game.state !== 'menu') updateHud(now / 1000);
   requestAnimationFrame(frame);
 }
 
 selectTrack(selectedTrackId);
 selectHandling(selectedHandlingId, { remember: false });
+setTitleVehicle(renderer, selectedVehicle());
+syncVehicleBadges();
+audio.setVehicle(selectedVehicleId, game);
 syncScreens();
 showGhostStatus();
 showSound(audio.snapshot());
@@ -2373,7 +2463,8 @@ window.__miniDrifters = { game, input, projectOnTrack, selectedTrack: () => sele
   selectedHandling: () => selectedHandlingId, selectedVehicle: () => selectedVehicleId,
   activeVehicle: () => game.vehicle.identity.id,
   vehicles: () => VEHICLES.map((v) => ({ id: v.identity.id, name: v.identity.name, shortName: v.identity.shortName, accent: v.render.minimapColor, audioProfile: v.audio.defaultProfile })),
-  selectVehicle, selectHandlingMode,
+  selectVehicle,
+  garage: () => ({ open: picker === 'garage', selected: selectedVehicleId, returnTarget: garageReturn?.picker ?? null }),
   persistenceProtected: () => !isPersistenceEnabledForVehicle(game.state === 'menu' ? selectedVehicleId : game.vehicle.identity.id),
   spinoutPolicy: () => game.spinoutPolicy?.id ?? null,
   tourLocked: () => !!tourRoundLive || !!tutorial,

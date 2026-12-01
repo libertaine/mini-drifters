@@ -1,16 +1,17 @@
-// Browser qualification suite for Mini Drifters v0.11.0 R2B (Production Vehicle Architecture).
+// Browser qualification suite for Mini Drifters v0.11.0 R2B/R2C
+// (Production Vehicle Architecture driven through the real Production Garage).
 // Runs in Chromium and Firefox:
 //   node test/vehicles-r2b-browser.mjs [/path/to/playwright/index.mjs]
 //
-// Verifies:
-//   1. Published GitHub Pages build stays 100% clean: Muscle default, zero dev bar, zero errors/external requests
-//   2. Isolated DEV_VEHICLES=1 preview: 4-vehicle selection & Classic/Power switching, S2 exclusively on Sport Power
-//   3. Distinct live canvas rendering for Muscle, Roadster, Street, and Sport + reduced-motion & desktop layouts
-//   4. Live multi-vehicle Web Audio (Coyote V8 + Roadster/Street/Sport FM I4), zero leaks across swaps/pause/mute/restart
+// Verifies on the exact published Pages build:
+//   1. Clean default load: Muscle default, zero dev bar, zero storage writes, zero errors/external requests
+//   2. 4-vehicle selection & Classic/Power switching via the production Garage, S2 exclusively on Sport Power
+//   3. Distinct live on-track canvas rendering for Muscle, Roadster, Street, and Sport
+//   4. Live multi-vehicle Web Audio (Coyote V8 + Roadster/Street/Sport FM I4), zero leaks across runs/pause/mute
 //   5. Keyboard + mocked Gamepad driving across vehicles
 //   6. Live localStorage persistence safety for Muscle records/Tour saves during non-Muscle sessions
-//   7. Temporary R2B restrictions: Tutorial stays Muscle+Classic, Circuit Tour stays Muscle-only
-//   8. Frame-time / FPS performance sampling across all 4 vehicles
+//   7. Temporary restrictions: Tutorial stays Muscle+Classic, Circuit Tour stays Muscle-only
+//   8. Reduced-motion compatibility & frame-time sampling across all 4 vehicles
 import assert from 'node:assert/strict';
 import { pathToFileURL } from 'node:url';
 import { publishedSiteFiles, startLocalServer, startPagesServer } from './support/local-server.mjs';
@@ -21,10 +22,9 @@ const root = new URL('../', import.meta.url);
 
 const siteFiles = await publishedSiteFiles({ root });
 const pagesSrv = await startPagesServer({ root, files: siteFiles });
-const devSrv = await startLocalServer({ port: 0, env: { DEV_VEHICLES: '1' } });
+const localSrv = await startLocalServer({ port: 0, env: { DEV_VEHICLES: '1' } });
 
 const PAGES_ORIGIN = new URL(pagesSrv.url).origin;
-const DEV_ORIGIN = new URL(devSrv.url).origin;
 
 function attachCollectors(page, expectedOrigin) {
   const errors = [];
@@ -60,7 +60,7 @@ async function sampleCarCropHash(page) {
   });
 }
 
-async function measureFrameTimes(page, samples = 30) {
+async function measureFrameTimes(page, samples = 24) {
   return page.evaluate((count) => new Promise((resolve) => {
     const deltas = [];
     let last = performance.now();
@@ -80,45 +80,55 @@ async function measureFrameTimes(page, samples = 30) {
   }), samples);
 }
 
+async function returnToTitle(page) {
+  const state = await page.evaluate(() => ({
+    state: window.__miniDrifters.game.state,
+    paused: window.__miniDrifters.game.paused,
+  }));
+  if (state.state === 'menu') return;
+  if (!state.paused) {
+    await page.keyboard.press('KeyP');
+    await page.waitForFunction(() => window.__miniDrifters.game.paused === true);
+  }
+  await page.click('#paused .return-title');
+  await page.waitForFunction(() => window.__miniDrifters.game.state === 'menu');
+}
+
+async function selectInGarageAndStart(page, vehicleId, handlingId) {
+  await returnToTitle(page);
+  await page.click('#garage-open');
+  await page.waitForSelector('#garage-menu:not([hidden])');
+  await page.click(`#garage-vehicles label[data-vehicle="${vehicleId}"]`);
+  await page.click(`#garage-handlings label:has(input[value="${handlingId}"])`);
+  await page.waitForFunction(
+    ([v, h]) => window.__miniDrifters.selectedVehicle() === v && window.__miniDrifters.selectedHandling() === h,
+    [vehicleId, handlingId],
+  );
+  await page.click('#garage-drive');
+  await page.waitForSelector('#tracks-menu:not([hidden])');
+  await startTrackWithEnter(page);
+  await page.waitForFunction(() => window.__miniDrifters.game.state === 'ready');
+}
+
 async function checkBrowser(name, engine) {
   console.log(`\nChecking ${name}...`);
   const browser = await engine.launch({ headless: true });
   try {
     // -------------------------------------------------------------------------
-    // 1. Ordinary published site (Pages): zero dev UI, Muscle default
+    // 1. Verify local server has retired the dev bar completely
     // -------------------------------------------------------------------------
     {
-      const ctx = await browser.newContext({ viewport: { width: 1366, height: 768 } });
-      const page = await ctx.newPage();
-      const { errors, external } = attachCollectors(page, PAGES_ORIGIN);
-      await page.goto(pagesSrv.url);
-      await page.waitForFunction(() => window.__miniDrifters);
-
-      const state = await page.evaluate(() => ({
-        devBar: !!document.getElementById('r2b-dev-bar'),
-        selected: window.__miniDrifters.selectedVehicle(),
-        active: window.__miniDrifters.activeVehicle(),
-        s2: window.__miniDrifters.spinoutPolicy(),
-        protected: window.__miniDrifters.persistenceProtected(),
-      }));
-      assert.equal(state.devBar, false, 'published site never injects dev vehicle bar');
-      assert.equal(state.selected, 'muscle');
-      assert.equal(state.active, 'muscle');
-      assert.equal(state.s2, null);
-      assert.equal(state.protected, false);
-      assert.deepEqual(errors, [], `${name} pages errors`);
-      assert.deepEqual(external, [], `${name} pages external requests`);
-      await ctx.close();
-      console.log(`  ok: published Pages build clean (Muscle default, zero dev bar)`);
+      const html = await (await fetch(localSrv.url)).text();
+      assert.doesNotMatch(html, /r2b-vehicle-bar/, 'dev vehicle bar permanently removed from server.mjs');
+      assert.equal((await fetch(`${localSrv.base}/dev/r2b-vehicle-bar.js`)).status, 404);
     }
 
     // -------------------------------------------------------------------------
-    // 2. R2B Dev Preview: 4 vehicles, S2 scoping, distinct rendering, audio,
-    //    persistence safety, keyboard + gamepad, Tour/Tutorial lock, FPS
+    // 2. Production published site: Muscle default, zero dev bar, all 4 cars
+    //    via Garage, S2 scoping, distinct rendering, audio, gamepad, locks, FPS
     // -------------------------------------------------------------------------
     {
       const ctx = await browser.newContext({ viewport: { width: 1366, height: 768 } });
-      // Inject mocked standard Gamepad hook for controller driving verification
       await ctx.addInitScript(() => {
         window.__mockPad = null;
         Object.defineProperty(navigator, 'getGamepads', {
@@ -127,9 +137,24 @@ async function checkBrowser(name, engine) {
         });
       });
       const page = await ctx.newPage();
-      const { errors, external } = attachCollectors(page, DEV_ORIGIN);
-      await page.goto(devSrv.url);
-      await page.waitForFunction(() => window.__miniDrifters && document.getElementById('r2b-dev-bar'));
+      const { errors, external } = attachCollectors(page, PAGES_ORIGIN);
+      await page.goto(pagesSrv.url);
+      await page.waitForFunction(() => window.__miniDrifters);
+
+      const initial = await page.evaluate(() => ({
+        devBar: !!document.getElementById('r2b-dev-bar'),
+        selected: window.__miniDrifters.selectedVehicle(),
+        active: window.__miniDrifters.activeVehicle(),
+        s2: window.__miniDrifters.spinoutPolicy(),
+        protected: window.__miniDrifters.persistenceProtected(),
+        storedVehicle: localStorage.getItem('mini-drifters-vehicle'),
+      }));
+      assert.equal(initial.devBar, false, 'published site has zero dev vehicle bar');
+      assert.equal(initial.selected, 'muscle');
+      assert.equal(initial.active, 'muscle');
+      assert.equal(initial.s2, null);
+      assert.equal(initial.protected, false);
+      assert.equal(initial.storedVehicle, null, 'zero vehicle storage writes on initial load');
 
       // Seed Muscle records & Tour data in localStorage before driving non-Muscle cars
       const seeded = await page.evaluate(() => {
@@ -143,25 +168,8 @@ async function checkBrowser(name, engine) {
         return { rec, tour };
       });
 
-      // Verify dev bar lists all 4 vehicles and S2 badge toggles only on Sport Power
-      const barButtons = await page.locator('#r2b-dev-bar button[data-vehicle]').count();
-      assert.equal(barButtons, 4, 'dev bar exposes all 4 vehicles');
-
-      // Start an Original circuit run with Muscle Classic
-      await openTracks(page);
-      await startTrackWithEnter(page);
-      await page.waitForFunction(() => window.__miniDrifters.game.state === 'ready');
-
-      // Ensure Sound On (user gesture click on dev bar or page activates audio)
-      const audioState0 = await page.evaluate(() => window.__miniDrifters.audio());
-      assert.equal(audioState0.vehicleId, 'muscle');
-
       const cropHashes = new Map();
       const perf = {};
-
-      // Cycle across all 4 vehicles in Power mode, driving briefly with keyboard + verifying audio, S2, rendering & FPS
-      await page.click('#r2b-dev-bar button[data-handling="revised"]');
-      await page.waitForFunction(() => window.__miniDrifters.game.handling.id === 'revised');
 
       for (const [vid, expectedEngine, expectedS2] of [
         ['muscle', ['coyote', 'fallback'], null],
@@ -169,32 +177,25 @@ async function checkBrowser(name, engine) {
         ['street', ['i4-street'], null],
         ['sport', ['i4-sport'], 's2-context'],
       ]) {
-        await page.click(`#r2b-dev-bar button[data-vehicle="${vid}"]`);
-        await page.waitForFunction((v) => window.__miniDrifters.activeVehicle() === v, vid);
+        await selectInGarageAndStart(page, vid, 'revised');
         await page.waitForTimeout(120);
 
-        // Capture stationary car center pixel hash on grid (same track/camera position -> proves distinct vehicle silhouettes)
         const crop = await sampleCarCropHash(page);
         assert.ok(crop.nonZero > 20, `${vid} renders visible pixels`);
         cropHashes.set(vid, crop.hash);
 
-        // Verify S2 scoping and persistence protection flag
         const meta = await page.evaluate(() => ({
           active: window.__miniDrifters.activeVehicle(),
           handling: window.__miniDrifters.game.handling.id,
           s2: window.__miniDrifters.spinoutPolicy(),
           protected: window.__miniDrifters.persistenceProtected(),
-          s2Visible: !document.querySelector('#r2b-dev-bar [data-tone="s2"]').hidden,
-          protectVisible: !document.querySelector('#r2b-dev-bar [data-tone="protect"]').hidden,
         }));
         assert.equal(meta.active, vid);
         assert.equal(meta.handling, 'revised');
         assert.equal(meta.s2, expectedS2, `${vid} spinout policy`);
-        assert.equal(meta.s2Visible, expectedS2 === 's2-context');
         assert.equal(meta.protected, vid !== 'muscle');
-        assert.equal(meta.protectVisible, vid !== 'muscle');
 
-        // Drive forward & slide briefly with real keyboard input (wait on sim progress, not wall-clock)
+        // Drive forward & slide briefly with real keyboard input
         await page.keyboard.down('ArrowUp');
         await page.waitForFunction(() => window.__miniDrifters.game.car.speed > 8, null, { timeout: 8000 });
         await page.keyboard.down('ArrowRight');
@@ -216,67 +217,53 @@ async function checkBrowser(name, engine) {
           assert.equal(afterDrive.audio.contextsCreated, 1, `${vid} single shared AudioContext`);
         }
 
-        // Pause, resume, restart sanity
+        // Pause, resume sanity
         await page.keyboard.press('KeyP');
         await page.waitForFunction(() => window.__miniDrifters.game.paused === true);
         await page.keyboard.press('KeyP');
         await page.waitForFunction(() => window.__miniDrifters.game.paused === false);
 
-        // Sample frame times while running
         perf[vid] = await measureFrameTimes(page, 24);
       }
 
-      // All 4 vehicles must render distinct pixel signatures on the identical grid pose
       assert.equal(new Set(cropHashes.values()).size, 4, `all 4 silhouettes distinct: ${JSON.stringify([...cropHashes])}`);
       console.log(`  ok: all 4 vehicles drive, render distinctly, scope S2 cleanly; frame times (ms): ${JSON.stringify(perf)}`);
 
-      // Switch to Classic on Sport -> S2 MUST turn off immediately
-      await page.click('#r2b-dev-bar button[data-handling="classic"]');
-      await page.waitForFunction(() => window.__miniDrifters.game.handling.id === 'classic');
+      // Switch to Sport Classic via Garage -> S2 MUST be off
+      await selectInGarageAndStart(page, 'sport', 'classic');
       assert.equal(await page.evaluate(() => window.__miniDrifters.spinoutPolicy()), null, 'Sport Classic has no S2');
 
-      // Keyboard shortcut 2 -> Roadster + mocked Gamepad driving (connect neutral first to clear gate)
-      await page.keyboard.press('Digit2');
-      await page.waitForFunction(() => window.__miniDrifters.activeVehicle() === 'roadster');
+      // Switch to Roadster via Garage + mocked Gamepad driving
+      await selectInGarageAndStart(page, 'roadster', 'revised');
       await page.evaluate(() => {
         const buttons = Array.from({ length: 17 }, () => ({ pressed: false, value: 0 }));
         window.__mockPad = { index: 0, id: 'Mock R2B Pad', mapping: 'standard', connected: true, axes: [0, 0, 0, 0], buttons };
       });
       await page.waitForTimeout(80);
       await page.evaluate(() => {
-        window.__mockPad.buttons[7] = { pressed: true, value: 1 }; // RT throttle
+        window.__mockPad.buttons[7] = { pressed: true, value: 1 };
         window.__mockPad.axes[0] = 0.35;
       });
       await page.waitForFunction(() => window.__miniDrifters.game.car.speed > 5, null, { timeout: 8000 });
       await page.evaluate(() => { window.__mockPad = null; });
       const padSpeed = await page.evaluate(() => window.__miniDrifters.game.car.speed);
       assert.ok(padSpeed > 3, `mocked gamepad drives Roadster (${padSpeed.toFixed(1)} m/s)`);
-      console.log(`  ok: keyboard shortcut & mocked gamepad drive Roadster (${padSpeed.toFixed(1)} m/s)`);
+      console.log(`  ok: mocked gamepad drives Roadster (${padSpeed.toFixed(1)} m/s)`);
 
-      // Verify Mute & Unmute cleanly toggle audio without errors
+      // Mute & unmute cleanly
       await page.click('#sound');
       await page.waitForFunction(() => window.__miniDrifters.audio().muted === true);
       await page.click('#sound');
       await page.waitForFunction(() => window.__miniDrifters.audio().muted === false);
 
-      // Verify desktop viewport sizes render cleanly without overflow/errors
-      for (const [w, h] of [[1280, 720], [1920, 1080], [1366, 768]]) {
-        await page.setViewportSize({ width: w, height: h });
-        await page.waitForTimeout(80);
-        const box = await page.locator('#r2b-dev-bar').boundingBox();
-        assert.ok(box && box.x >= 0 && box.x + box.width <= w + 1, `dev bar fits ${w}x${h}`);
-      }
+      // Select Sport on menu, then verify Tutorial & Circuit Tour remain Muscle-locked
+      await returnToTitle(page);
+      await page.click('#garage-open');
+      await page.click('#garage-vehicles label[data-vehicle="sport"]');
+      await page.click('#garage-back');
+      await page.waitForSelector('#menu:not([hidden])');
+      assert.equal(await page.evaluate(() => window.__miniDrifters.selectedVehicle()), 'sport');
 
-      // Return to title (disconnecting the mocked pad may already have paused the run safely)
-      if (!(await page.evaluate(() => window.__miniDrifters.game.paused))) await page.keyboard.press('KeyP');
-      await page.waitForFunction(() => window.__miniDrifters.game.paused === true);
-      await page.click('#paused .return-title');
-      await page.waitForFunction(() => window.__miniDrifters.game.state === 'menu');
-
-      await page.click('#r2b-dev-bar button[data-vehicle="sport"]');
-      await page.waitForFunction(() => window.__miniDrifters.selectedVehicle() === 'sport');
-
-      // Check Tutorial lock (opened via How to play -> Try it)
       await page.click('#how-to-play');
       await page.click('#help-try');
       await page.waitForFunction(() => window.__miniDrifters.game.mode === 'tutorial');
@@ -287,29 +274,24 @@ async function checkBrowser(name, engine) {
       }));
       assert.equal(tutState.active, 'muscle', 'Tutorial locks active vehicle to Muscle');
       assert.equal(tutState.handling, 'classic', 'Tutorial locks handling to Classic');
-      assert.equal(tutState.selected, 'sport', 'dev selection preserved on menu');
+      assert.equal(tutState.selected, 'sport', 'Garage selection preserved on menu');
 
-      // Leave tutorial, check Circuit Tour lock
-      await page.keyboard.press('KeyP');
-      await page.waitForFunction(() => window.__miniDrifters.game.paused === true);
-      await page.click('#paused .return-title');
-      await page.waitForFunction(() => window.__miniDrifters.game.state === 'menu');
+      await returnToTitle(page);
       await page.click('#tour-open');
       await page.click('#tour-start');
       await page.waitForFunction(() => window.__miniDrifters.tour().live === true);
-      assert.equal(await page.evaluate(() => window.__miniDrifters.activeVehicle()), 'muscle', 'Circuit Tour locks to Muscle in R2B');
-      // Attempt switching to Sport mid-Tour -> rejected cleanly
-      const switchRes = await page.evaluate(() => window.__miniDrifters.selectVehicle('sport', { restartActive: true }));
+      assert.equal(await page.evaluate(() => window.__miniDrifters.activeVehicle()), 'muscle', 'Circuit Tour locks to Muscle until R3/R4');
+      const switchRes = await page.evaluate(() => window.__miniDrifters.selectVehicle('sport'));
       assert.equal(switchRes.ok, false);
       assert.equal(switchRes.reason, 'tour-locked');
 
-      // Verify seeded Muscle records were NEVER modified by Roadster/Street/Sport driving
+      // Seeded Muscle records must remain byte-for-byte untouched
       const afterRecords = await page.evaluate(() => localStorage.getItem('mini-drifters-records-v3'));
       assert.equal(afterRecords, seeded.rec, 'Muscle circuit records byte-for-byte untouched by non-Muscle sessions');
-      console.log(`  ok: persistence protected, Tour & Tutorial locks enforced, audio mute/unmute & 3 viewports clean`);
+      console.log(`  ok: persistence protected, Tour & Tutorial locks enforced, audio mute/unmute clean`);
 
-      assert.deepEqual(errors, [], `${name} dev errors`);
-      assert.deepEqual(external, [], `${name} dev external requests`);
+      assert.deepEqual(errors, [], `${name} pages errors`);
+      assert.deepEqual(external, [], `${name} pages external requests`);
       await ctx.close();
     }
 
@@ -319,17 +301,15 @@ async function checkBrowser(name, engine) {
     {
       const ctx = await browser.newContext({ viewport: { width: 1280, height: 720 }, reducedMotion: 'reduce' });
       const page = await ctx.newPage();
-      const { errors, external } = attachCollectors(page, DEV_ORIGIN);
-      await page.goto(devSrv.url);
-      await page.waitForFunction(() => window.__miniDrifters && document.getElementById('r2b-dev-bar'));
-      await page.click('#r2b-dev-bar button[data-vehicle="sport"]');
-      await page.click('#r2b-dev-bar button[data-handling="revised"]');
-      await openTracks(page);
-      await startTrackWithEnter(page);
+      const { errors, external } = attachCollectors(page, PAGES_ORIGIN);
+      await page.goto(pagesSrv.url);
+      await page.waitForFunction(() => window.__miniDrifters);
+      await selectInGarageAndStart(page, 'sport', 'revised');
       await page.keyboard.down('ArrowUp');
       await page.waitForTimeout(350);
       await page.keyboard.up('ArrowUp');
       assert.equal(await page.evaluate(() => window.__miniDrifters.activeVehicle()), 'sport');
+      assert.equal(await page.evaluate(() => window.__miniDrifters.spinoutPolicy()), 's2-context');
       assert.deepEqual(errors, [], `${name} reduced-motion errors`);
       assert.deepEqual(external, [], `${name} reduced-motion external`);
       await ctx.close();
@@ -343,8 +323,8 @@ async function checkBrowser(name, engine) {
 try {
   await checkBrowser('Chromium', chromium);
   await checkBrowser('Firefox', firefox);
-  console.log('\nR2B browser qualification PASSED in Chromium and Firefox.');
+  console.log('\nR2B/R2C vehicle browser qualification PASSED in Chromium and Firefox.');
 } finally {
   await pagesSrv.stop();
-  await devSrv.stop();
+  await localSrv.stop();
 }

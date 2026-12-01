@@ -425,7 +425,7 @@ async function check(name, engine) {
         const note = document.getElementById('analytics-note');
         const menu = document.getElementById('menu');
         const r = box(note);
-        const others = ['#tracks-open', '#tour-open', '#gymkhana', '#getaway', '#how-to-play', '.options-open', '#sound', '#controller-note']
+        const others = ['#tracks-open', '#tour-open', '#gymkhana', '#getaway', '#garage-open', '#how-to-play', '.options-open', '#sound', '#controller-note']
           .map((s) => [s, box(document.querySelector(s))]);
         return { text: note.textContent, visible: note.checkVisibility(), r: { left: r.left, right: r.right, top: r.top, bottom: r.bottom },
           others: others.map(([s, b]) => [s, { left: b.left, right: b.right, top: b.top, bottom: b.bottom }]),

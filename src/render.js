@@ -10,7 +10,7 @@ import { buildDockyardScenery } from './dockyard-scenery.js';
 import { sceneryFor } from './scenery.js';
 import { buildLandscape, drawLandscapeBelow, drawLandscapeAbove, drawDockyardGroundPolished, drawDockyardSceneryPolished } from './scenery-draw.js';
 import { drawUrbanAbove, blockadeCars } from './getaway-urban-draw.js';
-import { createVehicleRenderDelegate } from './vehicle-render.js';
+import { createVehicleRenderDelegate, drawVehicleBody } from './vehicle-render.js';
 
 const COLORS = {
   grass: '#3f9a47',
@@ -1484,17 +1484,21 @@ function drawTitleSmoke(ctx, scene, sprite, time) {
 
 // The car's shadow goes under the smoke and its body over it, so the tyres stay crisp and
 // the smoke comes out from beneath them. The shadow would dirty the smoke the other way up.
-function drawTitleCar(ctx, scene, sprite, time) {
+function drawTitleCar(ctx, scene, sprite, time, vehicle = null) {
   const { pose, size } = scene;
   const heading = pose.heading + Math.sin(time * 1.3) * TITLE.sway;
+  const custom = vehicle && vehicle.render?.style && vehicle.render.style !== 'muscle';
+  const L = custom ? vehicle.render.length : CAR.length;
+  const W = custom ? vehicle.render.width : CAR.width;
+  const posterScale = custom ? size * (CAR.length / L) * 0.94 : size;
   ctx.save();
   ctx.translate(pose.x, pose.y);
-  ctx.scale(size, size);
+  ctx.scale(posterScale, posterScale);
   ctx.save();
   ctx.translate(-0.22, -0.3);
   ctx.rotate(heading);
   ctx.fillStyle = 'rgba(0,0,0,0.4)';
-  roundedRect(ctx, -CAR.length / 2, -CAR.width / 2, CAR.length, CAR.width, 0.55);
+  roundedRect(ctx, -L / 2, -W / 2, L, W, 0.55);
   ctx.fill();
   ctx.restore();
   ctx.restore();
@@ -1503,10 +1507,18 @@ function drawTitleCar(ctx, scene, sprite, time) {
 
   ctx.save();
   ctx.translate(pose.x, pose.y);
-  ctx.scale(size, size);
+  ctx.scale(posterScale, posterScale);
   ctx.rotate(heading);
-  drawCarBody(ctx, { wheelAngle: TITLE.countersteer, brake: 0, handbrake: false }, COLORS);
+  if (custom) {
+    drawVehicleBody(ctx, { wheelAngle: TITLE.countersteer, brake: 0, handbrake: false }, vehicle, { lightsUp: true, isGhost: false });
+  } else {
+    drawCarBody(ctx, { wheelAngle: TITLE.countersteer, brake: 0, handbrake: false }, COLORS);
+  }
   ctx.restore();
+}
+
+export function setTitleVehicle(r, vehicle) {
+  r.titleVehicle = vehicle ?? null;
 }
 
 function drawTitleScene(r, step) {
@@ -1537,7 +1549,7 @@ function drawTitleScene(r, step) {
   ctx.translate(-TITLE.focus.x, -TITLE.focus.y);
   drawRoad(ctx, r.titleCourse, TITLE_COLORS, true);
   drawTitleSkids(ctx, scene.skids);
-  drawTitleCar(ctx, scene, r.titleSmoke, time);
+  drawTitleCar(ctx, scene, r.titleSmoke, time, r.titleVehicle);
   ctx.restore();
 }
 

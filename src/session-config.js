@@ -27,7 +27,7 @@ export function isPersistenceEnabledForVehicle(vehicleOrId) {
 export function persistenceRestrictionNotice(vehicleOrId) {
   const v = typeof vehicleOrId === 'string' ? vehicleById(vehicleOrId) : vehicleOrId;
   if (!v || isPersistenceEnabledForVehicle(v)) return '';
-  return `R2B preview: ${v.identity.name} runs do not save records or reference ghosts until R3. Existing Muscle data is protected.`;
+  return `${v.identity.name} runs do not save records or reference ghosts yet; existing Muscle records stay protected.`;
 }
 
 // Resolves an immutable session configuration for any production mode.

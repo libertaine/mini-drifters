@@ -6,7 +6,6 @@
   "description": "A tiny browser-based arcade drifting game. Slide through corners, chain drifts, and chase your best score.",
   "scripts": {
     "start": "node server.mjs",
-    "preview:r2b": "node -e \"process.env.DEV_VEHICLES='1'; process.env.PORT=process.env.PORT||'4345'; import('./server.mjs');\"",
     "test": "node --test test/*.test.mjs",
     "test:qualify": "node scripts/ci/qualify.mjs",
     "test:records:browser": "node test/records-browser.mjs",
@@ -37,6 +36,7 @@
     "test:r2-polish:browser": "node test/r2-polish-browser.mjs",
     "test:circuits-r1:browser": "node test/circuits-r1-browser.mjs",
     "test:tour:browser": "node test/tour-browser.mjs",
-    "test:vehicles-r2b:browser": "node test/vehicles-r2b-browser.mjs"
+    "test:vehicles-r2b:browser": "node test/vehicles-r2b-browser.mjs",
+    "test:garage-r2c:browser": "node test/garage-r2c-browser.mjs"
   }
 }

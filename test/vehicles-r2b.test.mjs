@@ -647,7 +647,7 @@ test('persistence guards protect all Muscle storage keys while keeping Muscle v0
   assert.equal(isPersistenceEnabledForVehicle('roadster'), false);
   assert.equal(isPersistenceEnabledForVehicle('street'), false);
   assert.equal(isPersistenceEnabledForVehicle('sport'), false);
-  assert.match(persistenceRestrictionNotice(SPORT_VEHICLE), /Existing Muscle data is protected/i);
+  assert.match(persistenceRestrictionNotice(SPORT_VEHICLE), /existing Muscle records stay protected/i);
 
   const storage = memoryStorage();
   const records = createRecords(() => storage);
@@ -784,24 +784,18 @@ test('production src/ has zero dependencies on roadster-lab or dev/, and publish
   assert.ok(siteFiles.includes('src/vehicle-render.js'));
   assert.ok(siteFiles.includes('src/vehicle-audio.js'));
   assert.ok(siteFiles.includes('src/session-config.js'));
+  assert.ok(siteFiles.includes('src/vehicle-preferences.js'));
+  assert.ok(siteFiles.includes('src/garage-ui.js'));
 
-  // Ordinary local server does NOT serve /dev/r2b-vehicle-bar.js or inject it into index.html
-  const plainSrv = await startLocalServer({ port: 0 });
-  try {
-    const html = await (await fetch(plainSrv.url)).text();
-    assert.doesNotMatch(html, /r2b-vehicle-bar/);
-    assert.equal((await fetch(`${plainSrv.base}/dev/r2b-vehicle-bar.js`)).status, 404);
-  } finally {
-    await plainSrv.stop();
-  }
-
-  // Opt-in DEV_VEHICLES=1 server serves and injects the isolated dev bar
-  const devSrv = await startLocalServer({ port: 0, env: { DEV_VEHICLES: '1' } });
-  try {
-    const html = await (await fetch(devSrv.url)).text();
-    assert.match(html, /\/dev\/r2b-vehicle-bar\.js/);
-    assert.equal((await fetch(`${devSrv.base}/dev/r2b-vehicle-bar.js`)).status, 200);
-  } finally {
-    await devSrv.stop();
+  // Local server never serves or injects the retired R2B dev vehicle bar (even if DEV_VEHICLES=1)
+  for (const env of [{}, { DEV_VEHICLES: '1' }]) {
+    const srv = await startLocalServer({ port: 0, env });
+    try {
+      const html = await (await fetch(srv.url)).text();
+      assert.doesNotMatch(html, /r2b-vehicle-bar/);
+      assert.equal((await fetch(`${srv.base}/dev/r2b-vehicle-bar.js`)).status, 404);
+    } finally {
+      await srv.stop();
+    }
   }
 });

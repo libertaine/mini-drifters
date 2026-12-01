@@ -645,8 +645,23 @@ export function drawMusclePreviewBody(
   drawTyre(ctx, -1.48, 1.05, 1.0, 0.50, 0.12, 0, sil ?? palette.tyre);
 
   ctx.fillStyle = sil ?? palette.body;
-  roundedRect(ctx, -L / 2, -W * 0.45, L, W * 0.90, 0.45);
+  ctx.beginPath();
+  ctx.moveTo(L / 2 - 0.12, -W * 0.34);
+  ctx.quadraticCurveTo(L / 2, 0, L / 2 - 0.12, W * 0.34);
+  ctx.quadraticCurveTo(L / 2 - 0.4, W * 0.45, 1.0, W * 0.46);
+  ctx.lineTo(-0.7, W * 0.44);
+  ctx.quadraticCurveTo(-1.4, W * 0.5, -L / 2 + 0.16, W * 0.45);
+  ctx.quadraticCurveTo(-L / 2 - 0.02, 0, -L / 2 + 0.16, -W * 0.45);
+  ctx.quadraticCurveTo(-1.4, -W * 0.5, -0.7, -W * 0.44);
+  ctx.lineTo(1.0, -W * 0.46);
+  ctx.quadraticCurveTo(L / 2 - 0.4, -W * 0.45, L / 2 - 0.12, -W * 0.34);
+  ctx.closePath();
   ctx.fill();
+  if (!silhouetteOnly) {
+    ctx.strokeStyle = '#181412';
+    ctx.lineWidth = 0.09;
+    ctx.stroke();
+  }
   if (silhouetteOnly) {
     ctx.fillStyle = '#252932';
     roundedRect(ctx, -1.35, -W * 0.35, 1.95, W * 0.70, 0.25);
