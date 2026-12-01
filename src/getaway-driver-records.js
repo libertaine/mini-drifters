@@ -128,7 +128,9 @@ export function createDriverRecords(storageProvider = () => globalThis.localStor
     // itself carries none). A completed run of a known environment and mode counts once.
     handle(event, outcome = null) {
       if (event.type === 'start') {
-        session = event.mode === 'gymkhana' && known(event.challengeId, event.handling)
+        // R2B persistence safety: protect Muscle-era Getaway Driver outcome counts until R3/R4.
+        const muscleOnly = !event.vehicleId || event.vehicleId === 'muscle';
+        session = muscleOnly && event.mode === 'gymkhana' && known(event.challengeId, event.handling)
           ? { challengeId: event.challengeId, handling: event.handling, runId: event.runId } : null;
         counted = null;
         return;

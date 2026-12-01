@@ -28,6 +28,9 @@ import { startAnalytics } from './analytics-tracker.js';
 import { createTour, recordRound, useRestart, leaveRound, retireTour, standings, jokerAllowed, tourOutcome } from './tour.js';
 import { createTourStore, bestsKey, sameTour, reconcileTour } from './tour-store.js';
 import { createTourUi } from './tour-ui.js';
+import { VEHICLES, DEFAULT_VEHICLE_ID, MUSCLE_VEHICLE, vehicleById } from './vehicles.js';
+import { isPersistenceEnabledForVehicle, persistenceRestrictionNotice, resolveSessionConfig } from './session-config.js';
+import { VEHICLE_AUDIO_PROFILES } from './vehicle-audio.js';
 
 const $ = (id) => document.getElementById(id);
 const MPH_PER_MS = 2.23694;
@@ -270,6 +273,69 @@ function stepHandling(direction) {
 
 const selectedHandling = () => handlingById(selectedHandlingId);
 
+// --- Vehicle -----------------------------------------------------------------
+// Production sessions default to Muscle. Production-facing vehicle selection UI is reserved
+// for R2C; during R2B integration qualification, an isolated development preview bar can
+// drive selectVehicle() without touching production menus or Muscle persistence.
+let selectedVehicleId = DEFAULT_VEHICLE_ID;
+const selectedVehicle = () => vehicleById(selectedVehicleId) ?? MUSCLE_VEHICLE;
+
+function selectVehicle(id, { restartActive = false } = {}) {
+  const next = vehicleById(id);
+  if (!next) return { ok: false, reason: 'invalid', vehicleId: selectedVehicleId };
+  if (game.state !== 'menu') {
+    if (!restartActive) return { ok: false, reason: 'active-run', vehicleId: selectedVehicleId };
+    if (tutorial) return { ok: false, reason: 'tutorial-locked', vehicleId: selectedVehicleId };
+    if (tourRoundLive) return { ok: false, reason: 'tour-locked', vehicleId: selectedVehicleId };
+    selectedVehicleId = next.identity.id;
+    clearInput();
+    startRun(game, {
+      ghost: game.mode === 'normal',
+      track: game.track,
+      mode: game.mode,
+      handling: game.handling,
+      vehicle: next,
+      challenge: game.mode === 'gymkhana' ? game.challengeDef : null,
+    });
+    resetEffects(renderer, game.car);
+    syncScreens();
+    audio.newRun(game);
+    return { ok: true, vehicleId: selectedVehicleId, persistenceProtected: !isPersistenceEnabledForVehicle(selectedVehicleId) };
+  }
+  selectedVehicleId = next.identity.id;
+  audio.setVehicle(selectedVehicleId, game);
+  showPersonalBests();
+  if (optionsOpen) showGhostOptions();
+  if (picker === 'tour') showTourMenu();
+  return { ok: true, vehicleId: selectedVehicleId, persistenceProtected: !isPersistenceEnabledForVehicle(selectedVehicleId) };
+}
+
+function selectHandlingMode(id, { restartActive = false } = {}) {
+  const next = handlingById(id);
+  if (!next) return { ok: false, reason: 'invalid', handlingId: selectedHandlingId };
+  if (game.state === 'menu') {
+    selectHandling(id, { remember: false });
+    return { ok: true, handlingId: selectedHandlingId };
+  }
+  if (!restartActive) return { ok: false, reason: 'active-run', handlingId: game.handling.id };
+  if (tutorial) return { ok: false, reason: 'tutorial-locked', handlingId: game.handling.id };
+  if (tourRoundLive) return { ok: false, reason: 'tour-locked', handlingId: game.handling.id };
+  selectedHandlingId = next.id;
+  clearInput();
+  startRun(game, {
+    ghost: game.mode === 'normal',
+    track: game.track,
+    mode: game.mode,
+    handling: next,
+    vehicle: game.vehicle,
+    challenge: game.mode === 'gymkhana' ? game.challengeDef : null,
+  });
+  resetEffects(renderer, game.car);
+  syncScreens();
+  audio.newRun(game);
+  return { ok: true, handlingId: next.id };
+}
+
 // --- Ghost -------------------------------------------------------------------
 // Which ghost a circuit run shows, chosen in Options and remembered like the handling mode. G
 // still only shows or hides the chosen one. The lesson, the pad and the gymkhana have none.
@@ -319,6 +385,10 @@ function ghostNote() {
   if (game.state !== 'menu' && !circuitRun()) return 'Ghosts are only shown on circuit runs, never in lessons, practice or Gymkhana.';
   if (game.ghostSource === 'previous') return 'Races your last clean lap of this run. Press G to hide or show it.';
   if (game.ghostSource === 'off') return 'No ghost is shown. Clean laps still update your saved reference.';
+  const activeVehicle = circuitRun() ? game.vehicle : selectedVehicle();
+  if (!isPersistenceEnabledForVehicle(activeVehicle.identity.id)) {
+    return `${persistenceRestrictionNotice(activeVehicle)} Previous lap ghost remains available.`;
+  }
   const trackId = circuitRun() ? game.track.id : selectedTrackId;
   const handlingId = circuitRun() ? game.handling.id : selectedHandlingId;
   const slot = circuitRun() ? referenceGhosts.slot : referenceGhosts.peek(trackId, handlingId);
@@ -354,9 +424,10 @@ const audio = new GameAudio({
 function showSound(sound) {
   setText('sound', sound.label);
   soundButton.dataset.engine = sound.engine;
-  soundButton.title = sound.failure ? `${sound.failure}. Click to try again.`
-    : sound.engine === 'coyote' ? 'Engine: Coyote Hybrid (recorded)'
-      : sound.engine === 'fallback' ? 'Engine: synthesized fallback (not a recording)' : '';
+  const engineTitle = sound.engine === 'coyote' ? 'Engine: Coyote Hybrid (recorded)'
+    : sound.engine === 'fallback' ? 'Engine: synthesized fallback (not a recording)'
+      : VEHICLE_AUDIO_PROFILES[sound.engine] ? `Engine: ${VEHICLE_AUDIO_PROFILES[sound.engine].label}` : '';
+  soundButton.title = sound.failure ? `${sound.failure}. Click to try again.` : engineTitle;
   showRadio(sound);
 }
 
@@ -429,7 +500,8 @@ function beginRun() {
   doneOpen = false;
   tutorial = null;
   endTourSession();
-  startRun(game, { track: trackById(selectedTrackId), handling: selectedHandling() });
+  const cfg = resolveSessionConfig({ mode: 'normal', handlingId: selectedHandlingId, vehicleId: selectedVehicleId });
+  startRun(game, { track: trackById(selectedTrackId), handling: cfg.handling, vehicle: cfg.vehicle });
   resetEffects(renderer, game.car);
   clearInput();
   syncScreens();
@@ -442,7 +514,8 @@ function beginPractice() {
   doneOpen = false;
   tutorial = null;
   endTourSession();
-  startRun(game, { track: padTrack(), mode: 'practice', ghost: false, handling: selectedHandling() });
+  const cfg = resolveSessionConfig({ mode: 'practice', handlingId: selectedHandlingId, vehicleId: selectedVehicleId });
+  startRun(game, { track: padTrack(), mode: 'practice', ghost: false, handling: cfg.handling, vehicle: cfg.vehicle });
   resetEffects(renderer, game.car);
   clearInput();
   syncScreens();
@@ -544,7 +617,8 @@ function beginGymkhana() {
   doneOpen = false;
   tutorial = null;
   endTourSession();
-  startRun(game, { mode: 'gymkhana', ghost: false, handling: selectedHandling(), challenge: gymkhana.selected() });
+  const cfg = resolveSessionConfig({ mode: 'gymkhana', handlingId: selectedHandlingId, vehicleId: selectedVehicleId });
+  startRun(game, { mode: 'gymkhana', ghost: false, handling: cfg.handling, vehicle: cfg.vehicle, challenge: gymkhana.selected() });
   resetEffects(renderer, game.car);
   clearInput();
   syncScreens();
@@ -579,8 +653,8 @@ function startTutorial() {
   doneOpen = false;
   endTourSession();
   tutorial = createTutorial();
-  // Always Classic, whichever mode is selected on the title; the selection itself is left alone.
-  startRun(game, { ghost: false, track: trackById(LESSON_TRACK_ID), mode: 'tutorial', handling: LESSON_HANDLING });
+  // Always Classic + Muscle, whichever mode or vehicle is selected; the selections themselves are left alone.
+  startRun(game, { ghost: false, track: trackById(LESSON_TRACK_ID), mode: 'tutorial', handling: LESSON_HANDLING, vehicle: MUSCLE_VEHICLE });
   resetEffects(renderer, game.car);
   clearInput();
   syncScreens();
@@ -604,6 +678,7 @@ function leaveSession() {
   clearInput();
   banner.until = 0;
   syncScreens();
+  audio.setVehicle(selectedVehicleId, game);
   audio.newRun(game);
 }
 
@@ -941,7 +1016,8 @@ function beginTourRound() {
   endTourSession();
   tourRoundLive = true;
   tourBefore = standings(t);
-  startRun(game, { track: trackById(t.lineup[t.round]), handling: handlingById(t.handling) });
+  // Circuit Tour rounds remain Muscle-only in R2B so Tour saves, PAR and rivals stay uncontaminated until R3/R4.
+  startRun(game, { track: trackById(t.lineup[t.round]), handling: handlingById(t.handling), vehicle: MUSCLE_VEHICLE });
   tourRunId = game.runId;
   if (!game.paused) togglePause(game);
   resetEffects(renderer, game.car);
@@ -1814,8 +1890,12 @@ function showPersonalBests() {
     legacy.bestCombo === null ? '' : `combo ${formatNumber(legacy.bestCombo)}`,
   ].filter(Boolean);
   setText('pb-legacy', legacyParts.length ? `Legacy scoring: ${legacyParts.join(' · ')}` : '');
-  const note = !records.available ? 'Record storage unavailable. New improvements cannot be saved.'
+  const baseNote = !records.available ? 'Record storage unavailable. New improvements cannot be saved.'
     : records.readOnly ? 'Records were saved by a newer version of Mini Drifters. They are kept, but cannot be updated here.' : '';
+  const activeVehicle = game.state === 'menu' ? selectedVehicle() : game.vehicle;
+  const note = !isPersistenceEnabledForVehicle(activeVehicle.identity.id)
+    ? persistenceRestrictionNotice(activeVehicle)
+    : baseNote;
   setText('records-note', note);
   setText('results-records-note', note);
 }
@@ -1828,7 +1908,13 @@ function showResults() {
   setText('r-combo', r.bestCombo ? `${formatNumber(r.bestCombo)} (×${r.bestMultiplier})` : 'None');
   setText('r-spins', String(r.spinouts));
   setText('remark', r.remark);
-  setText('r-mode', `${game.track.name} · ${game.handling.name} handling`);
+  const modeLabel = game.vehicle.identity.id === 'muscle'
+    ? `${game.track.name} · ${game.handling.name} handling`
+    : `${game.track.name} · ${game.vehicle.identity.shortName} · ${game.handling.name} handling`;
+  setText('r-mode', modeLabel);
+  if (!isPersistenceEnabledForVehicle(game.vehicle.identity.id)) {
+    setText('results-records-note', persistenceRestrictionNotice(game.vehicle));
+  }
   const voided = r.voidedLaps > 0;
   $('r-void').hidden = !voided;
   if (voided) {
@@ -2029,8 +2115,10 @@ function updateDebug() {
     ['brake', car.brake.toFixed(2)],
     ['handbrake', car.handbrake ? 'ON' : 'off'],
     ['rear grip', car.rearGrip.toFixed(2)],
+    ['vehicle', `${game.vehicle.identity.id}${game.spinoutPolicy ? ' (S2)' : ''}`],
     ['handling', `${game.handling.id} (${game.mode})`],
     ['wheelspin', car.wheelspin === undefined ? 'n/a' : car.wheelspin.toFixed(2)],
+    ...(car.boost === undefined ? [] : [['boost', `${(car.boost * 100).toFixed(0)}%`]]),
     ['traction', car.traction.toFixed(2)],
     ['surface', car.surface],
     ['course', game.onCourse ? 'on' : 'OFF (no drift points)'],
@@ -2129,7 +2217,7 @@ function playFxSounds(dt) {
     fxWrongWayCd = Math.max(0, fxWrongWayCd - dt);
     // Tactile apex curb rumble cadence on circuit curbs at speed.
     if (!game.track.pad && game.car.surface === 'curb' && game.car.speed > 7 && fxCurbCd <= 0) {
-      const ratio = Math.min(1, game.car.speed / TUNING.topSpeed);
+      const ratio = Math.min(1, game.car.speed / (game.vehicle?.powertrain?.topSpeed ?? TUNING.topSpeed));
       audio.curb(ratio);
       fxCurbCd = 0.11 - 0.055 * ratio;
     }
@@ -2282,7 +2370,14 @@ showSound(audio.snapshot());
 $('tracks-open').focus();
 // A small read-only hook for the browser checks and tuning from the console.
 window.__miniDrifters = { game, input, projectOnTrack, selectedTrack: () => selectedTrackId,
-  selectedHandling: () => selectedHandlingId, sessionKind: () => game.mode,
+  selectedHandling: () => selectedHandlingId, selectedVehicle: () => selectedVehicleId,
+  activeVehicle: () => game.vehicle.identity.id,
+  vehicles: () => VEHICLES.map((v) => ({ id: v.identity.id, name: v.identity.name, shortName: v.identity.shortName, accent: v.render.minimapColor, audioProfile: v.audio.defaultProfile })),
+  selectVehicle, selectHandlingMode,
+  persistenceProtected: () => !isPersistenceEnabledForVehicle(game.state === 'menu' ? selectedVehicleId : game.vehicle.identity.id),
+  spinoutPolicy: () => game.spinoutPolicy?.id ?? null,
+  tourLocked: () => !!tourRoundLive || !!tutorial,
+  sessionKind: () => game.mode,
   referenceGhost: () => ({ slot: referenceGhosts.slot && { ...referenceGhosts.slot, recording: undefined }, lastResult: referenceGhosts.lastResult, source: game.ghostSource, shown: !!game.ghostReference }), gymkhana: () => ({ open: challengePicker(), selected: gymkhana.selected().id }), drawnTrack: () => renderer.track.id, effects: () => effectsSnapshot(renderer), audio: () => audio.snapshot(), tutorial: () => tutorial && structuredClone(tutorial),
   smashSounds: () => ({ ...audio.smashes }), fxAudio: () => ({ ...audio.fx }),
   tour: () => ({ screen: tourScreen, live: tourRoundLive, joker: tourJoker, driving: tourDriving,

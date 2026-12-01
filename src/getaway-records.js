@@ -184,7 +184,9 @@ export function createGetawayRecords(storageProvider = () => globalThis.localSto
     // event, naming the same run, environment and mode, settles it: once.
     handle(event) {
       if (event.type === 'start') {
-        session = event.mode === 'gymkhana' && known(event.challengeId, event.handling)
+        // R2B persistence safety: protect Muscle-era Getaway records until R3/R4.
+        const muscleOnly = !event.vehicleId || event.vehicleId === 'muscle';
+        session = muscleOnly && event.mode === 'gymkhana' && known(event.challengeId, event.handling)
           ? { challengeId: event.challengeId, handling: event.handling, runId: event.runId } : null;
         newBest = false;
         return;

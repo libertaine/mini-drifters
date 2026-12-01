@@ -48,6 +48,9 @@ export const SUITES = Object.freeze({
   'test:circuits-r1:browser': { file: 'test/circuits-r1-browser.mjs', group: 'circuits', seconds: 65, about: 'v0.9.0 R1 seven-circuit Tracks UI, four new circuits gameplay, records, reference ghosts and layouts' },
   // v0.9.0 Circuit Tour, measured at 24 s in hosted run 45535149476 (pre-R2A persistence additions).
   'test:tour:browser': { file: 'test/tour-browser.mjs', group: 'audio-lessons', seconds: 24, about: 'v0.9.0 Circuit Tour: title button, sheets, the Joker, rounds, restarts, resume, rematch, records and storage' },
+  // v0.11.0 R2B four-vehicle integration, S2 scoping, multi-vehicle rendering/audio and persistence safety.
+  // Placed in `audio-lessons` to keep the four parallel CI jobs balanced.
+  'test:vehicles-r2b:browser': { file: 'test/vehicles-r2b-browser.mjs', group: 'audio-lessons', seconds: 45, about: 'v0.11.0 R2B four-vehicle production integration, S2 policy scoping, rendering, audio, controller and persistence safety' },
 });
 
 // The parallel jobs, in the order they are listed in the run. Hosted run 45535149476 totals (s):
@@ -70,11 +73,11 @@ export const DEPLOYED = Object.freeze([
 // toggle, or audio() snapshots), for changes to the engine itself.
 const AUDIO_SUITES = ['test:gameplay-audio:browser', 'test:radio:browser', 'test:wheelspin:browser', 'test:showmanship:browser',
   'test:tutorial:browser', 'test:menus:browser', 'test:controller:browser', 'test:tracks:browser', 'test:handling:browser',
-  'test:reference-ghost:browser', 'test:r2-polish:browser'];
+  'test:reference-ghost:browser', 'test:r2-polish:browser', 'test:vehicles-r2b:browser'];
 // Suites that drive a mocked Gamepad (navigator.getGamepads).
 const CONTROLLER_SUITES = ['test:controller:browser', 'test:categories:browser', 'test:dockyard-slalom:browser', 'test:getaway:browser',
   'test:gymkhana:browser', 'test:handling:browser', 'test:medals:browser', 'test:records:browser', 'test:reference-ghost:browser',
-  'test:getaway-driver:browser', 'test:circuits-r1:browser', 'test:tour:browser'];
+  'test:getaway-driver:browser', 'test:circuits-r1:browser', 'test:tour:browser', 'test:vehicles-r2b:browser'];
 // Everything that opens the Gymkhana or Getaway sheets, HUD or results.
 const CHALLENGE_SUITES = ['test:gymkhana:browser', 'test:medals:browser', 'test:categories:browser', 'test:getaway:browser',
   'test:showmanship:browser', 'test:getaway-records:browser', 'test:dockyard-slalom:browser', 'test:getaway-driver:browser',
@@ -97,9 +100,10 @@ export const RULES = Object.freeze([
   { id: 'package', tier: 3, paths: ['package.json', 'package-lock.json', '.gitattributes'], why: 'Scripts, versions or checkout settings shared by every test' },
   { id: 'test-shared', tier: 3, paths: ['test/support/**', 'test/fixtures/**'], why: 'Drivers, baselines and fixtures shared by many suites' },
   { id: 'page', tier: 3, paths: ['index.html', 'style.css'], why: 'The page and stylesheet every screen and every layout check depends on' },
-  { id: 'glue', tier: 3, paths: ['src/main.js', 'src/render.js'], why: 'Browser glue and drawing for every mode: too broad to bound by file' },
-  { id: 'simulation', tier: 3, why: 'Driving physics, handling, tuning, the session lifecycle, input commands or scoring',
-    paths: ['src/physics.js', 'src/tuning.js', 'src/handling.js', 'src/game.js', 'src/controls.js', 'src/scoring.js', 'src/laps.js'] },
+  { id: 'glue', tier: 3, paths: ['src/main.js', 'src/render.js', 'src/vehicle-render.js'], why: 'Browser glue and drawing for every mode: too broad to bound by file' },
+  { id: 'simulation', tier: 3, why: 'Driving physics, vehicle registry, spinout policy, handling, tuning, session lifecycle, input commands or scoring',
+    paths: ['src/physics.js', 'src/tuning.js', 'src/handling.js', 'src/game.js', 'src/controls.js', 'src/scoring.js', 'src/laps.js',
+      'src/vehicles.js', 'src/vehicle-physics.js', 'src/spinout-policy.js', 'src/session-config.js'] },
   { id: 'circuits', tier: 3, why: 'Circuit, pad or scenery geometry, which the simulation collides with',
     paths: ['src/track.js', 'src/practice-pad.js', 'src/obstacles.js', 'src/scenery.js', 'src/scenery-original.js', 'src/scenery-switchback.js',
       'src/scenery-helpers.js', 'src/scenery-runway.js', 'src/scenery-mesa.js', 'src/scenery-headland.js', 'src/scenery-nightshift.js', 'src/dockyard-scenery.js'] },
@@ -120,15 +124,16 @@ export const RULES = Object.freeze([
   { id: 'analytics', tier: 2, paths: ['src/analytics.js', 'src/analytics-tracker.js'], suites: ['test:analytics:browser'], why: 'The optional analytics observer, which changes nothing in the game' },
   { id: 'radio', tier: 2, paths: ['src/radio.js', 'radio/*/**'], suites: ['test:radio:browser', 'test:gameplay-audio:browser'], why: 'Radio playback and its music files' },
   { id: 'audio-voices', tier: 2, why: 'Engine, tyre and impact voices inside the sound engine',
-    paths: ['src/audio-voices.js', 'src/audio-telemetry.js', 'src/coyote.js', 'src/coyote-model.js', 'src/getaway-sfx.js'],
-    suites: ['test:gameplay-audio:browser', 'test:wheelspin:browser', 'test:showmanship:browser', 'test:radio:browser', 'test:r2-polish:browser'] },
+    paths: ['src/audio-voices.js', 'src/audio-telemetry.js', 'src/vehicle-audio.js', 'src/coyote.js', 'src/coyote-model.js', 'src/getaway-sfx.js'],
+    suites: ['test:gameplay-audio:browser', 'test:wheelspin:browser', 'test:showmanship:browser', 'test:radio:browser', 'test:r2-polish:browser', 'test:vehicles-r2b:browser'] },
   { id: 'audio-engine', tier: 2, paths: ['src/audio.js'], suites: AUDIO_SUITES, why: 'The sound engine, which several suites check the state of' },
   { id: 'audio-assets', tier: 2, why: 'Published engine, tyre and busted voice recordings',
     paths: ['audio-lab/assets/tire-foley.mp3', 'audio-lab/assets/busted-voice.wav', 'audio-lab/assets/coyote-local/**'],
     suites: ['test:gameplay-audio:browser', 'test:coyote:browser', 'test:audio:browser', 'test:wheelspin:browser', 'test:r2-polish:browser', 'test:getaway-driver:browser'] },
   { id: 'audio-lab', tier: 2, why: 'The development audio lab, which is not published',
     paths: ['audio-lab/*.js', 'audio-lab/*.html', 'audio-lab/*.css', 'audio-lab/assets/engine-*.wav'], suites: ['test:audio:browser', 'test:coyote:browser'] },
-  { id: 'local-server', tier: 2, paths: ['server.mjs'], suites: ['test:audio:browser', 'test:coyote:browser', 'test:gameplay-audio:browser'], why: 'The local server, which these suites start' },
+  { id: 'local-server', tier: 2, paths: ['server.mjs'], suites: ['test:audio:browser', 'test:coyote:browser', 'test:gameplay-audio:browser', 'test:vehicles-r2b:browser'], why: 'The local server, which these suites start' },
+  { id: 'dev-preview', tier: 2, paths: ['dev/**'], suites: ['test:vehicles-r2b:browser'], why: 'Development vehicle preview tooling, never published' },
   { id: 'controller', tier: 2, paths: ['src/controller.js'], suites: CONTROLLER_SUITES, why: 'Gamepad reading, used by the suites that mock a controller' },
   { id: 'tyre-effects', tier: 2, paths: ['src/tyre-effects.js'], suites: ['test:wheelspin:browser'], why: 'Smoke and rubber drawing, measured by the wheelspin suite' },
   { id: 'scenery-draw', tier: 2, paths: ['src/scenery-draw.js'], suites: ['test:environment:browser', 'test:tracks:browser', 'test:dockyard-slalom:browser', 'test:r2-polish:browser', 'test:circuits-r1:browser'], why: 'Drawing of circuit scenery (not its collision shapes)' },
@@ -138,7 +143,7 @@ export const RULES = Object.freeze([
   { id: 'tour-ui', tier: 2, paths: ['src/tour-ui.js'], suites: ['test:tour:browser', 'test:analytics:browser'], why: 'The Circuit Tour sheets, Joker panel and HUD panel (the analytics suite drives a Tour round)' },
 
   // --- Tier 1: nothing the browser runs changes --------------------------------------------------
-  { id: 'docs', tier: 1, paths: ['README.md', 'docs/**', 'LICENSE', 'LICENSE-AUDIO.md'], why: 'Documentation, README media and licences (the publishing checks read some of them)' },
+  { id: 'docs', tier: 1, paths: ['README.md', 'docs/**', 'research/**', 'LICENSE', 'LICENSE-AUDIO.md'], why: 'Documentation, research reports, README media and licences (the publishing checks read some of them)' },
   { id: 'attribution', tier: 1, paths: ['radio/ATTRIBUTION.md', 'audio-lab/assets/ATTRIBUTION.md'], why: 'Published attribution text, checked against the files by the unit suite' },
   { id: 'repo-meta', tier: 1, paths: ['.gitignore', 'Start Game.cmd'], why: 'Repository metadata and the local launcher' },
   { id: 'unit-tests', tier: 1, paths: ['test/*.test.mjs'], why: 'A unit test: the unit suite runs it' },

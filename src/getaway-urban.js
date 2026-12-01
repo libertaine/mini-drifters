@@ -22,6 +22,7 @@ import { padTrack } from './practice-pad.js';
 import { updateDerived } from './physics.js';
 import { resolveObstacles } from './obstacles.js';
 import { updateScoring, bankCombo, loseCombo } from './scoring.js';
+import { stepSpinoutPolicyScoring } from './spinout-policy.js';
 import { PURSUER, CAPTURE_MODELS, captureRate, createPursuer } from './getaway-pursuer.js';
 import { CITY_LAYOUTS, buildCity, locate, lineOfSight, route, segmentHitsBox, roundCorners } from './getaway-city.js';
 import { NAV, planGuide, shortcutFor } from './getaway-nav.js';
@@ -570,10 +571,11 @@ export function createUrbanChallenge({ variant = 'downtown', pursuit = 'network'
     run.time += dt;
 
     // Smashes by the car: through, slower. Only the R4B comparison scores this as an impact.
+    const carR = game.vehicle?.dimensions?.carRadius ?? r;
     let smashImpact = 0;
     for (const br of city.breakables) {
       if (run.broken[br.index]) continue;
-      if (!sweptTouches(ax, ay, car.x, car.y, br, r)) continue;
+      if (!sweptTouches(ax, ay, car.x, car.y, br, carR)) continue;
       const before = car.speed;
       const keep = BREAKABLE[br.kind].keep;
       smash(run, scoring, br.index, 'car', car.x, car.y, car.vx, car.vy, before);
@@ -606,13 +608,23 @@ export function createUrbanChallenge({ variant = 'downtown', pursuit = 'network'
     run.streetsUsed.add(at.edge);
     run.progressRate += (Math.abs(moved) / dt - run.progressRate) * Math.min(1, T.progressRateSmoothing * dt);
     run.offCourse = false;   // all pavement is the course; everything else is a wall
-    updateScoring(scoring, {
-      speed: car.speed, forwardSpeed: car.forwardSpeed, slipAngle: car.slipAngle,
-      surface: 'road', offCourse: false, progressRate: run.progressRate, newGround,
-      // R4C: a smash's lost speed is not an impact (the combo survives it); `impact` is the solid
-      // things only. R4B's rule, for the comparison, counted it as one.
-      handbrake: car.handbrake, impact: showmanship ? impact : Math.max(impact, smashImpact),
-    }, dt, T);
+    const scoredImpact = showmanship ? impact : Math.max(impact, smashImpact);
+    if (game.spinoutPolicy) {
+      stepSpinoutPolicyScoring(scoring, game.spinoutState, {
+        speed: car.speed, forwardSpeed: car.forwardSpeed, slipAngle: car.slipAngle,
+        yawRate: car.yawRate, steerCmd: game.lastSteerCmd ?? 0,
+        surface: 'road', offCourse: false, progressRate: run.progressRate, newGround,
+        handbrake: car.handbrake, impact: scoredImpact,
+      }, dt, T, game.spinoutPolicy);
+    } else {
+      updateScoring(scoring, {
+        speed: car.speed, forwardSpeed: car.forwardSpeed, slipAngle: car.slipAngle,
+        surface: 'road', offCourse: false, progressRate: run.progressRate, newGround,
+        // R4C: a smash's lost speed is not an impact (the combo survives it); `impact` is the solid
+        // things only. R4B's rule, for the comparison, counted it as one.
+        handbrake: car.handbrake, impact: scoredImpact,
+      }, dt, T);
+    }
 
     // The trail (mode A follows it; the others keep it for the debug view).
     const lastCrumb = run.trail[run.trail.length - 1];

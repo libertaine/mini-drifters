@@ -10,6 +10,7 @@ import { buildDockyardScenery } from './dockyard-scenery.js';
 import { sceneryFor } from './scenery.js';
 import { buildLandscape, drawLandscapeBelow, drawLandscapeAbove, drawDockyardGroundPolished, drawDockyardSceneryPolished } from './scenery-draw.js';
 import { drawUrbanAbove, blockadeCars } from './getaway-urban-draw.js';
+import { createVehicleRenderDelegate } from './vehicle-render.js';
 
 const COLORS = {
   grass: '#3f9a47',
@@ -257,7 +258,7 @@ function landscapeOf(course) {
 }
 
 // The poster always shows `titleTrack`, whichever circuit is being driven.
-export function createRenderer(canvas, track, titleTrack = track) {
+export function createRenderer(canvas, track, titleTrack = track, { vehicleRenderer = createVehicleRenderDelegate() } = {}) {
   const motionPreference = window.matchMedia('(prefers-reduced-motion: reduce)');
   const ctx = canvas.getContext('2d', { alpha: false });
   const courses = new Map();
@@ -270,6 +271,7 @@ export function createRenderer(canvas, track, titleTrack = track) {
     cam: { x: track.start.x, y: track.start.y, zoom: VIEW.zoomSlow },
     skids: [],
     skidHead: 0,
+    skidWidth: 0.58,
     lastWheels: null,
     markAnchor: null,
     tyreState: createTyreEffectState(),
@@ -285,6 +287,7 @@ export function createRenderer(canvas, track, titleTrack = track) {
     paperCooldown: new Map(),
     shake: { mag: 0, x: 0, y: 0, phase: 0 },
     exhaust: { pop: 0, prevThrottle: 0 },
+    chassisMotion: { roll: 0, pitch: 0 },
     lastImpactGame: null,
     lastImpactRunId: -1,
     lastImpactSerial: 0,
@@ -296,7 +299,9 @@ export function createRenderer(canvas, track, titleTrack = track) {
     wasReady: false,
     celebrate: null,
     fxTime: 0,
+    vehicleRenderer,
     ghostSprite: buildGhostSprite(),
+    ghostSprites: new Map(),
     titleCourse: buildCourse(titleTrack),
     title: buildTitleScene(titleTrack),
     titleTime: 0,
@@ -360,6 +365,8 @@ function clearTyreMarks(r) {
   r.shake.y = 0;
   r.exhaust.pop = 0;
   r.exhaust.prevThrottle = 0;
+  r.chassisMotion.roll = 0;
+  r.chassisMotion.pitch = 0;
   r.lastSmashCount = 0;
   r.lastChallengeRun = null;
   r.lastLapSerial = 0;
@@ -387,14 +394,16 @@ export function resetEffects(r, car) {
   r.cam.y = car.y;
 }
 
-function wheelPositions(x, y, heading) {
+function wheelPositions(x, y, heading, renderCfg = null) {
   const c = Math.cos(heading);
   const s = Math.sin(heading);
-  const bx = x - c * CAR.axle;
-  const by = y - s * CAR.axle;
+  const axle = renderCfg?.rearAxle ?? CAR.axle;
+  const track = renderCfg?.rearTrack ?? CAR.track;
+  const bx = x - c * axle;
+  const by = y - s * axle;
   return [
-    { x: bx - s * CAR.track, y: by + c * CAR.track },
-    { x: bx + s * CAR.track, y: by - c * CAR.track },
+    { x: bx - s * track, y: by + c * track },
+    { x: bx + s * track, y: by - c * track },
   ];
 }
 
@@ -410,12 +419,26 @@ function pushSkid(r, a, b, alpha) {
 function updateEffects(r, game, pose, dt) {
   r.fxTime += dt;
   const { car } = game;
+  const renderCfg = game.vehicle?.render ?? null;
+  r.skidWidth = renderCfg?.skidWidth ?? 0.58;
   const emit = tyreEmission(car, r.tyreState);
+
+  // Subtle cosmetic chassis lean & dive for vehicles that configure body movement (zero simulation effect).
+  if (renderCfg?.bodyRollGain > 0 && !r.reducedMotion) {
+    const latCue = Math.max(-1, Math.min(1, (-car.yawRate * Math.max(0, car.forwardSpeed) * 0.045) - (car.lateralSpeed * 0.03)));
+    const pitchCue = Math.max(-1, Math.min(1, car.brake * 0.9 - car.throttle * 0.55));
+    const rate = Math.min(1, 10 * dt);
+    r.chassisMotion.roll += (latCue * renderCfg.bodyRollGain - r.chassisMotion.roll) * rate;
+    r.chassisMotion.pitch += (pitchCue * (renderCfg.bodyPitchGain ?? 0) - r.chassisMotion.pitch) * rate;
+  } else {
+    r.chassisMotion.roll = 0;
+    r.chassisMotion.pitch = 0;
+  }
 
   // A slide's mark follows the tyres frame by frame, as it always has. Wheelspin alone lays its
   // rubber in pieces at least spinMarkMinLength long, joined end to end from where the last mark
   // stopped, so it is continuous, never a row of dots, and can't grow while the car stands still.
-  const wheels = wheelPositions(pose.x, pose.y, pose.heading);
+  const wheels = wheelPositions(pose.x, pose.y, pose.heading, renderCfg);
   if (emit.mark > 0 && !emit.spinMark) {
     const from = r.markAnchor ?? r.lastWheels; // the previous frame, or the end of a wheelspin mark
     if (from) pushSkid(r, from, wheels, emit.mark);
@@ -696,8 +719,8 @@ function updateShake(r, dt) {
 }
 
 function updateCamera(r, car, pose, dt, game) {
-  const T = TUNING;
-  const ratio = Math.min(1, car.speed / T.topSpeed);
+  const topSpeed = game.vehicle?.powertrain?.topSpeed ?? TUNING.topSpeed;
+  const ratio = Math.min(1, car.speed / topSpeed);
   const scale = Math.max(0.75, r.height / VIEW.referenceHeight);
   const targetZoom = (VIEW.zoomSlow + (VIEW.zoomFast - VIEW.zoomSlow) * ratio) * scale;
   r.cam.zoom += (targetZoom - r.cam.zoom) * Math.min(1, VIEW.zoomRate * dt);
@@ -856,7 +879,7 @@ function drawSkids(r) {
   }
   if (skids.length) {
     // Batching by chunk keeps this to a few stroke calls per frame.
-    ctx.lineWidth = 0.58;
+    ctx.lineWidth = r.skidWidth ?? 0.58;
     for (let c = 0; c < skids.length; c += FX.skidChunk) {
       const end = Math.min(c + FX.skidChunk, skids.length);
       let alpha = 0;
@@ -968,29 +991,30 @@ function drawSparksAndPapers(r) {
   }
 }
 
-function drawHeadlightCones(ctx, x, y, heading, range = 16, width = 5.2, alpha = 0.22) {
+function drawHeadlightCones(ctx, x, y, heading, range = 16, width = 5.2, alpha = 0.22, origin = 2.4) {
   ctx.save();
   ctx.translate(x, y);
   ctx.rotate(heading);
-  const grad = ctx.createLinearGradient(2.4, 0, 2.4 + range, 0);
+  const grad = ctx.createLinearGradient(origin, 0, origin + range, 0);
   grad.addColorStop(0, `rgba(255, 240, 185, ${alpha})`);
   grad.addColorStop(0.55, `rgba(255, 232, 162, ${alpha * 0.42})`);
   grad.addColorStop(1, 'rgba(255, 232, 162, 0)');
   ctx.fillStyle = grad;
   ctx.beginPath();
-  ctx.moveTo(2.4, -1.1);
-  ctx.lineTo(2.4 + range, -width);
-  ctx.lineTo(2.4 + range, width);
-  ctx.lineTo(2.4, 1.1);
+  ctx.moveTo(origin, -1.1);
+  ctx.lineTo(origin + range, -width);
+  ctx.lineTo(origin + range, width);
+  ctx.lineTo(origin, 1.1);
   ctx.closePath();
   ctx.fill();
   ctx.restore();
 }
 
-function drawSpeedLines(r, car) {
-  if (r.reducedMotion || car.speed < 32) return;
+function drawSpeedLines(r, car, topSpeed = 42) {
+  const startSpeed = topSpeed * (32 / 42);
+  if (r.reducedMotion || car.speed < startSpeed) return;
   const { ctx, width, height } = r;
-  const strength = Math.min(1, (car.speed - 32) / 10);
+  const strength = Math.min(1, (car.speed - startSpeed) / Math.max(1, topSpeed - startSpeed));
   const dir = Math.atan2(car.vy, car.vx);
   const cos = Math.cos(dir);
   const sin = Math.sin(dir);
@@ -1168,9 +1192,21 @@ function buildGhostSprite() {
   return sprite;
 }
 
-function drawGhost(r, ghost) {
-  const { ctx, ghostSprite: sprite } = r;
-  const scale = CAR.drawScale / GHOST_SPRITE_SCALE;
+function ghostSpriteFor(r, vehicle) {
+  const key = vehicle?.render?.style ?? 'muscle';
+  if (key === 'muscle' || !r.vehicleRenderer?.buildGhostSprite) return r.ghostSprite;
+  if (!r.ghostSprites.has(key)) {
+    const custom = r.vehicleRenderer.buildGhostSprite(vehicle);
+    r.ghostSprites.set(key, custom ?? r.ghostSprite);
+  }
+  return r.ghostSprites.get(key);
+}
+
+function drawGhost(r, ghost, vehicle = null) {
+  const { ctx } = r;
+  const sprite = ghostSpriteFor(r, vehicle);
+  const drawScale = vehicle?.render?.drawScale ?? CAR.drawScale;
+  const scale = drawScale / GHOST_SPRITE_SCALE;
   ctx.save();
   ctx.translate(ghost.x, ghost.y);
   ctx.rotate(ghost.heading);
@@ -1205,11 +1241,11 @@ function drawDebugWorld(r, game, pose) {
   drawDebugContact(ctx, game, pose);
 }
 
-// Debug only: the solid scenery's collision boxes (filled gaps dashed), the car's contact circle,
+// Debug only: the solid scenery's collision boxes (filled gaps dashed), the car's contact shape,
 // and the most recent hit, which fades over a second.
 function drawDebugContact(ctx, game, pose) {
   const boxes = game.obstacles ?? [];
-  if (!boxes.length) return;
+  if (!boxes.length && !game.vehicle) return;
   ctx.save();
   ctx.lineWidth = 0.3;
   for (const b of boxes) {
@@ -1232,9 +1268,26 @@ function drawDebugContact(ctx, game, pose) {
   }
   ctx.setLineDash([]);
   ctx.strokeStyle = game.onCourse ? 'rgba(90,255,140,0.8)' : 'rgba(255,90,90,0.9)';
-  ctx.beginPath();
-  ctx.arc(pose.x, pose.y, TUNING.carRadius, 0, Math.PI * 2);
-  ctx.stroke();
+  const dims = game.vehicle?.dimensions;
+  if (dims?.collisionModel === 'capsule') {
+    const rad = dims.halfWidth;
+    const spine = Math.max(0, dims.halfLength - rad);
+    const hx = Math.cos(pose.heading);
+    const hy = Math.sin(pose.heading);
+    const fx = pose.x + hx * spine;
+    const fy = pose.y + hy * spine;
+    const rx = pose.x - hx * spine;
+    const ry = pose.y - hy * spine;
+    ctx.beginPath();
+    ctx.arc(fx, fy, rad, pose.heading - Math.PI / 2, pose.heading + Math.PI / 2);
+    ctx.arc(rx, ry, rad, pose.heading + Math.PI / 2, pose.heading + Math.PI * 1.5);
+    ctx.closePath();
+    ctx.stroke();
+  } else {
+    ctx.beginPath();
+    ctx.arc(pose.x, pose.y, dims?.carRadius ?? TUNING.carRadius, 0, Math.PI * 2);
+    ctx.stroke();
+  }
   const hit = game.lastContact;
   const age = hit ? (game.ticks - hit.tick) * TUNING.simStep : Infinity;
   if (age < 1) {
@@ -1287,7 +1340,7 @@ function drawMinimap(r, car, ghost, game) {
     ctx.arc(ghost.x, ghost.y, 3.2 / scale, 0, Math.PI * 2);
     ctx.fill();
   }
-  ctx.fillStyle = COLORS.body;
+  ctx.fillStyle = game.vehicle?.render?.minimapColor ?? COLORS.body;
   ctx.beginPath();
   ctx.arc(car.x, car.y, 4 / scale, 0, Math.PI * 2);
   ctx.fill();
@@ -2067,7 +2120,7 @@ export function drawFrame(r, game, alpha, dt, debug) {
   if (game.mode === 'gymkhana' && game.challenge) drawChallenge(ctx, game, view, r.fxTime, r.reducedMotion);
   drawSkids(r);
   if (!land && !(game.mode === 'gymkhana' && game.challengeDef?.layout === 'urban')) drawWall(r); // a landscape draws its own perimeter, under its scenery
-  if (ghost) drawGhost(r, ghost);
+  if (ghost) drawGhost(r, ghost, game.vehicle);
   // Getaway Drift in town: the parked police cars of a blockade, lights on.
   const urban = game.mode === 'gymkhana' && game.challengeDef?.layout === 'urban' && game.challenge ? game.challengeDef : null;
   const liveLights = game.state === 'racing' && !game.paused;
@@ -2084,7 +2137,14 @@ export function drawFrame(r, game, alpha, dt, debug) {
   } else if (game.challenge?.pursuer) {
     drawPolice(r, game.challenge.pursuer, blend, liveLights, 1);
   }
-  drawCar(ctx, car, pose, !!urban || !!land?.night, r.exhaust.pop);
+  const customDrawn = r.vehicleRenderer?.drawCar?.(ctx, car, pose, {
+    urban: !!urban || !!land?.night,
+    exhaustPop: r.exhaust.pop,
+    chassisMotion: r.chassisMotion,
+    vehicle: game.vehicle,
+    drawHeadlightCones,
+  });
+  if (!customDrawn) drawCar(ctx, car, pose, !!urban || !!land?.night, r.exhaust.pop);
   drawSmoke(r);
   drawSparksAndPapers(r);
   if (land?.night && land.lamps?.length) {
@@ -2141,7 +2201,7 @@ export function drawFrame(r, game, alpha, dt, debug) {
   }
   if (debug) drawDebugWorld(r, game, pose);
   ctx.restore();
-  if (game.state === 'racing' && !game.paused) drawSpeedLines(r, car);
+  if (game.state === 'racing' && !game.paused) drawSpeedLines(r, car, game.vehicle?.powertrain?.topSpeed ?? 42);
   if (game.challenge?.pursuer && (!game.challenge.police || game.challenge.pursuer.lights)) drawPoliceMarker(r, game.challenge, pose, urban ? 96 : 0);
   drawMinimap(r, car, ghost, game);
 }

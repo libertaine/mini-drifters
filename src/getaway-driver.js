@@ -30,6 +30,7 @@ import { gateCrossing } from './track.js';
 import { padTrack } from './practice-pad.js';
 import { updateDerived } from './physics.js';
 import { updateScoring, bankCombo, loseCombo } from './scoring.js';
+import { stepSpinoutPolicyScoring } from './spinout-policy.js';
 import { CAPTURE_MODELS, captureRate, createPursuer } from './getaway-pursuer.js';
 import { CITY_LAYOUTS, buildCity, locate, lineOfSight, segmentHitsBox } from './getaway-city.js';
 import { URBAN_PURSUER, BREAKABLE, stepUrbanPursuer } from './getaway-urban.js';
@@ -433,10 +434,11 @@ export function createDriverChallenge({ variant = 'downtown', driver = {}, patro
     run.topSpeed = Math.max(run.topSpeed, car.speed);
 
     // Smashes by the car: through, slower, and noticed.
+    const carR = game.vehicle?.dimensions?.carRadius ?? r;
     let bump = 0;
     run.heat.smash = false;
     for (const br of city.breakables) {
-      if (run.broken[br.index] || !segmentHitsBox(ax, ay, car.x, car.y, br, r)) continue;
+      if (run.broken[br.index] || !segmentHitsBox(ax, ay, car.x, car.y, br, carR)) continue;
       const before = car.speed;
       smash(run, scoring, br.index, 'car', before);
       car.vx *= BREAKABLE[br.kind].keep;
@@ -472,10 +474,19 @@ export function createDriverChallenge({ variant = 'downtown', driver = {}, patro
     run.t = at.t;
     run.ground += newGround;
     run.progressRate += (Math.abs(moved) / dt - run.progressRate) * Math.min(1, T.progressRateSmoothing * dt);
-    updateScoring(scoring, {
-      speed: car.speed, forwardSpeed: car.forwardSpeed, slipAngle: car.slipAngle, surface: 'road', offCourse: false,
-      progressRate: run.progressRate, newGround, handbrake: car.handbrake, impact,
-    }, dt, T);
+    if (game.spinoutPolicy) {
+      stepSpinoutPolicyScoring(scoring, game.spinoutState, {
+        speed: car.speed, forwardSpeed: car.forwardSpeed, slipAngle: car.slipAngle,
+        yawRate: car.yawRate, steerCmd: game.lastSteerCmd ?? 0,
+        surface: 'road', offCourse: false, progressRate: run.progressRate, newGround,
+        handbrake: car.handbrake, impact,
+      }, dt, T, game.spinoutPolicy);
+    } else {
+      updateScoring(scoring, {
+        speed: car.speed, forwardSpeed: car.forwardSpeed, slipAngle: car.slipAngle, surface: 'road', offCourse: false,
+        progressRate: run.progressRate, newGround, handbrake: car.handbrake, impact,
+      }, dt, T);
+    }
     const lastCrumb = run.trail[run.trail.length - 1];
     if (Math.hypot(car.x - lastCrumb.x, car.y - lastCrumb.y) >= URBAN_PURSUER.crumbSpacing) run.trail.push({ x: car.x, y: car.y });
 

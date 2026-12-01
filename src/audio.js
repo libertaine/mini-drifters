@@ -10,11 +10,19 @@
 import { createCoyote, loadCoyote } from './coyote.js';
 import { mapCoyote } from './coyote-model.js';
 import { createMixCompressor, createProcedural, createTireVoice, loadBustedVoice, loadTire, mapProceduralEngine, smooth } from './audio-voices.js';
-import { AUDIO_TUNING, createAudioState, engineParams, readTelemetry, resetAudioState, stepAudioState, tireParams } from './audio-telemetry.js';
+import { createAudioState, engineParams, readTelemetry, resetAudioState, stepAudioState, tireParams } from './audio-telemetry.js';
 import { cleanVolume, readAudioPreferences, volumeGain, writeAudioPreferences, writeMuted } from './audio-preferences.js';
 import { MUSIC_FADE_MS, MUSIC_LEVEL, RadioPlayer, loadTrack } from './radio.js';
 import { RADIO_OFF, STATIONS, stationById } from './radio-stations.js';
 import { SMASH_SFX, FX_LIMITS, playSmash, playImpact, playCone, playCurb, playCue, playBustedVoice, sirenTarget, createSirenVoice } from './getaway-sfx.js';
+import { BOV_COOLDOWN_SECONDS, FM_I4_SPECS, createFmI4Voice, mapFmI4, telemetryTuningForVehicle, vehicleDefaultAudioProfile } from './vehicle-audio.js';
+
+const clamp = (value, low, high) => Math.max(low, Math.min(high, value));
+const clamp01 = (value) => clamp(value, 0, 1);
+const smoothstep = (edge0, edge1, x) => {
+  const t = clamp01((x - edge0) / Math.max(1e-6, edge1 - edge0));
+  return t * t * (3 - 2 * t);
+};
 
 const RESUME_DEADLINE_MS = 8000;
 const LOAD_DEADLINE_MS = 12000;
@@ -46,7 +54,8 @@ export class GameAudio {
     storage = browserStorage(),
     isHidden = () => false,
     onChange = () => {},
-    tuning = AUDIO_TUNING,
+    tuning,
+    vehicleId = 'muscle',
   } = {}) {
     this.contextFactory = contextFactory;
     this.coyoteEnabled = coyoteEnabled;
@@ -58,7 +67,9 @@ export class GameAudio {
     this.storage = storage;
     this.isHidden = isHidden;
     this.onChange = onChange;
-    this.tuning = tuning;
+    this.vehicleId = vehicleId || 'muscle';
+    this.customTuning = tuning !== undefined ? tuning : null;
+    this.tuning = this.customTuning ?? telemetryTuningForVehicle(this.vehicleId);
     const preferences = readAudioPreferences(storage, stations);
     this.muted = preferences.muted;
     this.station = preferences.station;
@@ -69,7 +80,11 @@ export class GameAudio {
     this.session = null;
     this.failure = null;
     this.contextsCreated = 0;
-    this.audioState = createAudioState(tuning);
+    this.audioState = createAudioState(this.tuning);
+    this.decel = 0;
+    this.boost = 0;
+    this.bov = 0;
+    this.bovCooldown = 0;
     this.sinceApply = Infinity;
     this.applied = null;
     this.lastGame = null;
@@ -242,18 +257,63 @@ export class GameAudio {
     });
   }
 
+  activeEngineProfile() {
+    return vehicleDefaultAudioProfile(this.vehicleId);
+  }
+
+  tuningForVehicle(vehicleId = this.vehicleId) {
+    if (this.customTuning && vehicleId === 'muscle') return this.customTuning;
+    return telemetryTuningForVehicle(vehicleId);
+  }
+
+  setVehicle(vehicleId, game) {
+    this.guard(() => {
+      const nextId = vehicleId || 'muscle';
+      const changed = nextId !== this.vehicleId;
+      this.vehicleId = nextId;
+      this.tuning = this.tuningForVehicle(nextId);
+      if (changed) {
+        this.audioState = createAudioState(this.tuning);
+        this.decel = 0;
+        this.boost = 0;
+        this.bov = 0;
+        this.bovCooldown = 0;
+        this.applied = null;
+        this.sinceApply = Infinity;
+        if (this.session?.started) this.rebuildEngineVoice(this.session);
+        this.notify();
+      }
+      if (game) this.sync(game);
+    });
+  }
+
   // A new run, from Enter, the Start button or R. Also a user gesture.
   newRun(game) {
     this.guard(() => {
       this.lastGame = game;
+      const nextVehicleId = game?.vehicleId ?? this.vehicleId;
+      const vehicleChanged = nextVehicleId !== this.vehicleId;
+      if (vehicleChanged) {
+        this.vehicleId = nextVehicleId;
+        this.tuning = this.tuningForVehicle(nextVehicleId);
+        this.audioState = createAudioState(this.tuning);
+      } else {
+        resetAudioState(this.audioState, this.tuning);
+      }
+      this.decel = 0;
+      this.boost = 0;
+      this.bov = 0;
+      this.bovCooldown = 0;
       this.stopSmashes();
       this.stopOutcomeCues();
-      resetAudioState(this.audioState, this.tuning);
       this.applied = null;
       this.sinceApply = Infinity;
       const continuing = this.session?.started;
       this.gesture(game);
-      if (this.session?.started) this.ensureBustedVoice(this.session, game);
+      if (this.session?.started) {
+        this.ensureBustedVoice(this.session, game);
+        this.ensureEngineMatchesProfile(this.session);
+      }
       if (continuing && this.mode === 'live') this.dipGate();
     });
   }
@@ -327,10 +387,45 @@ export class GameAudio {
       }
       const running = liveState(game);
       if (running || game.state === 'finished') {
-        stepAudioState(this.audioState, readTelemetry(game.car), dt, running, this.tuning);
+        const tel = readTelemetry(game.car);
+        stepAudioState(this.audioState, tel, dt, running, this.tuning);
+        if (this.vehicleId !== 'muscle') {
+          const step = clamp(Number.isFinite(dt) ? dt : 0, 0, 0.25);
+          // Off-throttle engine-braking decel signal for I4 overrun character.
+          const highRpm = smoothstep(2400, 5200, this.audioState.rpm);
+          const moving = smoothstep(5, 16, tel.speed);
+          const lifted = 1 - smoothstep(0.06, 0.28, tel.throttle);
+          const decelTarget = running ? highRpm * moving * lifted : 0;
+          const tc = decelTarget > this.decel ? 0.08 : 0.20;
+          this.decel += (decelTarget - this.decel) * (1 - Math.exp(-step / tc));
+          if (this.decel < 1e-4 && decelTarget === 0) this.decel = 0;
+
+          // One-way read of turbocharger boost and cooldown-gated lift flutter (Sport).
+          const carBoost = running ? clamp01(game.car.boost ?? 0) : 0;
+          this.boost += (carBoost - this.boost) * (1 - Math.exp(-step / 0.07));
+          if (this.boost < 1e-4 && carBoost === 0) this.boost = 0;
+
+          this.bovCooldown = Math.max(0, this.bovCooldown - step);
+          const liftPulse = running ? clamp01(game.car.boostLift ?? 0) : 0;
+          if (liftPulse > 0.36 && this.bovCooldown <= 0) {
+            this.bov = Math.min(1, liftPulse);
+            this.bovCooldown = BOV_COOLDOWN_SECONDS;
+          } else {
+            this.bov *= Math.exp(-step / 0.095);
+            if (this.bov < 1e-3) this.bov = 0;
+          }
+        } else {
+          this.decel = 0;
+          this.boost = 0;
+          this.bov = 0;
+          this.bovCooldown = 0;
+        }
       }
       this.sync(game);
-      if (this.session?.started) this.ensureBustedVoice(this.session, game);
+      if (this.session?.started) {
+        this.ensureBustedVoice(this.session, game);
+        this.ensureEngineMatchesProfile(this.session);
+      }
       this.updateSiren(game, dt);
       this.sinceApply += dt;
       if (this.session && this.mode !== 'silent' && this.sinceApply >= APPLY_INTERVAL) {
@@ -397,6 +492,7 @@ export class GameAudio {
       mode: this.mode,
       label: this.label(),
       failure: this.failure,
+      vehicleId: this.vehicleId,
       engine: s?.engineKind ?? 'none',
       engineFailures: [...(s?.engineFailures ?? [])],
       tire: s?.tireState ?? 'none',
@@ -413,6 +509,9 @@ export class GameAudio {
       shifts: this.audioState.shifts,
       wheelspin: this.audioState.spin,
       tireIntensity: this.audioState.tire,
+      decel: this.decel,
+      boost: this.boost,
+      bov: this.bov,
       station: this.station,
       stationName: stationById(this.station, this.stations)?.name ?? '',
       musicVolume: this.musicVolume,
@@ -477,7 +576,8 @@ export class GameAudio {
     };
     const s = {
       ctx, nodes, abort: new AbortController(), started: false, suspending: false, resuming: false, nextResumeAt: 0,
-      engine: null, engineKind: 'none', engineFailures: [], tire: null, tireState: 'waiting', tireFailures: [],
+      engine: null, engineKind: 'none', engineTargetKind: null, engineBuilding: false, engineBuildSeq: 0,
+      coyoteCache: null, engineFailures: [], tire: null, tireState: 'waiting', tireFailures: [],
       bustedBuffer: null, bustedState: 'idle', bustedFailures: [], sirenDuckUntil: 0,
       timers: new Set(),
     };
@@ -655,33 +755,92 @@ export class GameAudio {
     this.fx.bustedState = s.bustedState;
   }
 
-  // Exactly one engine voice is ever built. The synthesized one is the fallback
-  // when the recordings can't load, and is never described as a recording.
-  async loadEngine(s) {
-    let coyote = null;
-    if (this.coyoteEnabled) {
-      try {
-        const { buffers, failures } = await this.coyoteLoader(s.ctx, s.abort.signal);
-        if (this.session !== s) return;
-        s.engineFailures.push(...failures);
-        if (s.abort.signal.aborted) s.engineFailures.push('Coyote loading timed out');
-        const voice = createCoyote(s.ctx, s.engineBus, buffers);
-        if (voice.sourceCount === 4) coyote = voice;
-        else voice.stop();
-      } catch (error) {
-        if (this.session !== s) return;
-        s.engineFailures.push(error.message);
-      }
+  ensureEngineMatchesProfile(s) {
+    const wanted = this.activeEngineProfile();
+    if (s.engineBuilding) {
+      if (s.engineTargetKind !== wanted) this.rebuildEngineVoice(s);
+      return;
     }
+    const matches = wanted === 'coyote'
+      ? (s.engineKind === 'coyote' || s.engineKind === 'fallback')
+      : s.engineKind === wanted;
+    if (!matches) this.rebuildEngineVoice(s);
+  }
+
+  async ensureCoyoteBuffers(s) {
+    if (s.coyoteCache) return s.coyoteCache;
+    if (!this.coyoteEnabled) return null;
     try {
-      s.engine = coyote ?? createProcedural(s.ctx, s.engineBus);
-      s.engineKind = coyote ? 'coyote' : 'fallback';
+      const { buffers, failures } = await this.coyoteLoader(s.ctx, s.abort.signal);
+      if (this.session !== s) return null;
+      s.engineFailures.push(...failures);
+      if (s.abort.signal.aborted) s.engineFailures.push('Coyote loading timed out');
+      s.coyoteCache = buffers;
+      return buffers;
+    } catch (error) {
+      if (this.session === s) s.engineFailures.push(error.message);
+      return null;
+    }
+  }
+
+  // Exactly one engine voice is ever built. The synthesized Muscle voice is the fallback
+  // when Coyote recordings can't load, and is never described as a recording.
+  async loadEngine(s) {
+    await this.rebuildEngineVoice(s);
+  }
+
+  async rebuildEngineVoice(s) {
+    const seq = (s.engineBuildSeq ?? 0) + 1;
+    s.engineBuildSeq = seq;
+    const wanted = this.activeEngineProfile();
+    s.engineTargetKind = wanted;
+    s.engineBuilding = true;
+    try {
+      if (wanted === 'coyote') {
+        let coyote = null;
+        const buffers = await this.ensureCoyoteBuffers(s);
+        if (this.session !== s || s.engineBuildSeq !== seq) return;
+        if (buffers) {
+          const voice = createCoyote(s.ctx, s.engineBus, buffers);
+          if (voice.sourceCount === 4) coyote = voice;
+          else voice.stop();
+        }
+        if (this.session !== s || s.engineBuildSeq !== seq) {
+          coyote?.stop();
+          return;
+        }
+        s.engine?.stop();
+        s.engine = coyote ?? createProcedural(s.ctx, s.engineBus);
+        s.engineKind = coyote ? 'coyote' : 'fallback';
+      } else if (FM_I4_SPECS[wanted]) {
+        const nextVoice = createFmI4Voice(s.ctx, s.engineBus, wanted);
+        if (this.session !== s || s.engineBuildSeq !== seq) {
+          nextVoice.stop();
+          return;
+        }
+        s.engine?.stop();
+        s.engine = nextVoice;
+        s.engineKind = wanted;
+      } else {
+        const nextVoice = createProcedural(s.ctx, s.engineBus);
+        if (this.session !== s || s.engineBuildSeq !== seq) {
+          nextVoice.stop();
+          return;
+        }
+        s.engine?.stop();
+        s.engine = nextVoice;
+        s.engineKind = 'fallback';
+      }
       this.applied = null;
       this.applyParams(s);
     } catch (error) {
-      s.engineFailures.push(error.message);
+      if (this.session === s) s.engineFailures.push(error.message);
+    } finally {
+      if (this.session === s && s.engineBuildSeq === seq) {
+        s.engineBuilding = false;
+        this.notify();
+      }
     }
-    this.notify();
   }
 
   async loadTireVoice(s) {
@@ -712,19 +871,31 @@ export class GameAudio {
     const { rpm, throttle: load, glide } = engineParams(this.audioState, this.tuning);
     const tire = tireParams(this.audioState);
     const last = this.applied;
-    const engineChanged = !last || Math.abs(rpm - last.rpm) >= 1 || Math.abs(load - last.load) >= 0.002;
-    const tireChanged = !last || Math.abs(tire.tireIntensity - last.tire.tireIntensity) >= 0.001
+    const engineChanged = !last
+      || Math.abs(rpm - last.rpm) >= 1
+      || Math.abs(load - last.load) >= 0.002
+      || Math.abs(this.decel - (last.decel ?? 0)) >= 0.005
+      || Math.abs(this.boost - (last.boost ?? 0)) >= 0.005
+      || Math.abs(this.bov - (last.bov ?? 0)) >= 0.005;
+    const tireChanged = !last
+      || Math.abs(tire.tireIntensity - last.tire.tireIntensity) >= 0.001
       || Math.abs(tire.tireCutoff - last.tire.tireCutoff) >= 5
       || Math.abs(tire.tireRate - last.tire.tireRate) >= 0.002;
     if (engineChanged && s.engine) {
-      const values = { rpm, throttle: load };
-      const params = s.engineKind === 'coyote' ? mapCoyote(values) : mapProceduralEngine(values);
+      const values = { rpm, throttle: load, decel: this.decel, boost: this.boost, bov: this.bov };
+      let params;
+      if (s.engineKind === 'coyote') params = mapCoyote(values);
+      else if (FM_I4_SPECS[s.engineKind]) params = mapFmI4(values, s.engineKind);
+      else params = mapProceduralEngine(values);
       s.engine.update(glide === undefined ? params : { ...params, pitchGlide: glide });
     }
     if (tireChanged && s.tire) s.tire.update(tire);
     this.applied = {
       rpm: engineChanged ? rpm : last.rpm,
       load: engineChanged ? load : last.load,
+      decel: engineChanged ? this.decel : (last?.decel ?? 0),
+      boost: engineChanged ? this.boost : (last?.boost ?? 0),
+      bov: engineChanged ? this.bov : (last?.bov ?? 0),
       tire: tireChanged ? tire : last.tire,
     };
   }

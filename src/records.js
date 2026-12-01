@@ -253,7 +253,9 @@ export function createRecords(storageProvider = () => globalThis.localStorage) {
     // mutable physics or scoring state, and must name the same run, track and mode.
     handle(event) {
       if (event.type === 'start') {
-        session = event.mode === 'normal' && known(event.trackId, event.handling)
+        // R2B persistence safety: protect Muscle-era v0.10.0 records until R3 introduces per-vehicle storage.
+        const muscleOnly = !event.vehicleId || event.vehicleId === 'muscle';
+        session = muscleOnly && event.mode === 'normal' && known(event.trackId, event.handling)
           ? { trackId: event.trackId, handling: event.handling, runId: event.runId } : null;
         newBests = flags();
         return;

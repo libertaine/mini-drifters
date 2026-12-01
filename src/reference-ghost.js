@@ -45,7 +45,9 @@ export function createReferenceGhosts({ store, bestLapFor }) {
     handle(event) {
       if (event.type === 'start') {
         lastResult = null;
-        session = event.mode === 'normal' && known(event.trackId, event.handling)
+        // R2B persistence safety: protect Muscle-era reference ghosts until R3 adds vehicle identity.
+        const muscleOnly = !event.vehicleId || event.vehicleId === 'muscle';
+        session = muscleOnly && event.mode === 'normal' && known(event.trackId, event.handling)
           ? { trackId: event.trackId, handlingId: event.handling, runId: event.runId, bestBefore: bestLapFor(event.trackId, event.handling), lapPrior: null }
           : null;
         slot = session ? store.slot(session.trackId, session.handlingId) : { status: 'none' };
