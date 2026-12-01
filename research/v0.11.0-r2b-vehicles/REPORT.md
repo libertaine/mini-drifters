@@ -45,9 +45,57 @@ All 16 hash-pinned v0.10.0 `SIMULATION_SOURCES` (`src/physics.js`, `src/tuning.j
 
 ---
 
-## 4. Deliverables Index (`research/v0.11.0-r2b-vehicles/`)
+## 4. Production Modules Changed & Research Components Promoted
 
-1. [`REPORT.md`](./REPORT.md) — Executive summary, verified SHAs, architecture, parity & test verdicts, and review gate status
+### 4.1 New Production Modules (`src/`)
+- `src/vehicles.js` — Promoted & hardened from `roadster-lab/vehicles.js` (4 frozen, validated vehicles; retired R0 IDs excluded).
+- `src/vehicle-physics.js` — Promoted & consolidated from `roadster-lab/vehicle-physics.js` (shared physics + 5-point capsule collision; verbatim Muscle fast path).
+- `src/spinout-policy.js` — Promoted S2 (`s2-context`) from `roadster-lab/spinout-policy.js` (strictly scoped to `sport` + `revised`; S1 and research selectors discarded).
+- `src/vehicle-render.js` — Promoted Roadster/Street/Sport artwork & ghost sprite builders from `roadster-lab/vehicle-render.js`.
+- `src/vehicle-audio.js` — Promoted shared A3 FM inline-4 synthesis & 5-speed telemetry tunings from `roadster-lab/roadster-audio.js` (A1/A2/CC0/R0 discarded).
+- `src/session-config.js` — New minimal MD-002 session configuration & R2B persistence/mode restriction seam.
+
+### 4.2 Modified Production & Tooling Files
+- Simulation & modes: `src/game.js`, `src/gymkhana.js`, `src/getaway-urban.js`, `src/getaway-driver.js`.
+- Presentation & audio: `src/render.js`, `src/audio.js`, `src/main.js`.
+- Persistence safety guards (zero migration): `src/records.js`, `src/reference-ghost.js`, `src/gymkhana-records.js`, `src/getaway-records.js`, `src/getaway-driver-records.js`.
+- Isolated dev preview & CI/qualification: `dev/r2b-vehicle-bar.js` (new, unpublished), `server.mjs` (opt-in `DEV_VEHICLES=1`), `package.json`, `scripts/ci/test-plan.config.mjs`, `test/audio-lifecycle.test.mjs`, `test/vehicles-r2b.test.mjs` (new), `test/vehicles-r2b-browser.mjs` (new).
+- Untouched v0.10.0 contracts: `index.html`, `style.css`, `src/tour.js`, `src/tour-store.js`, `src/audio-telemetry.js`, `src/coyote.js`, `src/coyote-model.js`, and all 16 hash-pinned `SIMULATION_SOURCES`.
+
+---
+
+## 5. Performance Comparisons (`1366×768`, Power Mode)
+
+| Vehicle | Chromium Avg / p95 (ms) | Firefox Avg / p95 (ms) | Delta vs Muscle |
+|---|---|---|---|
+| **Muscle (v0.10.0 baseline)** | `16.11 / 16.70` | `8.99 / 15.72` | Baseline |
+| **Roadster** | `16.02 / 16.70` | `8.77 / 12.14` | None (within noise / lower p95) |
+| **Street** | `16.14 / 16.70` | `8.50 / 12.14` | None (within noise / lower p95) |
+| **Sport (Power S2)** | `16.05 / 16.70` | `8.37 / 12.14` | None (within noise / lower p95) |
+
+---
+
+## 6. Remaining Limitations & Temporary Development Restrictions
+
+1. **Pre-existing Dockyard TODO (`test/environment.test.mjs:418`):** Preserved unmodified (`1` accepted TODO from v0.6.0 R1 concrete chicane cut; scope not expanded).
+2. **Documented R2A S2 Residual Case (`dockyard / committed`):** One extreme synthetic case (`91.3°`, `0.658 s >= 75°`, `vf = -0.3 m/s`) legitimately hits the `0.54 s` anti-hover cap (`prolonged-recovery`); zero clean saves below `90°` fail. Handling research was not reopened.
+3. **Temporary R2B Persistence Protection (until R3):** Non-Muscle runs do not save to `mini-drifters-records-v3`, `mini-drifters-ghosts-v1`, `mini-drifters-gymkhana-v1`, `mini-drifters-getaway-v1`, `mini-drifters-getaway-driver-v1`, or `mini-drifters-tour-v1`, and display an explicit protection notice. Ordinary Muscle sessions retain 100% v0.10.0 behavior.
+4. **Temporary R2B Mode Locks (until R3/R4):** **Tutorial** remains locked to `muscle` + `classic`, and **Circuit Tour** remains locked to `muscle` so Tour saves, PAR, and rivals remain uncontaminated. Gymkhana and Getaway run all 4 vehicles with v0.10.0 Muscle medal/pursuit calibration until R4.
+5. **Temporary Dev Preview Bar (`DEV_VEHICLES=1`):** Vehicle switching is currently provided exclusively via the isolated dev preview bar at `http://127.0.0.1:4345/` (`dev/r2b-vehicle-bar.js`); ordinary production builds stay Muscle-default with zero dev UI until R2C.
+
+---
+
+## 7. R2C Recommendations & R3 / R4 Dependencies
+
+- **R2C (Production Vehicle Selection UI):** Replace the temporary dev bar with a keyboard/mouse/gamepad-accessible production vehicle selector backed directly by `src/vehicles.js` metadata and `src/vehicle-render.js` live silhouette previews, add a standalone `src/vehicle-preferences.js`, surface active vehicle names across HUD/results, and remove `dev/r2b-vehicle-bar.js` + the `DEV_VEHICLES=1` hook. Consider extracting a menu/screen coordinator (MD-002) at the start of R2C.
+- **R3 (Persistence & Ghost Migration):** Add non-destructive `vehicleId` partitioning across all 6 storage domains (migrating v0.10.0 Muscle records under `vehicleId: 'muscle'`) and lift the temporary R2B `muscleOnly` guards (`PERSISTENCE_SAFETY.md` details all 9 storage integration points).
+- **R4 (Mode Balancing):** Calibrate vehicle-specific Gymkhana medal targets, Circuit Tour PAR/rivals (unlocking all 4 vehicles in Tour), and Getaway Drift Showmanship / Getaway Driver pursuit pacing (`GAMEPLAY_COMPATIBILITY.md`).
+
+---
+
+## 8. Deliverables Index (`research/v0.11.0-r2b-vehicles/`)
+
+1. [`REPORT.md`](./REPORT.md) — Executive summary, verified SHAs, architecture, parity, test & perf verdicts, limitations, and recommendations
 2. [`R2A_HUMAN_ACCEPTANCE.md`](./R2A_HUMAN_ACCEPTANCE.md) — Recorded R2A human acceptance (S2 approved) and frozen lineup lock
 3. [`INTEGRATION_ARCHITECTURE.md`](./INTEGRATION_ARCHITECTURE.md) — Promote/adapt/consolidate/discard review and production module boundaries
 4. [`VEHICLE_REGISTRY.md`](./VEHICLE_REGISTRY.md) — 11-domain frozen schema, parameter matrix, and fail-safe validation rules
@@ -62,7 +110,10 @@ All 16 hash-pinned v0.10.0 `SIMULATION_SOURCES` (`src/physics.js`, `src/tuning.j
 
 ---
 
-## 5. Next Step (Human Review Gate)
+## 9. Answer to Central R2B Question & Review Gate
+
+**Can the four accepted vehicles operate through a maintainable production architecture without losing any of their accepted driving characteristics or compromising existing player data?**
+**Yes** — all four vehicles now run on a single validated, shared production architecture (`src/vehicles.js`, `src/vehicle-physics.js`, `src/spinout-policy.js`, `src/vehicle-render.js`, `src/vehicle-audio.js`, `src/session-config.js`) with **100% bit-for-bit deterministic parity (`99/99` runs, `0.000000` delta)** against v0.10.0 Muscle, accepted R1 Roadster/Street/Sport Classic, and accepted R2A Sport Power S2, **zero storage writes** against existing Muscle player data during non-Muscle runs, and **`1,097/1,097` unit tests + `29/29` Chromium/Firefox browser suites passing**.
 
 Stopped cleanly at the **R2B human review gate**.
 Please evaluate the local R2B integration preview at **`http://127.0.0.1:4345/`** using the concise checklist in [`HUMAN_ACCEPTANCE.md`](./HUMAN_ACCEPTANCE.md). Upon explicit owner sign-off on R2B, the next authorized phase is **R2C (Production Vehicle Selection UI)**.
