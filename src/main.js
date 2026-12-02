@@ -313,7 +313,13 @@ function syncVehicleBadges() {
     tourEl.hidden = !nonMuscle;
     tourEl.dataset.locked = 'true';
     tourEl.style.setProperty('--car-accent', MUSCLE_VEHICLE.render.minimapColor);
-    tourEl.textContent = nonMuscle ? 'Muscle · Circuit Tour runs Muscle' : '';
+    tourEl.textContent = nonMuscle ? `Muscle · Circuit Tour runs Muscle (${v.identity.shortName} kept for Tracks)` : '';
+  }
+  const lessonEl = $('lesson-handling');
+  if (lessonEl) {
+    lessonEl.textContent = v.identity.id === DEFAULT_VEHICLE_ID
+      ? 'The driving lesson uses Classic handling.'
+      : `The driving lesson uses Muscle with Classic handling (${v.identity.shortName} stays selected).`;
   }
 }
 
@@ -728,8 +734,8 @@ function leaveSession() {
   clearInput();
   banner.until = 0;
   syncScreens();
-  audio.setVehicle(selectedVehicleId, game);
   audio.newRun(game);
+  audio.setVehicle(selectedVehicleId, game);
 }
 
 function returnToTitle() {
@@ -1089,7 +1095,13 @@ function beginTourRound() {
 function showTourIntro() {
   const t = tourActive();
   if (!t) return;
-  tourUi.renderIntro(t, { jokerArmed: tourJoker, pb: records.forTrack(t.lineup[t.round], t.handling, tourVehicleId(t)).score });
+  const tourVehicle = vehicleById(tourVehicleId(t)) ?? MUSCLE_VEHICLE;
+  tourUi.renderIntro(t, {
+    jokerArmed: tourJoker,
+    pb: records.forTrack(t.lineup[t.round], t.handling, tourVehicle.identity.id).score,
+    vehicleName: tourVehicle.identity.shortName,
+    garageVehicleName: selectedVehicleId !== tourVehicle.identity.id ? selectedVehicle().identity.shortName : null,
+  });
 }
 
 function tourDrive() {
@@ -1472,6 +1484,7 @@ window.addEventListener('keydown', (e) => {
       else if (horizontal && challengePicker()) stepChallenge(horizontal);
       else if (horizontal && picker === 'garage') {
         if (garageUi.handlingInputs.includes(document.activeElement)) stepHandling(horizontal);
+        else if ($('garage-menu').contains(document.activeElement) && document.activeElement instanceof HTMLButtonElement) moveMenuFocus([$('garage-drive'), $('garage-back')], horizontal);
         else garageUi.stepVehicle(horizontal);
       }
       else if (horizontal && picker === 'tour' && tourUi.groupOf(document.activeElement)) stepTourChoice(document.activeElement, horizontal);

@@ -179,14 +179,14 @@ export function createTourUi({ $, trackName, trackMeta, formatNumber, onChoice }
       setText('tour-store-note', storeNote ?? '');
     },
 
-    renderIntro(t, { jokerArmed, pb }) {
+    renderIntro(t, { jokerArmed, pb, vehicleName = 'Muscle', garageVehicleName = null }) {
       const i = t.round;
       const id = t.lineup[i];
       const meta = trackMeta(id);
       const mult = roundMultiplier(t, i) * (jokerArmed ? JOKER_MULTIPLIER : 1);
       $('tour-round').style.setProperty('--track-accent', meta.accent);
       $('tour-round').dataset.joker = jokerArmed ? 'true' : 'false';
-      setText('tour-round-eyebrow', `${settings(t)} · Round ${i + 1} of ${t.lineup.length}${i === t.lineup.length - 1 ? ' · Final round · double points' : ''}`);
+      setText('tour-round-eyebrow', `${settings(t)} · ${vehicleName} · Round ${i + 1} of ${t.lineup.length}${i === t.lineup.length - 1 ? ' · Final round · double points' : ''}`);
       setText('tour-round-title', trackName(id));
       setText('tour-round-venue', meta.blurb);
       setText('tour-marks-head', mult > 1 ? `Scores to beat · your points ×${mult}` : 'Scores to beat');
@@ -200,7 +200,10 @@ export function createTourUi({ $, trackName, trackMeta, formatNumber, onChoice }
       setText('tour-lineup', `Lineup: ${t.lineup.map((id, k) => (k === i ? `[${trackName(id)}]` : trackName(id))).join(' → ')}`);
       setText('tour-stakes', stakesText(t, jokerArmed));
       setText('tour-round-pb', pb === null ? 'No personal best here yet in this handling.' : `Your best score here: ${formatNumber(pb)}.`);
-      setText('tour-round-note', `${plural(t.restartsLeft, 'restart')} left for the Tour. You drive last.`);
+      const vehicleNote = garageVehicleName
+        ? `Circuit Tour runs ${vehicleName} (${garageVehicleName} stays saved for Tracks). `
+        : '';
+      setText('tour-round-note', `${vehicleNote}${plural(t.restartsLeft, 'restart')} left for the Tour. You drive last.`);
       renderJoker(t, jokerArmed);
     },
 
