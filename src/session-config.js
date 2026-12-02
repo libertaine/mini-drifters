@@ -14,9 +14,9 @@ export const NON_MUSCLE_VEHICLE_IDS = Object.freeze(VEHICLE_IDS.filter((id) => i
 
 // Modes whose sessions lock to Muscle:
 //   - tutorial : scripted prompts & verification remain pinned to Muscle + Classic.
-//   - tour     : R3 adds vehicle identity to Tour persistence; entry stays Muscle-only until R4
-//                calibrates per-vehicle PAR and rival competition balance.
-export const MUSCLE_ONLY_MODES = Object.freeze(['tutorial', 'tour']);
+// Circuit Tour unlocked for all four accepted production vehicles in v0.11.0 R4 with
+// per-vehicle PAR calibration and downgrade-safe per-vehicle storage namespaces.
+export const MUSCLE_ONLY_MODES = Object.freeze(['tutorial']);
 
 // Safe preference fallback (menus & garage preferences only — NEVER use for record writes).
 export function normalizeVehicleId(id) {
@@ -59,17 +59,20 @@ export function isPersistenceEnabledForVehicle(vehicleOrId) {
   return typeof id === 'string' && isValidVehicleId(id);
 }
 
-// R4 boundary: Circuit Tour entry stays Muscle-only until R4 qualifies per-vehicle PAR & rivals.
+// R4: Circuit Tour is unlocked for all four accepted production vehicles with calibrated
+// per-vehicle PAR and downgrade-safe per-vehicle storage namespaces.
 export function isTourUnlockedForVehicle(vehicleOrId) {
+  if (vehicleOrId === undefined) return true;
   const id = typeof vehicleOrId === 'string' ? vehicleOrId : vehicleOrId?.identity?.id;
-  return !id || id === DEFAULT_VEHICLE_ID;
+  return typeof id === 'string' && isValidVehicleId(id);
 }
 
-// R4 boundary: Gymkhana & Getaway Showmanship medal thresholds are calibrated for Muscle only in R3.
-// Non-Muscle runs save and display raw personal bests independently without misleading Muscle medals.
+// R4: Gymkhana & Getaway Showmanship medal thresholds are calibrated for all four accepted
+// production vehicles (leaving Muscle thresholds byte-for-byte unchanged from v0.10.0).
 export function isMedalCalibratedForVehicle(vehicleOrId) {
+  if (vehicleOrId === undefined) return true;
   const id = typeof vehicleOrId === 'string' ? vehicleOrId : vehicleOrId?.identity?.id;
-  return !id || id === DEFAULT_VEHICLE_ID;
+  return typeof id === 'string' && isValidVehicleId(id);
 }
 
 export function persistenceRestrictionNotice(vehicleOrId) {
@@ -93,17 +96,6 @@ export function resolveSessionConfig({ vehicleId = DEFAULT_VEHICLE_ID, handlingI
     });
   }
   const handling = handlingById(handlingId) ?? handlingById(DEFAULT_HANDLING_ID);
-  if (mode === 'tour') {
-    return Object.freeze({
-      mode,
-      vehicle: MUSCLE_VEHICLE,
-      vehicleId: MUSCLE_VEHICLE.identity.id,
-      handling,
-      handlingId: handling.id,
-      persistenceEnabled: true,
-      lockedToMuscle: true,
-    });
-  }
   const vehicle = vehicleById(vehicleId) ?? MUSCLE_VEHICLE;
   return Object.freeze({
     mode,

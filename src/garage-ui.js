@@ -65,9 +65,11 @@ export function vehicleShowcaseMeta(vehicle, handlingId = 'classic') {
   const handlingNote = s2Active
     ? 'Power handling · Extended tight-corner recovery active.'
     : mode.summary;
-  const statusNote = tourLocked
-    ? 'Independent records, reference ghosts, Gymkhana & Getaway bests saved. Circuit Tour & Tutorial run Muscle.'
-    : 'Original baseline. Full records, reference ghosts, medals, Tutorial & Circuit Tour enabled.';
+  const statusNote = id === 'muscle'
+    ? 'Original baseline. Full records, reference ghosts, medals, Tutorial & Circuit Tour enabled.'
+    : tourLocked
+      ? 'Independent records & reference ghosts enabled. Circuit Tour & driving lesson run Muscle.'
+      : 'Independent records, reference ghosts, calibrated medals & Circuit Tour enabled. Driving lesson runs Muscle Classic.';
   return Object.freeze({
     id,
     name: v.identity.name,
@@ -366,7 +368,8 @@ export function createGarageUi({ $, onSelectVehicle, onSelectHandling }) {
       const primaryLabel = returnTarget === 'tracks' ? 'Back to Tracks '
         : returnTarget === 'challenges' ? 'Back to Gymkhana '
           : returnTarget === 'environments' || returnTarget === 'missions' ? 'Back to Getaway '
-            : 'Drive Tracks ';
+            : returnTarget === 'tour' ? 'Back to Circuit Tour '
+              : 'Drive Tracks ';
       if (driveBtn.firstChild) driveBtn.firstChild.textContent = primaryLabel;
     }
 

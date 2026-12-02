@@ -39,6 +39,7 @@
     "test:vehicles-r2b:browser": "node test/vehicles-r2b-browser.mjs",
     "test:garage-r2c:browser": "node test/garage-r2c-browser.mjs",
     "test:persistence-r3:browser": "node test/persistence-r3-browser.mjs",
-    "test:vehicle-identity-r3a:browser": "node test/vehicle-identity-r3a-browser.mjs"
+    "test:vehicle-identity-r3a:browser": "node test/vehicle-identity-r3a-browser.mjs",
+    "test:gameplay-r4:browser": "node test/gameplay-r4-browser.mjs"
   }
 }

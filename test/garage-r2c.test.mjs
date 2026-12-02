@@ -93,7 +93,7 @@ test('garage showcase ratings & metadata reflect frozen registry traits and scop
       assert.equal(meta.handlingId, mode.id);
       assert.equal(meta.s2Active, vehicle.identity.id === 'sport' && mode.id === 'revised');
       assert.equal(meta.protectedData, false);
-      assert.equal(meta.tourLocked, vehicle.identity.id !== 'muscle');
+      assert.equal(meta.tourLocked, false);
       assert.ok(meta.footprint.includes('m') && meta.footprint.includes('kg'));
       assert.ok(meta.engineBadge.length > 5 && meta.description.length > 20);
       assert.ok(meta.statusNote.length > 20);

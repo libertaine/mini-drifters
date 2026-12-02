@@ -323,7 +323,7 @@ async function checkBrowser(name, engine) {
       await page.click('#tracks-back');
       await page.waitForSelector('#menu:not([hidden])');
 
-      // Check Gymkhana on Roadster: raw bests work, misleading Muscle medals cleanly deferred!
+      // Check Gymkhana on Roadster: calibrated R4 medal targets & personal bests shown cleanly!
       await page.click('#gymkhana');
       await page.waitForSelector('#gymkhana-menu:not([hidden])');
       const roadsterGymUI = await page.evaluate(() => ({
@@ -334,8 +334,8 @@ async function checkBrowser(name, engine) {
       }));
       assert.equal(roadsterGymUI.label, 'Personal best · Roadster · Time');
       assert.equal(roadsterGymUI.best, '--');
-      assert.equal(roadsterGymUI.targetsCount, 0, 'Roadster hides uncalibrated Muscle medal targets');
-      assert.match(roadsterGymUI.next, /No Roadster personal best here yet/);
+      assert.equal(roadsterGymUI.targetsCount, 3, 'Roadster displays R4 calibrated medal targets');
+      assert.match(roadsterGymUI.next, /No medal yet\. Bronze:/);
       await assertOverlayFits(page, '#gymkhana-menu', '#gymkhana-menu .sheet', 1024, 600, `${name} Gymkhana Roadster`);
       await page.setViewportSize({ width: 1366, height: 768 });
       await page.click('#gymkhana-back');
@@ -351,13 +351,22 @@ async function checkBrowser(name, engine) {
         assert.equal(val, GOLDEN_V010.keys[k], `Muscle key ${k} stayed byte-for-byte untouched after non-Muscle runs`);
       }
 
-      // Active Circuit Tour vehicle lock: Garage is Sport, yet continuing the v0.10.0 Muscle Tour MUST drive Muscle!
+      // R4 per-vehicle Tour namespace isolation: Garage is Sport -> Tour menu shows Sport's clean
+      // slot + mentions Muscle's saved Tour; switching to Muscle resumes the v0.10.0 Muscle Tour!
       await selectVehicleAndHandling(page, 'sport', 'revised');
       await page.click('#tour-open');
       await page.waitForSelector('#tour-menu:not([hidden])');
+      assert.equal(await page.locator('#tour-vehicle').textContent(), 'Sport · V');
+      assert.equal(await page.locator('#tour-continue').isVisible(), false, 'Sport has no active Tour yet');
+      assert.match(await page.locator('#tour-other-active').textContent(), /Other active Tours: Muscle/);
+      await page.click('#tour-vehicle');
+      await page.waitForSelector('#garage-menu:not([hidden])');
+      await page.click('#garage-vehicles label[data-vehicle="muscle"]');
+      await page.click('#garage-drive');
+      await page.waitForSelector('#tour-menu:not([hidden])');
       await page.click('#tour-resume');
       await page.waitForSelector('#tour-round:not([hidden])');
-      assert.equal(await page.evaluate(() => window.__miniDrifters.activeVehicle()), 'muscle', 'active Muscle Tour stays locked to Muscle even when Garage is Sport');
+      assert.equal(await page.evaluate(() => window.__miniDrifters.activeVehicle()), 'muscle', 'resumed v0.10.0 Muscle Tour drives Muscle');
       await page.click('#tour-round-leave');
       await page.waitForSelector('#tour-menu:not([hidden])');
       await page.click('#tour-back');

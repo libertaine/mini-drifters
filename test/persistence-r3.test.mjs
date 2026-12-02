@@ -85,6 +85,7 @@ import {
 } from '../src/tour.js';
 import {
   TOUR_STORE_KEY,
+  VEHICLE_TOUR_STORE_KEYS,
   createTourStore,
   bestsKey,
   sameTour,
@@ -305,9 +306,11 @@ test('unknown, retired and malformed vehicle IDs never overwrite Muscle records 
   assert.equal(isPersistenceEnabledForVehicle('street'), true);
   assert.equal(isPersistenceEnabledForVehicle('sport'), true);
   assert.equal(isTourUnlockedForVehicle('muscle'), true);
-  assert.equal(isTourUnlockedForVehicle('sport'), false);
+  assert.equal(isTourUnlockedForVehicle('sport'), true);
+  assert.equal(isTourUnlockedForVehicle('unknown'), false);
   assert.equal(isMedalCalibratedForVehicle('muscle'), true);
-  assert.equal(isMedalCalibratedForVehicle('roadster'), false);
+  assert.equal(isMedalCalibratedForVehicle('roadster'), true);
+  assert.equal(isMedalCalibratedForVehicle('roadster-c'), false);
 
   const storage = memoryStorage(GOLDEN_V010.keys);
   const before = storage.snapshot();
@@ -595,28 +598,38 @@ test('Circuit Tour preserves v0.9.0 and v0.10.0 Muscle saves, locks vehicleId im
   assert.equal(afterMuscle.bests['sprint|club|classic'].finished, 1);
   assert.equal(afterMuscle.history[0].vehicleId, 'muscle');
 
-  // Prepared non-Muscle Tour (for R4) stores vehicleId and partitions bests under 4-part key without touching Muscle!
+  // R4 downgrade-safe separation: non-Muscle Tour stores in its own namespace and partitions bests
+  // under a 4-part key without ever touching Muscle's mini-drifters-tour-v1 key!
+  const muscleRawBeforeRoadster = sNew.getItem(TOUR_STORE_KEY);
   const roadsterTour = { ...createTour({ seed: 888, length: 'sprint', field: 'club', handling: 'classic', vehicleId: 'roadster' }), attempt: 'r1' };
   assert.equal(bestsKey(roadsterTour), 'sprint|club|classic|roadster');
-  assert.equal(storeNew.begin(roadsterTour, afterMuscle.snapshot).ok, true);
+  assert.equal(storeNew.begin(roadsterTour, null).ok, true);
   let rCur = roadsterTour;
   while (rCur.status === 'active') {
     const nxt = recordRound(rCur, { score: 14000 });
     assert.equal(storeNew.update(rCur, nxt).ok, true);
     rCur = nxt;
   }
-  const afterBoth = storeNew.load();
-  assert.equal(afterBoth.status, 'ok');
-  assert.equal(afterBoth.bests['sprint|club|classic'].finished, 1, 'Muscle Tour best untouched');
-  assert.equal(afterBoth.bests['sprint|club|classic|roadster'].finished, 1, 'Roadster Tour best independent');
-  assert.equal(afterBoth.history[0].vehicleId, 'roadster');
-  assert.equal(afterBoth.history[1].vehicleId, 'muscle');
+  assert.equal(sNew.getItem(TOUR_STORE_KEY), muscleRawBeforeRoadster, 'Muscle Tour key stays byte-for-byte untouched by Roadster Tour');
+  const afterMuscleCheck = storeNew.load('muscle');
+  const afterRoadsterCheck = storeNew.load('roadster');
+  assert.equal(afterMuscleCheck.status, 'ok');
+  assert.equal(afterRoadsterCheck.status, 'ok');
+  assert.equal(afterMuscleCheck.bests['sprint|club|classic'].finished, 1, 'Muscle Tour best untouched');
+  assert.equal(afterRoadsterCheck.bests['sprint|club|classic|roadster'].finished, 1, 'Roadster Tour best independent');
+  assert.equal(afterRoadsterCheck.history[0].vehicleId, 'roadster');
+  assert.equal(afterMuscleCheck.history[0].vehicleId, 'muscle');
 
-  // Corrupt 4-part bests keys (e.g., '|muscle' duplicate or retired '|roadster-c') caught as 'corrupt'
-  for (const badKey of ['sprint|club|classic|muscle', 'sprint|club|classic|roadster-c', 'sprint|club|classic|sport|extra']) {
+  // Corrupt bests keys caught as 'corrupt' in both Muscle (must stay strictly 3-part) and non-Muscle (must match 4-part namespace)
+  for (const badKey of ['sprint|club|classic|muscle', 'sprint|club|classic|roadster', 'sprint|club|classic|roadster-c', 'sprint|club|classic|sport|extra']) {
     const parsed = JSON.parse(sNew.getItem(TOUR_STORE_KEY));
     parsed.bests[badKey] = parsed.bests['sprint|club|classic'];
-    assert.equal(readTourStore(JSON.stringify(parsed)).status, 'corrupt', `reject bad bestsKey ${badKey}`);
+    assert.equal(readTourStore(JSON.stringify(parsed), 'muscle').status, 'corrupt', `Muscle namespace rejects ${badKey}`);
+  }
+  for (const badKey of ['sprint|club|classic', 'sprint|club|classic|muscle', 'sprint|club|classic|sport', 'sprint|club|classic|roadster-c']) {
+    const parsed = JSON.parse(sNew.getItem(VEHICLE_TOUR_STORE_KEYS.roadster));
+    parsed.bests[badKey] = parsed.bests['sprint|club|classic|roadster'];
+    assert.equal(readTourStore(JSON.stringify(parsed), 'roadster').status, 'corrupt', `Roadster namespace rejects ${badKey}`);
   }
 });
 
@@ -803,7 +816,9 @@ test('downgrade safety: v0.11.0 storage remains 100% readable by v0.10.0 Muscle 
 
   const ts = createTourStore(() => storage);
   const newMuscleTour = { ...createTour({ seed: 54321, length: 'sprint', field: 'club', handling: 'classic', vehicleId: 'muscle' }), attempt: 'v011-m1' };
-  assert.equal(ts.begin(newMuscleTour, ts.load().snapshot).ok, true);
+  assert.equal(ts.begin(newMuscleTour, ts.load('muscle').snapshot).ok, true);
+  const newSportTour = { ...createTour({ seed: 98765, length: 'sprint', field: 'national', handling: 'revised', vehicleId: 'sport' }), attempt: 'v011-s1' };
+  assert.equal(ts.begin(newSportTour, null).ok, true);
   assert.equal(writeVehiclePreference(storage, 'sport'), true);
 
   // Structural downgrade contract check (always runs, including hosted CI):
@@ -815,36 +830,36 @@ test('downgrade safety: v0.11.0 storage remains 100% readable by v0.10.0 Muscle 
   assert.equal(JSON.parse(storage.getItem(TOUR_STORE_KEY)).version, 1);
   const tourObj = JSON.parse(storage.getItem(TOUR_STORE_KEY));
   for (const key of Object.keys(tourObj.bests)) {
-    assert.equal(key.split('|').length, 3, `R3 Muscle-only Tour keeps 3-part v0.10.0 bests key (${key})`);
+    assert.equal(key.split('|').length, 3, `Muscle Tour key keeps strictly 3-part v0.10.0 bests key (${key})`);
   }
 
-  // Live downgrade verification against actual untouched v0.10.0 checkout if present on disk!
-  const v010Root = 'D:/Projects/mini-drifters';
-  if (existsSync(`${v010Root}/src/records.js`) && existsSync(`${v010Root}/src/tour-store.js`)) {
-    const loadV010 = (rel) => import(pathToFileURL(`${v010Root}/${rel}`).href);
-    const { createRecords: v010Records } = await loadV010('src/records.js');
-    const { createGhostStore: v010Ghosts } = await loadV010('src/ghost-store.js');
-    const { createGymkhanaRecords: v010Gym } = await loadV010('src/gymkhana-records.js');
-    const { createGetawayRecords: v010Getaway } = await loadV010('src/getaway-records.js');
-    const { createDriverRecords: v010Driver } = await loadV010('src/getaway-driver-records.js');
-    const { createTourStore: v010TourStore } = await loadV010('src/tour-store.js');
-    const { recordRound: v010RecordRound } = await loadV010('src/tour.js');
+  // Live downgrade verification: ALWAYS runs against the frozen verbatim v0.10.0 baseline in
+  // test/support/v010/ (portable across every machine & CI), AND cross-checks D:/Projects/mini-drifters when present!
+  async function verifyLiveDowngrade(loadV010, label) {
+    const copy = memoryStorage(storage.snapshot());
+    const { createRecords: v010Records } = await loadV010('records.js');
+    const { createGhostStore: v010Ghosts } = await loadV010('ghost-store.js');
+    const { createGymkhanaRecords: v010Gym } = await loadV010('gymkhana-records.js');
+    const { createGetawayRecords: v010Getaway } = await loadV010('getaway-records.js');
+    const { createDriverRecords: v010Driver } = await loadV010('getaway-driver-records.js');
+    const { createTourStore: v010TourStore } = await loadV010('tour-store.js');
+    const { recordRound: v010RecordRound } = await loadV010('tour.js');
 
-    const oldRec = v010Records(() => storage);
-    assert.equal(oldRec.readOnly, false);
-    assert.equal(oldRec.forTrack('runway-27', 'classic').score, 17500, 'v0.10.0 reads v0.11.0 Muscle record');
+    const oldRec = v010Records(() => copy);
+    assert.equal(oldRec.readOnly, false, `${label}: records writable`);
+    assert.equal(oldRec.forTrack('runway-27', 'classic').score, 17500, `${label}: v0.10.0 reads v0.11.0 Muscle record`);
     assert.equal(oldRec.forTrack('runway-27', 'classic').fastestLap, 41.25);
 
-    const oldGhosts = v010Ghosts(() => storage);
-    assert.equal(oldGhosts.slot('original', 'classic').status, 'ok', 'v0.10.0 reads Muscle reference ghost');
+    const oldGhosts = v010Ghosts(() => copy);
+    assert.equal(oldGhosts.slot('original', 'classic').status, 'ok', `${label}: v0.10.0 reads Muscle reference ghost`);
 
-    assert.equal(v010Gym(() => storage).bestFor('precision-180', 'classic'), GOLDEN_V010.summary.gymkhanaSample.precisionClassic);
-    assert.equal(v010Getaway(() => storage).bestFor('getaway-urban-industrial', 'classic'), GOLDEN_V010.summary.getawaySample.industrialClassic);
-    assert.deepEqual(v010Driver(() => storage).countsFor('getaway-driver-downtown', 'classic'), GOLDEN_V010.summary.driverSample.classic);
+    assert.equal(v010Gym(() => copy).bestFor('precision-180', 'classic'), GOLDEN_V010.summary.gymkhanaSample.precisionClassic);
+    assert.equal(v010Getaway(() => copy).bestFor('getaway-urban-industrial', 'classic'), GOLDEN_V010.summary.getawaySample.industrialClassic);
+    assert.deepEqual(v010Driver(() => copy).countsFor('getaway-driver-downtown', 'classic'), GOLDEN_V010.summary.driverSample.classic);
 
-    const oldTour = v010TourStore(() => storage);
+    const oldTour = v010TourStore(() => copy);
     const oldLoaded = oldTour.load();
-    assert.equal(oldLoaded.status, 'ok', 'v0.10.0 reads v0.11.0 Muscle Tour without corruption');
+    assert.equal(oldLoaded.status, 'ok', `${label}: v0.10.0 reads v0.11.0 Muscle Tour without corruption`);
     assert.equal(oldLoaded.active.code, newMuscleTour.code);
     // v0.10.0 advances a Muscle round & saves a new Muscle record -> non-Muscle v0.11.0 keys survive untouched!
     assert.equal(oldTour.update(oldLoaded.active, v010RecordRound(oldLoaded.active, { score: 9100 })).ok, true);
@@ -852,12 +867,21 @@ test('downgrade safety: v0.11.0 storage remains 100% readable by v0.10.0 Muscle 
     oldRec.handle({ type: 'finish', trackId: 'headland-run', handling: 'classic', runId: 50, completed: 3, score: 13200, bestCombo: 3300 });
 
     // Re-upgrade back to v0.11.0: BOTH the v0.10.0 Muscle additions AND all v0.11.0 Roadster/Sport data survive!
-    const upgradedRec = createRecords(() => storage);
+    const upgradedRec = createRecords(() => copy);
     assert.equal(upgradedRec.forTrack('headland-run', 'classic', 'muscle').score, 13200);
     assert.equal(upgradedRec.forTrack('runway-27', 'classic', 'roadster').score, 8900);
-    assert.equal(createGhostStore(() => storage).slot('original', 'revised', 'sport').status, 'ok');
-    assert.equal(createTourStore(() => storage).load().active.round, 1);
-    assert.equal(readVehiclePreference(storage), 'sport');
+    assert.equal(createGhostStore(() => copy).slot('original', 'revised', 'sport').status, 'ok');
+    const upgradedTour = createTourStore(() => copy);
+    assert.equal(upgradedTour.load('muscle').active.round, 1, `${label}: Muscle Tour progress kept`);
+    assert.equal(upgradedTour.load('sport').active.code, newSportTour.code, `${label}: Sport Tour restored cleanly after downgrade`);
+    assert.equal(readVehiclePreference(copy), 'sport');
+  }
+
+  await verifyLiveDowngrade((file) => import(new URL(`./support/v010/${file}`, import.meta.url).href), 'portable-v010');
+
+  const v010Root = 'D:/Projects/mini-drifters';
+  if (existsSync(`${v010Root}/src/records.js`) && existsSync(`${v010Root}/src/tour-store.js`)) {
+    await verifyLiveDowngrade((file) => import(pathToFileURL(`${v010Root}/src/${file}`).href), 'live-checkout-v010');
   }
 });
 
@@ -945,7 +969,7 @@ test('session config enables persistence for all 4 vehicles on Circuit/Gymkhana 
     assert.equal(tut.lockedToMuscle, true);
 
     const tour = resolveSessionConfig({ mode: 'tour', vehicleId: vid, handlingId: 'revised' });
-    assert.equal(tour.vehicleId, 'muscle');
-    assert.equal(tour.lockedToMuscle, true);
+    assert.equal(tour.vehicleId, vid);
+    assert.equal(tour.lockedToMuscle, false);
   }
 });

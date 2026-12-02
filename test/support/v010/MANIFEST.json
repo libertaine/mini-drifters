@@ -1,0 +1,38 @@
+{
+  "baselineCommit": "9cfffde2cd2ca83d263af9c537c381587aecebaf",
+  "note": "Verbatim v0.10.0 persistence modules extracted from git commit 9cfffde for portable downgrade qualification without requiring D:/Projects/mini-drifters or network access.",
+  "files": {
+    "tour.js": {
+      "originalSha256": "f228e259fde37760ed546a36e3da35566003f5cf24aea0b3e66eb5a69b543ff1",
+      "bytes": 20709
+    },
+    "tour-store.js": {
+      "originalSha256": "b1328fbbee943cbc09a8d5ebedd1a8cf8883886278232e82fa812f8604626194",
+      "bytes": 15846
+    },
+    "records.js": {
+      "originalSha256": "a42ff49e7eafdfbafd874cfa1934c7d36db5f2e2b16c0aef6a0164ea16fcefdd",
+      "bytes": 14991
+    },
+    "ghost.js": {
+      "originalSha256": "5c20ebc84b9a79be8b13d9e56873b4df41d513e52e6dbdef3789de04bdb8f852",
+      "bytes": 6412
+    },
+    "ghost-store.js": {
+      "originalSha256": "3fb84209df607d23a99d7d0b17fa9212dfcf8544daf7db194a5b27b4e46e69fc",
+      "bytes": 15508
+    },
+    "gymkhana-records.js": {
+      "originalSha256": "b5932d58753600d28089257b4c5484a2fb8c9a2911e51ecde303b08f19dd207e",
+      "bytes": 7872
+    },
+    "getaway-records.js": {
+      "originalSha256": "3e50828d0274f5a6f0eaee157d83cfad05523e2622e997a07caf24b8eae1fd82",
+      "bytes": 10181
+    },
+    "getaway-driver-records.js": {
+      "originalSha256": "428bca310ce8801cb54e75956b59c7d242dcd5821670cf9cc2ec4d669e0a2277",
+      "bytes": 7416
+    }
+  }
+}

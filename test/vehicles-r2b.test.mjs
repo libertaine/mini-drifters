@@ -726,10 +726,10 @@ test('R3 vehicle persistence saves all 4 vehicles independently while keeping Mu
 });
 
 // =============================================================================
-// 8. Gameplay Mode Compatibility & Temporary Restrictions
+// 8. Gameplay Mode Compatibility & Tutorial Boundary (R4: Tour unlocked for all 4 vehicles)
 // =============================================================================
-test('session config enforces temporary R2B restrictions on Tutorial and Tour while supporting Circuit, Practice, Gymkhana, and Getaway', () => {
-  assert.deepEqual(MUSCLE_ONLY_MODES, ['tutorial', 'tour']);
+test('session config enforces Muscle Classic on Tutorial while supporting Circuit, Tour, Practice, Gymkhana, and Getaway for all 4 vehicles', () => {
+  assert.deepEqual(MUSCLE_ONLY_MODES, ['tutorial']);
   assert.equal(normalizeVehicleId('sport'), 'sport');
   assert.equal(normalizeVehicleId('invalid'), 'muscle');
 
@@ -739,9 +739,9 @@ test('session config enforces temporary R2B restrictions on Tutorial and Tour wh
   assert.equal(tut.lockedToMuscle, true);
 
   const tour = resolveSessionConfig({ mode: 'tour', handlingId: 'revised', vehicleId: 'roadster' });
-  assert.equal(tour.vehicle, MUSCLE_VEHICLE);
+  assert.equal(tour.vehicle, ROADSTER_VEHICLE);
   assert.equal(tour.handling, POWER);
-  assert.equal(tour.lockedToMuscle, true);
+  assert.equal(tour.lockedToMuscle, false);
 
   const circuit = resolveSessionConfig({ mode: 'normal', handlingId: 'revised', vehicleId: 'sport' });
   assert.equal(circuit.vehicle, SPORT_VEHICLE);

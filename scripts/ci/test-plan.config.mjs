@@ -60,6 +60,9 @@ export const SUITES = Object.freeze({
   // v0.11.0 R3A end-to-end vehicle identity regression across all 8 vehicle/handling combos, restricted modes, keyboard and controller.
   // Placed in `circuits` to keep the four parallel CI jobs balanced.
   'test:vehicle-identity-r3a:browser': { file: 'test/vehicle-identity-r3a-browser.mjs', group: 'circuits', seconds: 60, about: 'v0.11.0 R3A end-to-end vehicle identity across all 8 vehicle/handling combos, restricted modes, keyboard and controller' },
+  // v0.11.0 R4 multi-vehicle Circuit Tour, downgrade-safe Tour namespaces, calibrated Gymkhana/Getaway medals, and expanded ghost silhouettes.
+  // Placed in `menus-input` to keep the four parallel CI jobs balanced.
+  'test:gameplay-r4:browser': { file: 'test/gameplay-r4-browser.mjs', group: 'menus-input', seconds: 55, about: 'v0.11.0 R4 multi-vehicle Circuit Tour, calibrated Gymkhana/Getaway medals, controller flow and expanded ghost silhouettes' },
 });
 
 // The parallel jobs, in the order they are listed in the run. Hosted run 45535149476 totals (s):
@@ -82,18 +85,19 @@ export const DEPLOYED = Object.freeze([
 // toggle, or audio() snapshots), for changes to the engine itself.
 const AUDIO_SUITES = ['test:gameplay-audio:browser', 'test:radio:browser', 'test:wheelspin:browser', 'test:showmanship:browser',
   'test:tutorial:browser', 'test:menus:browser', 'test:controller:browser', 'test:tracks:browser', 'test:handling:browser',
-  'test:reference-ghost:browser', 'test:r2-polish:browser', 'test:vehicles-r2b:browser', 'test:garage-r2c:browser', 'test:vehicle-identity-r3a:browser'];
+  'test:reference-ghost:browser', 'test:r2-polish:browser', 'test:vehicles-r2b:browser', 'test:garage-r2c:browser',
+  'test:vehicle-identity-r3a:browser', 'test:gameplay-r4:browser'];
 // Suites that drive a mocked Gamepad (navigator.getGamepads).
 const CONTROLLER_SUITES = ['test:controller:browser', 'test:categories:browser', 'test:dockyard-slalom:browser', 'test:getaway:browser',
   'test:gymkhana:browser', 'test:handling:browser', 'test:medals:browser', 'test:records:browser', 'test:reference-ghost:browser',
   'test:getaway-driver:browser', 'test:circuits-r1:browser', 'test:tour:browser', 'test:vehicles-r2b:browser', 'test:garage-r2c:browser',
-  'test:vehicle-identity-r3a:browser'];
+  'test:vehicle-identity-r3a:browser', 'test:gameplay-r4:browser'];
 // Everything that opens the Gymkhana or Getaway sheets, HUD or results.
 const CHALLENGE_SUITES = ['test:gymkhana:browser', 'test:medals:browser', 'test:categories:browser', 'test:getaway:browser',
   'test:showmanship:browser', 'test:getaway-records:browser', 'test:dockyard-slalom:browser', 'test:getaway-driver:browser',
-  'test:r2-polish:browser'];
+  'test:r2-polish:browser', 'test:gameplay-r4:browser'];
 const GETAWAY_SUITES = ['test:getaway:browser', 'test:showmanship:browser', 'test:getaway-records:browser', 'test:categories:browser',
-  'test:getaway-driver:browser', 'test:r2-polish:browser'];
+  'test:getaway-driver:browser', 'test:r2-polish:browser', 'test:gameplay-r4:browser'];
 
 // Path rules. `paths` are globs: `*` stays within a folder, `**` crosses folders. A file can
 // match several rules: the highest tier wins and the suites add up. A changed file no rule
@@ -135,7 +139,7 @@ export const RULES = Object.freeze([
   { id: 'radio', tier: 2, paths: ['src/radio.js', 'radio/*/**'], suites: ['test:radio:browser', 'test:gameplay-audio:browser'], why: 'Radio playback and its music files' },
   { id: 'audio-voices', tier: 2, why: 'Engine, tyre and impact voices inside the sound engine',
     paths: ['src/audio-voices.js', 'src/audio-telemetry.js', 'src/vehicle-audio.js', 'src/coyote.js', 'src/coyote-model.js', 'src/getaway-sfx.js'],
-    suites: ['test:gameplay-audio:browser', 'test:wheelspin:browser', 'test:showmanship:browser', 'test:radio:browser', 'test:r2-polish:browser', 'test:vehicles-r2b:browser', 'test:vehicle-identity-r3a:browser'] },
+    suites: ['test:gameplay-audio:browser', 'test:wheelspin:browser', 'test:showmanship:browser', 'test:radio:browser', 'test:r2-polish:browser', 'test:vehicles-r2b:browser', 'test:vehicle-identity-r3a:browser', 'test:gameplay-r4:browser'] },
   { id: 'audio-engine', tier: 2, paths: ['src/audio.js'], suites: AUDIO_SUITES, why: 'The sound engine, which several suites check the state of' },
   { id: 'audio-assets', tier: 2, why: 'Published engine, tyre and busted voice recordings',
     paths: ['audio-lab/assets/tire-foley.mp3', 'audio-lab/assets/busted-voice.wav', 'audio-lab/assets/coyote-local/**'],
@@ -143,14 +147,14 @@ export const RULES = Object.freeze([
   { id: 'audio-lab', tier: 2, why: 'The development audio lab, which is not published',
     paths: ['audio-lab/*.js', 'audio-lab/*.html', 'audio-lab/*.css', 'audio-lab/assets/engine-*.wav'], suites: ['test:audio:browser', 'test:coyote:browser'] },
   { id: 'local-server', tier: 2, paths: ['server.mjs'], suites: ['test:audio:browser', 'test:coyote:browser', 'test:gameplay-audio:browser', 'test:vehicles-r2b:browser'], why: 'The local server, which these suites start' },
-  { id: 'garage-ui', tier: 2, paths: ['src/garage-ui.js'], suites: ['test:garage-r2c:browser', 'test:vehicles-r2b:browser', 'test:vehicle-identity-r3a:browser'], why: 'Production Garage vehicle selector UI and paddock showcase' },
+  { id: 'garage-ui', tier: 2, paths: ['src/garage-ui.js'], suites: ['test:garage-r2c:browser', 'test:vehicles-r2b:browser', 'test:vehicle-identity-r3a:browser', 'test:gameplay-r4:browser'], why: 'Production Garage vehicle selector UI and paddock showcase' },
   { id: 'controller', tier: 2, paths: ['src/controller.js'], suites: CONTROLLER_SUITES, why: 'Gamepad reading, used by the suites that mock a controller' },
   { id: 'tyre-effects', tier: 2, paths: ['src/tyre-effects.js'], suites: ['test:wheelspin:browser'], why: 'Smoke and rubber drawing, measured by the wheelspin suite' },
   { id: 'scenery-draw', tier: 2, paths: ['src/scenery-draw.js'], suites: ['test:environment:browser', 'test:tracks:browser', 'test:dockyard-slalom:browser', 'test:r2-polish:browser', 'test:circuits-r1:browser'], why: 'Drawing of circuit scenery (not its collision shapes)' },
   { id: 'challenge-ui', tier: 2, paths: ['src/gymkhana-ui.js', 'src/gymkhana-draw.js'], suites: [...CHALLENGE_SUITES, 'test:menus:browser', 'test:controller:browser'],
     why: 'The Gymkhana and Getaway sheets, HUD, results and drawing' },
   { id: 'getaway-draw', tier: 2, paths: ['src/getaway-urban-draw.js'], suites: GETAWAY_SUITES, why: 'Drawing of the Getaway city' },
-  { id: 'tour-ui', tier: 2, paths: ['src/tour-ui.js'], suites: ['test:tour:browser', 'test:analytics:browser', 'test:vehicle-identity-r3a:browser'], why: 'The Circuit Tour sheets, Joker panel and HUD panel (the analytics suite drives a Tour round)' },
+  { id: 'tour-ui', tier: 2, paths: ['src/tour-ui.js'], suites: ['test:tour:browser', 'test:analytics:browser', 'test:vehicle-identity-r3a:browser', 'test:gameplay-r4:browser'], why: 'The Circuit Tour sheets, Joker panel and HUD panel (the analytics suite drives a Tour round)' },
 
   // --- Tier 1: nothing the browser runs changes --------------------------------------------------
   { id: 'docs', tier: 1, paths: ['README.md', 'docs/**', 'research/**', 'LICENSE', 'LICENSE-AUDIO.md'], why: 'Documentation, research reports, README media and licences (the publishing checks read some of them)' },

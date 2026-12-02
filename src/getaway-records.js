@@ -36,10 +36,15 @@ export const MAX_SHOWMANSHIP = 1_000_000;
 const object = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 export const validShowmanship = (v) => Number.isSafeInteger(v) && v >= 0 && v <= MAX_SHOWMANSHIP;
 
-// The medal a Showmanship score earns in an environment and handling mode, from the environment's
-// accepted targets: 'gold' | 'silver' | 'bronze', or null for no score (a failed run, no record).
-export function getawayMedal(def, handlingId, value) {
-  const targets = def?.medalTargets?.[handlingId] ?? null;
+// The medal a Showmanship score earns in an environment, handling mode and vehicle, from the
+// environment's accepted targets: 'gold' | 'silver' | 'bronze', or null for no score.
+// Omitted vehicleId defaults to 'muscle'; unknown/retired IDs return null (never fall back to Muscle).
+export function getawayMedal(def, handlingId, value, vehicleId = DEFAULT_VEHICLE_ID) {
+  const vid = resolveStorageReadVehicleId(vehicleId);
+  if (!vid) return null;
+  const targets = vid === DEFAULT_VEHICLE_ID
+    ? (def?.medalTargets?.[handlingId] ?? null)
+    : (def?.vehicleMedalTargets?.[vid]?.[handlingId] ?? null);
   if (!targets || !Number.isFinite(value) || value < 0) return null;
   return MEDALS.find((medal) => Math.round(value) >= targets[medal]) ?? null;
 }

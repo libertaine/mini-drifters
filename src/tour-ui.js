@@ -2,6 +2,7 @@
 // tour.js, what is saved is tour-store.js, and main.js decides when.
 import {
   TOUR_LENGTHS, TOUR_FIELDS, RIVALS, PLAYER_ID, SERIES_POINTS, JOKER_MULTIPLIER,
+  TOUR_DEFAULT_VEHICLE_ID, tourVehicleId,
   standing, standings, roundTable, tourOutcome, titleOpen, roundStakes,
   roundMultiplier, jokerState, pointsBreakdown,
 } from './tour.js';
@@ -19,7 +20,7 @@ export const JOKER_HEADLINE = 'Double your championship points in one round. Cho
 export const JOKER_RULES = 'One per Tour. Play it on a round’s sheet before you drive, in any round but the final, which already counts double for everyone. Save it for a circuit you’re strong on.';
 const JOKER_BADGE = { available: 'Joker available', selected: `Joker selected ×${JOKER_MULTIPLIER}`, used: 'Joker used', locked: 'Joker unused' };
 
-export function createTourUi({ $, trackName, trackMeta, formatNumber, onChoice }) {
+export function createTourUi({ $, trackName, trackMeta, vehicleName = () => 'Muscle', formatNumber, onChoice }) {
   const setText = (id, text) => { const el = $(id); if (el.textContent !== text) el.textContent = text; };
 
   // --- The Tour sheet's two choices, built once like the title's handling modes. -------------
@@ -66,7 +67,14 @@ export function createTourUi({ $, trackName, trackMeta, formatNumber, onChoice }
   }
 
   const colorOf = (id) => (id === PLAYER_ID ? '#ffb627' : RIVAL[id]?.color ?? '#b8b3a5');
-  const settings = (t) => `${TOUR_LENGTHS[t.length].name} · ${TOUR_FIELDS[t.field].name} · ${t.handling === 'revised' ? 'Power' : 'Classic'}`;
+  const tourVehicleLabel = (t) => vehicleName(tourVehicleId(t) ?? TOUR_DEFAULT_VEHICLE_ID);
+  const isMuscleTour = (t) => (tourVehicleId(t) ?? TOUR_DEFAULT_VEHICLE_ID) === TOUR_DEFAULT_VEHICLE_ID;
+  const settings = (t) => (isMuscleTour(t)
+    ? `${TOUR_LENGTHS[t.length].name} · ${TOUR_FIELDS[t.field].name} · ${t.handling === 'revised' ? 'Power' : 'Classic'}`
+    : `${TOUR_LENGTHS[t.length].name} · ${TOUR_FIELDS[t.field].name} · ${tourVehicleLabel(t)} · ${t.handling === 'revised' ? 'Power' : 'Classic'}`);
+  const settingsWithVehicle = (t, vName = tourVehicleLabel(t)) => (isMuscleTour(t)
+    ? `${settings(t)} · ${vName}`
+    : settings(t));
 
   function standingsRows(t, before = null) {
     const after = standings(t);
@@ -147,7 +155,7 @@ export function createTourUi({ $, trackName, trackMeta, formatNumber, onChoice }
     inputs,
     groupOf: (input) => input?.dataset?.group ?? null,
 
-    renderMenu({ choice, handlingName, handlingId, active, windowFinal, savedElsewhere, bests, notice, storeNote, device }) {
+    renderMenu({ choice, handlingName, handlingId, vehicleId = TOUR_DEFAULT_VEHICLE_ID, active, windowFinal, savedElsewhere, otherActives = [], bests, notice, storeNote, device }) {
       for (const [group, list] of Object.entries(inputs)) for (const input of list) input.checked = input.value === choice[group];
       const pill = $('tour-handling');
       pill.dataset.handling = handlingId;
@@ -155,9 +163,19 @@ export function createTourUi({ $, trackName, trackMeta, formatNumber, onChoice }
       const length = TOUR_LENGTHS[choice.length];
       const field = TOUR_FIELDS[choice.field];
       setText('tour-choice-note', `${length.rounds} circuits, three laps each (about ${length.rounds === 4 ? '10' : '20'} minutes). Places score ${SERIES_POINTS.join('-')}, and the final round counts double for everyone. ${plural(length.restarts, 'restart')} for the whole Tour. ${field.name}: ${field.summary}`);
-      const best = bests?.[bestsKey({ ...choice, handling: handlingId })];
-      setText('tour-best', !bests ? '' : !best ? `No ${length.name} finished here yet.`
+      const best = bests?.[bestsKey({ ...choice, handling: handlingId, vehicleId })];
+      const bestScope = vehicleId === TOUR_DEFAULT_VEHICLE_ID ? length.name : `${vehicleName(vehicleId)} ${length.name}`;
+      setText('tour-best', !bests ? '' : !best ? `No ${bestScope} finished here yet.`
         : `Here: ${plural(best.finished, 'Tour')} finished · ${plural(best.champion, 'title')} · best finish ${best.bestPlace ? ordinal(best.bestPlace) : '--'} · best ${pts(best.bestPoints ?? 0)}`);
+      const otherEl = $('tour-other-active');
+      if (otherEl) {
+        const list = otherActives.filter((entry) => entry?.active);
+        otherEl.hidden = list.length === 0;
+        const summary = list.map((entry) => `${vehicleName(entry.vehicleId)} (R${entry.active.round + 1}/${entry.active.lineup.length})`).join(', ');
+        setText('tour-other-active', list.length
+          ? `Other active Tours: ${summary} — switch car in Garage to resume.`
+          : '');
+      }
       const box = $('tour-continue');
       box.hidden = !active && !windowFinal;
       $('tour-retire').hidden = !active;
@@ -168,7 +186,7 @@ export function createTourUi({ $, trackName, trackMeta, formatNumber, onChoice }
         const saved = savedElsewhere;
         setText('tour-saved-elsewhere', `Saved Tour: ${settings(saved)} · code ${saved.code} · Round ${saved.round + 1} of ${saved.lineup.length}: ${trackName(saved.lineup[saved.round])}. The window Tour has separate progress.`);
       }
-      if (windowFinal) setText('tour-continue-text', 'Finished Tour held in this window.');
+      if (windowFinal) setText('tour-continue-text', `Finished ${vehicleName(vehicleId)} Tour held in this window.`);
       if (active) {
         const s = standings(active).find((r) => r.player);
         const where = active.results.length === 0 ? 'Not started' : `${ordinal(s.position)} on ${pts(s.points)}`;
@@ -179,14 +197,15 @@ export function createTourUi({ $, trackName, trackMeta, formatNumber, onChoice }
       setText('tour-store-note', storeNote ?? '');
     },
 
-    renderIntro(t, { jokerArmed, pb, vehicleName = 'Muscle', garageVehicleName = null }) {
+    renderIntro(t, { jokerArmed, pb, vehicleName: explicitVehicleName = null, garageVehicleName = null }) {
       const i = t.round;
       const id = t.lineup[i];
       const meta = trackMeta(id);
+      const vName = explicitVehicleName ?? tourVehicleLabel(t);
       const mult = roundMultiplier(t, i) * (jokerArmed ? JOKER_MULTIPLIER : 1);
       $('tour-round').style.setProperty('--track-accent', meta.accent);
       $('tour-round').dataset.joker = jokerArmed ? 'true' : 'false';
-      setText('tour-round-eyebrow', `${settings(t)} · ${vehicleName} · Round ${i + 1} of ${t.lineup.length}${i === t.lineup.length - 1 ? ' · Final round · double points' : ''}`);
+      setText('tour-round-eyebrow', `${settingsWithVehicle(t, vName)} · Round ${i + 1} of ${t.lineup.length}${i === t.lineup.length - 1 ? ' · Final round · double points' : ''}`);
       setText('tour-round-title', trackName(id));
       setText('tour-round-venue', meta.blurb);
       setText('tour-marks-head', mult > 1 ? `Scores to beat · your points ×${mult}` : 'Scores to beat');
@@ -199,9 +218,12 @@ export function createTourUi({ $, trackName, trackMeta, formatNumber, onChoice }
         : standingsRows(t));
       setText('tour-lineup', `Lineup: ${t.lineup.map((id, k) => (k === i ? `[${trackName(id)}]` : trackName(id))).join(' → ')}`);
       setText('tour-stakes', stakesText(t, jokerArmed));
-      setText('tour-round-pb', pb === null ? 'No personal best here yet in this handling.' : `Your best score here: ${formatNumber(pb)}.`);
-      const vehicleNote = garageVehicleName
-        ? `Circuit Tour runs ${vehicleName} (${garageVehicleName} stays saved for Tracks). `
+      const pbScope = (tourVehicleId(t) ?? TOUR_DEFAULT_VEHICLE_ID) === TOUR_DEFAULT_VEHICLE_ID
+        ? 'No personal best here yet in this handling.'
+        : `No ${vName} personal best here yet in this handling.`;
+      setText('tour-round-pb', pb === null ? pbScope : `Your best score here: ${formatNumber(pb)}.`);
+      const vehicleNote = garageVehicleName && garageVehicleName !== vName
+        ? `This championship drives ${vName} (${garageVehicleName} stays selected in Garage). `
         : '';
       setText('tour-round-note', `${vehicleNote}${plural(t.restartsLeft, 'restart')} left for the Tour. You drive last.`);
       renderJoker(t, jokerArmed);
@@ -213,7 +235,7 @@ export function createTourUi({ $, trackName, trackMeta, formatNumber, onChoice }
       const id = r.trackId;
       $('tour-result').dataset.place = r.position ?? '';
       $('tour-result').dataset.joker = r.joker ? 'true' : 'false';
-      setText('tour-result-eyebrow', `${settings(t)} · Round ${i + 1} of ${t.lineup.length} · ${trackName(id)}`);
+      setText('tour-result-eyebrow', `${settingsWithVehicle(t)} · Round ${i + 1} of ${t.lineup.length} · ${trackName(id)}`);
       setText('tour-result-title', r.dnf ? 'Did not finish' : r.position === 1 ? 'Round win' : `${ordinal(r.position)} in the round`);
       setText('tour-result-line', `${formatNumber(r.score)} drift points · ${breakdownText(t, i)}`);
       fill('tour-result-round', roundTable(t, i).map((row) => ({ place: ordinal(row.position), name: row.name, color: colorOf(row.id), score: row.dnf ? 'DNF' : formatNumber(row.score),
@@ -234,7 +256,7 @@ export function createTourUi({ $, trackName, trackMeta, formatNumber, onChoice }
       const o = tourOutcome(t);
       const sheet = $('tour-final');
       sheet.dataset.trophy = o.trophy ?? '';
-      setText('tour-final-eyebrow', `${settings(t)} · Tour code ${t.code}`);
+      setText('tour-final-eyebrow', `${settingsWithVehicle(t)} · Tour code ${t.code}`);
       setText('tour-final-title', o.place === 1 ? 'Tour champion' : o.place === 2 ? 'Runner-up' : o.place === 3 ? 'Third overall' : `Finished ${ordinal(o.place)}`);
       const wins = t.results.filter((r) => r.position === 1).length;
       setText('tour-final-line', `${pts(o.points)} · ${plural(wins, 'round win')}${o.sweep ? ' · Clean sweep' : ''}`);

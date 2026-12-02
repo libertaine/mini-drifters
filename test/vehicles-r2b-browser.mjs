@@ -280,8 +280,8 @@ async function checkBrowser(name, engine) {
       await page.click('#tour-open');
       await page.click('#tour-start');
       await page.waitForFunction(() => window.__miniDrifters.tour().live === true);
-      assert.equal(await page.evaluate(() => window.__miniDrifters.activeVehicle()), 'muscle', 'Circuit Tour locks to Muscle until R3/R4');
-      const switchRes = await page.evaluate(() => window.__miniDrifters.selectVehicle('sport'));
+      assert.equal(await page.evaluate(() => window.__miniDrifters.activeVehicle()), 'sport', 'R4 Circuit Tour runs selected Sport vehicle');
+      const switchRes = await page.evaluate(() => window.__miniDrifters.selectVehicle('muscle'));
       assert.equal(switchRes.ok, false);
       assert.equal(switchRes.reason, 'tour-locked');
 

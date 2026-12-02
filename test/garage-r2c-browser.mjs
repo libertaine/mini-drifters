@@ -161,9 +161,9 @@ async function checkBrowser(name, engine) {
       const stageHashes = new Map();
       for (const [idx, vid, expectedTourLocked] of [
         [0, 'muscle', 'false'],
-        [1, 'roadster', 'true'],
-        [2, 'street', 'true'],
-        [3, 'sport', 'true'],
+        [1, 'roadster', 'false'],
+        [2, 'street', 'false'],
+        [3, 'sport', 'false'],
       ]) {
         await page.keyboard.press(`Digit${idx + 1}`);
         await page.waitForFunction((v) => window.__miniDrifters.selectedVehicle() === v, vid);
@@ -261,7 +261,8 @@ async function checkBrowser(name, engine) {
       assert.equal(await page.locator('#gymkhana-vehicle').textContent(), 'Roadster · V');
       assert.equal(await page.locator('#gymkhana-records-note').textContent(), '', 'Roadster Gymkhana storage is writable in R3');
       assert.match(await page.locator('#challenge-best-label').textContent(), /Personal best · Roadster/i);
-      assert.match(await page.locator('#challenge-next').textContent(), /No Roadster personal best here yet.*future balance update/i);
+      assert.match(await page.locator('#challenge-next').textContent(), /No medal yet\. Bronze:/i);
+      assert.equal(await page.locator('#challenge-targets li').count(), 3, 'Roadster shows calibrated medal targets in R4');
       await page.keyboard.press('KeyV');
       await page.waitForSelector('#garage-menu:not([hidden])');
       assert.match(await page.locator('#garage-drive').textContent(), /Back to Gymkhana/);
@@ -271,11 +272,16 @@ async function checkBrowser(name, engine) {
       assert.equal(await page.locator('#gymkhana-vehicle').textContent(), 'Sport · V');
       await page.click('#gymkhana-back');
 
-      // Circuit Tour lock pill: visible when Sport selected, hidden when Muscle selected
+      // Circuit Tour vehicle pill: shows active vehicle & opens Garage returning to Circuit Tour (R4)
       await page.click('#tour-open');
       await page.waitForSelector('#tour-menu:not([hidden])');
       assert.equal(await page.locator('#tour-vehicle').isVisible(), true);
-      assert.match(await page.locator('#tour-vehicle').textContent(), /Muscle · Circuit Tour runs Muscle/);
+      assert.equal(await page.locator('#tour-vehicle').textContent(), 'Sport · V');
+      await page.click('#tour-vehicle');
+      await page.waitForSelector('#garage-menu:not([hidden])');
+      assert.match(await page.locator('#garage-drive').textContent(), /Back to Circuit Tour/);
+      await page.click('#garage-drive');
+      await page.waitForSelector('#tour-menu:not([hidden])');
       await page.click('#tour-back');
 
       // How to Play documents V shortcut
@@ -303,10 +309,11 @@ async function checkBrowser(name, engine) {
       await page.waitForFunction(() => window.__miniDrifters);
       assert.equal(await page.evaluate(() => window.__miniDrifters.selectedVehicle()), 'muscle');
       assert.equal(await page.locator('#garage-active-chip').textContent(), 'Muscle · V');
-      // Verify Tour pill is hidden when Muscle is active
+      // Verify Tour pill shows Muscle · V when Muscle is active (R4 multi-vehicle Circuit Tour)
       await page.click('#tour-open');
       await page.waitForSelector('#tour-menu:not([hidden])');
-      assert.equal(await page.locator('#tour-vehicle').isVisible(), false, 'Tour lock pill stays hidden on Muscle');
+      assert.equal(await page.locator('#tour-vehicle').isVisible(), true, 'Tour vehicle pill shown for Muscle');
+      assert.equal(await page.locator('#tour-vehicle').textContent(), 'Muscle · V');
 
       assert.deepEqual(errors, [], `${name} errors`);
       assert.deepEqual(external, [], `${name} external requests`);

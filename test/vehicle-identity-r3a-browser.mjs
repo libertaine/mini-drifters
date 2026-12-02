@@ -504,30 +504,32 @@ async function checkBrowser(name, engine) {
       await selectInGarageAndReturnToTitle(page, 'sport', 'revised');
       assert.equal(await page.evaluate(() => localStorage.getItem('mini-drifters-vehicle')), 'sport');
 
-      // Open Circuit Tour -> verify pre-session communication on BOTH Tour menu and Tour round intro
+      // Open Circuit Tour -> R4 shows Sport · V + notes Muscle's active saved v0.10.0 Tour separately
       await page.click('#tour-open');
       await page.waitForSelector('#tour-menu:not([hidden])');
       assert.equal(await page.locator('#tour-vehicle').isVisible(), true, `${name}: Tour menu vehicle pill visible`);
-      assert.match(await page.locator('#tour-vehicle').textContent(), /Muscle · Circuit Tour runs Muscle.*Sport kept for Tracks/);
+      assert.equal(await page.locator('#tour-vehicle').textContent(), 'Sport · V');
+      assert.match(await page.locator('#tour-other-active').textContent(), /Other active Tours: Muscle/);
 
-      // Resume existing v0.10.0 Muscle Tour -> check Round Intro communication BEFORE clicking Drive
-      await page.click('#tour-resume');
+      // Start a Sport Power Circuit Tour -> check Round Intro shows Sport + Power and does NOT touch Muscle Tour key
+      const muscleTourRawBefore = await page.evaluate(() => localStorage.getItem('mini-drifters-tour-v1'));
+      await page.click('#tour-start');
       await page.waitForSelector('#tour-round:not([hidden])');
-      assert.match(await page.locator('#tour-round-eyebrow').textContent(), /Muscle · Round \d+ of \d+/);
-      assert.match(await page.locator('#tour-round-note').textContent(), /Circuit Tour runs Muscle \(Sport stays saved for Tracks\)/);
+      assert.match(await page.locator('#tour-round-eyebrow').textContent(), /Sport · Power · Round 1 of 4/);
 
-      // Drive Tour round -> verify actual Muscle physics, orange pixels & Coyote audio while Sport pref stays intact
+      // Drive Tour round -> verify actual Sport physics, blue coupe pixels & Turbo I4 audio!
       await page.click('#tour-drive');
       await page.waitForFunction(() => window.__miniDrifters.game.paused === false);
       await page.waitForTimeout(90);
       const tourTrack = await page.evaluate(() => window.__miniDrifters.game.track.id);
       const tourDiag = await readSessionDiagnostics(page);
-      assertSessionMatches(tourDiag, { vehicleId: 'muscle', handlingId: 'revised', trackId: tourTrack, label: `${name} Tour round` });
-      assertVehiclePixels(await sampleViewCanvas(page), 'muscle', `${name} Tour round render`);
-      assert.equal(tourDiag.selectedVehicle, 'sport', `${name}: Tour never overwrites selectedVehicle`);
-      assert.equal(await page.evaluate(() => localStorage.getItem('mini-drifters-vehicle')), 'sport', `${name}: Tour never overwrites preference`);
+      assertSessionMatches(tourDiag, { vehicleId: 'sport', handlingId: 'revised', trackId: tourTrack, label: `${name} Sport Tour round` });
+      assertVehiclePixels(await sampleViewCanvas(page), 'sport', `${name} Sport Tour round render`);
+      assert.equal(tourDiag.selectedVehicle, 'sport', `${name}: Tour keeps selectedVehicle Sport`);
+      assert.equal(await page.evaluate(() => localStorage.getItem('mini-drifters-tour-v1')), muscleTourRawBefore, `${name}: Muscle Tour key untouched by Sport Tour`);
+      assert.ok(await page.evaluate(() => !!localStorage.getItem('mini-drifters-tour-sport-v1')), `${name}: Sport Tour saved in dedicated key`);
 
-      // Leave Circuit Tour back to Title -> verify audio.vehicleId restored to Sport (not clobbered to Muscle!)
+      // Leave Circuit Tour back to Title -> verify audio.vehicleId stays Sport and Garage pref intact
       await page.keyboard.press('KeyP');
       await page.waitForFunction(() => window.__miniDrifters.game.paused === true);
       await page.click('#paused .return-title');

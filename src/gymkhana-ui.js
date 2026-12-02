@@ -7,6 +7,7 @@ import {
   medalTargets, missedTargetBy, needsMillisecondDisplay, nextMedal,
 } from './medals.js';
 import { cueForGame, cueText, turnBearing } from './getaway-nav.js';
+import { urbanTargets } from './getaway-urban.js';
 import { getawayMedal } from './getaway-records.js';
 import { isDriver, updateDriverMeter, updateDriverHud, driverNavText, driverNavGoal, driverBanner, showDriverResults, showDriverMenu, driverNote } from './getaway-driver-ui.js';
 import { DEFAULT_VEHICLE_ID, MUSCLE_VEHICLE } from './vehicles.js';
@@ -27,19 +28,19 @@ function setText(el, text) {
 
 // Getaway bests are kept by getaway-records.js and each environment supplies its own medal targets.
 const isGetaway = (def) => def?.layout === 'urban';
-const chaseTargets = (def, handlingId) => def.medalTargets?.[handlingId] ?? null;
+const chaseTargets = (def, handlingId, vehicleId = DEFAULT_VEHICLE_ID) => urbanTargets(def, handlingId, vehicleId);
 const chaseMedal = getawayMedal;
-const medalOf = (def, handlingId, value) => (isGetaway(def) ? chaseMedal(def, handlingId, value) : medalFor(def, handlingId, value));
-const targetsOf = (def, handlingId) => (isGetaway(def) ? chaseTargets(def, handlingId) : medalTargets(def, handlingId));
-function nextOf(def, handlingId, value) {
-  if (!isGetaway(def)) return nextMedal(def, handlingId, value);
-  const targets = chaseTargets(def, handlingId);
+const medalOf = (def, handlingId, value, vehicleId = DEFAULT_VEHICLE_ID) => (isGetaway(def) ? chaseMedal(def, handlingId, value, vehicleId) : medalFor(def, handlingId, value, vehicleId));
+const targetsOf = (def, handlingId, vehicleId = DEFAULT_VEHICLE_ID) => (isGetaway(def) ? chaseTargets(def, handlingId, vehicleId) : medalTargets(def, handlingId, vehicleId));
+function nextOf(def, handlingId, value, vehicleId = DEFAULT_VEHICLE_ID) {
+  if (!isGetaway(def)) return nextMedal(def, handlingId, value, vehicleId);
+  const targets = chaseTargets(def, handlingId, vehicleId);
   if (!targets) return null;
-  const rank = medalRank(chaseMedal(def, handlingId, value));
+  const rank = medalRank(chaseMedal(def, handlingId, value, vehicleId));
   const medal = [...MEDALS].reverse().find((m) => medalRank(m) > rank);
   return medal ? { medal, target: targets[medal] } : null;
 }
-const formatValue = (def, handlingId, value) => (isGetaway(def) ? (value === null || value === undefined ? '--' : formatNumber(value)) : formatMedalValue(def, handlingId, value));
+const formatValue = (def, handlingId, value, vehicleId = DEFAULT_VEHICLE_ID) => (isGetaway(def) ? (value === null || value === undefined ? '--' : formatNumber(value)) : formatMedalValue(def, handlingId, value, vehicleId));
 
 // --- Medals (medals.js decides them; this only shows them) ------------------------------------
 // A medal is shown as a disc carrying its initial beside its name, so it never rests on colour.
@@ -70,9 +71,9 @@ function showMedal(el, medal, words) {
   el.replaceChildren(...(medal ? [medalBadge(medal)] : []), ...(words ? [document.createTextNode(words)] : []));
 }
 // What the next medal takes, from a saved best (or none). '' when there are no targets.
-function nextLine(def, handlingId, best) {
-  const next = nextOf(def, handlingId, best);
-  if (!targetsOf(def, handlingId)) return '';
+function nextLine(def, handlingId, best, vehicleId = DEFAULT_VEHICLE_ID) {
+  const next = nextOf(def, handlingId, best, vehicleId);
+  if (!targetsOf(def, handlingId, vehicleId)) return '';
   if (!next) return `Gold held with this handling.`;
   return `Next: ${MEDAL_NAMES[next.medal]}, ${targetText(def, next.target)}.${shortBy(def, best, next.target)}`;
 }
@@ -354,22 +355,22 @@ export function createGymkhanaUi({ records, getawayRecords, driverRecords, onCho
       const kindWord = isGetaway(def) ? 'Showmanship' : def.kind === 'time' ? 'Time' : 'Score';
       setText($('challenge-best-label'), isMuscle ? `Personal best · ${kindWord}` : `Personal best · ${v.identity.shortName} · ${kindWord}`);
       const best = bestOf(def, handling.id, vehicleId);
-      setText($('challenge-best'), formatValue(def, handling.id, best));
+      setText($('challenge-best'), formatValue(def, handling.id, best, vehicleId));
 
-      // Medals: Muscle shows calibrated v0.10.0 medals & targets; non-Muscle vehicles save raw
-      // personal bests independently without misleading uncalibrated Muscle medal badges.
+      // Medals: every calibrated production vehicle derives medals dynamically from its saved
+      // raw personal best against its vehicle-calibrated targets (never stored in localStorage).
       choices.forEach((c, i) => {
-        const medal = calibrated ? medalOf(c, handling.id, bestOf(c, handling.id, vehicleId)) : null;
+        const medal = calibrated ? medalOf(c, handling.id, bestOf(c, handling.id, vehicleId), vehicleId) : null;
         showMedal(inputs[i].parentElement.querySelector('.medal-slot'), medal, '');
         const label = `${medal ? `${c.name}, ${MEDAL_NAMES[medal]} medal` : c.name}`;
         if (inputs[i].getAttribute('aria-label') !== label) inputs[i].setAttribute('aria-label', label);
       });
       const targetList = $('challenge-targets');
       if (calibrated) {
-        const medal = medalOf(def, handling.id, best);
+        const medal = medalOf(def, handling.id, best, vehicleId);
         showMedal($('challenge-medal'), medal, medal ? MEDAL_NAMES[medal] : best === null ? '' : 'No medal');
-        const targets = targetsOf(def, handling.id);
-        const shown = targets ? `${def.id}|${MEDALS.map((m) => `${m}:${targets[m]}`).join('|')}|${medal}` : '';
+        const targets = targetsOf(def, handling.id, vehicleId);
+        const shown = targets ? `${def.id}|${vehicleId}|${MEDALS.map((m) => `${m}:${targets[m]}`).join('|')}|${medal}` : '';
         if (targetList.dataset.shown !== shown) {
           targetList.dataset.shown = shown;
           targetList.replaceChildren(...(targets ? MEDALS.map((m) => {
@@ -384,7 +385,7 @@ export function createGymkhanaUi({ records, getawayRecords, driverRecords, onCho
         }
         setText($('challenge-next'), best === null && targets
           ? `No medal yet. ${MEDAL_NAMES.bronze}: ${targetText(def, targets.bronze)}.`
-          : nextLine(def, handling.id, best));
+          : nextLine(def, handling.id, best, vehicleId));
       } else {
         showMedal($('challenge-medal'), null, '');
         if (targetList.dataset.shown !== 'uncalibrated') {
@@ -392,8 +393,8 @@ export function createGymkhanaUi({ records, getawayRecords, driverRecords, onCho
           targetList.replaceChildren();
         }
         setText($('challenge-next'), best === null
-          ? `No ${v.identity.shortName} personal best here yet. Vehicle medal targets arrive in a future balance update.`
-          : `Personal best saved for ${v.identity.shortName}. Vehicle medal targets arrive in a future balance update.`);
+          ? `No ${v.identity.shortName} personal best here yet.`
+          : `Personal best saved for ${v.identity.shortName}.`);
       }
       setText($('gymkhana-handling'), isMuscle
         ? (device === 'controller'
@@ -453,24 +454,24 @@ export function createGymkhanaUi({ records, getawayRecords, driverRecords, onCho
       const vehicleId = game.vehicle?.identity?.id ?? DEFAULT_VEHICLE_ID;
       const calibrated = isMedalCalibratedForVehicle(vehicleId);
       const best = bestOf(def, game.handling.id, vehicleId);
-      const held = calibrated ? medalOf(def, game.handling.id, best) : null;
+      const held = calibrated ? medalOf(def, game.handling.id, best, vehicleId) : null;
       if (isGetaway(def)) {
-        const targets = calibrated ? chaseTargets(def, game.handling.id) : null;
+        const targets = calibrated ? chaseTargets(def, game.handling.id, vehicleId) : null;
         const banked = game.scoring.score;
         const smash = def.showmanship ? run.smashBonus : 0;
         const total = banked + smash;
         const up = targets ? ['silver', 'gold'].find((m) => total < targets[m]) : null;
         const tally = def.showmanship ? `Drift ${formatNumber(banked)} · Smash +${formatNumber(smash)}` : `Banked ${formatNumber(banked)}`;
         setText($('gym-best'), `${tally}${up ? ` · ${MEDAL_NAMES[up]} at ${formatNumber(targets[up])}` : targets ? ' · Gold if you escape' : ''}`);
-        setText($('gym-medal'), `Best: ${formatValue(def, game.handling.id, best)}${held ? ` · ${MEDAL_NAMES[held]}` : ''}`);
+        setText($('gym-medal'), `Best: ${formatValue(def, game.handling.id, best, vehicleId)}${held ? ` · ${MEDAL_NAMES[held]}` : ''}`);
         return;
       }
-      setText($('gym-best'), `Best: ${formatValue(def, game.handling.id, best)}`);
+      setText($('gym-best'), `Best: ${formatValue(def, game.handling.id, best, vehicleId)}`);
       if (!calibrated) {
         setText($('gym-medal'), '');
         return;
       }
-      const next = nextOf(def, game.handling.id, best);
+      const next = nextOf(def, game.handling.id, best, vehicleId);
       const target = !next ? '' : `${MEDAL_NAMES[next.medal]} ${isGetaway(def) && next.target === 0 ? 'escape' : def.kind === 'time'
         ? `${formatMedalTime(next.target)} total` : `${formatNumber(next.target)} banked`}`;
       setText($('gym-medal'), [held ? `${MEDAL_NAMES[held]} held` : '', target ? `Next: ${target}` : ''].filter(Boolean).join(' · '));
@@ -513,7 +514,7 @@ export function createGymkhanaUi({ records, getawayRecords, driverRecords, onCho
       const vehicleId = vehicle.identity.id;
       const isMuscle = vehicleId === DEFAULT_VEHICLE_ID;
       const calibrated = isMedalCalibratedForVehicle(vehicleId);
-      const exactTime = !failed && !isGetaway(def) && calibrated && needsMillisecondDisplay(def, handlingId, r.value);
+      const exactTime = !failed && !isGetaway(def) && calibrated && needsMillisecondDisplay(def, handlingId, r.value, vehicleId);
       const { newBest, previousBest } = keeper(def);
       $('gymkhana-results').dataset.outcome = failed ? 'failed' : 'complete';
       $('gymkhana-results').dataset.layout = def.layout;
@@ -527,7 +528,7 @@ export function createGymkhanaUi({ records, getawayRecords, driverRecords, onCho
       setText($('gr-reason'), failed ? (isGetaway(def) && def.showmanship && run.reason === 'busted'
         ? `Upload cancelled: no medal and no score without an escape. ${failure(run.reason).replace(/^Busted\. /, '')}` : failure(run.reason)) : remark(def, r));
       setText($('gr-label'), isGetaway(def) && def.showmanship ? 'Showmanship' : def.kind === 'time' ? 'Time' : 'Score');
-      setText($('gr-value'), formatValue(def, handlingId, failed ? null : r.value));
+      setText($('gr-value'), formatValue(def, handlingId, failed ? null : r.value, vehicleId));
       $('gr-new').hidden = !newBest;
       const rows = isGetaway(def) ? urbanRows(r, failed) : def.layout === 'slalom' ? slalomRows(r, failed, exactTime) : def.kind === 'time' ? precisionRows(r, exactTime) : courseRows(r, failed);
       const key = rows.map((row) => row.join('=')).join('|');
@@ -547,16 +548,15 @@ export function createGymkhanaUi({ records, getawayRecords, driverRecords, onCho
       }
       const best = bestOf(def, handlingId, vehicleId);
 
-      // Medals: Muscle uses calibrated v0.10.0 medal thresholds; non-Muscle records save raw
-      // personal bests independently without awarding uncalibrated Muscle medals.
-      const runMedal = !failed && calibrated ? medalOf(def, handlingId, r.value) : null;
+      // Medals: every calibrated production vehicle evaluates its own targets dynamically.
+      const runMedal = !failed && calibrated ? medalOf(def, handlingId, r.value, vehicleId) : null;
       $('gymkhana-results').dataset.medal = !failed && !isGetaway(def) && calibrated && runMedal ? runMedal : '';
-      const targets = calibrated ? targetsOf(def, handlingId) : null;
+      const targets = calibrated ? targetsOf(def, handlingId, vehicleId) : null;
       const line = $('gr-medal');
       line.hidden = failed || !targets;
       if (!line.hidden) {
-        const isNew = newBest && medalRank(runMedal) > medalRank(medalOf(def, handlingId, previousBest));
-        const saved = newBest || medalRank(medalOf(def, handlingId, best)) >= medalRank(runMedal);
+        const isNew = newBest && medalRank(runMedal) > medalRank(medalOf(def, handlingId, previousBest, vehicleId));
+        const saved = newBest || medalRank(medalOf(def, handlingId, best, vehicleId)) >= medalRank(runMedal);
         const words = runMedal
           ? `${MEDAL_NAMES[runMedal]} medal${isNew ? ' · NEW MEDAL' : ''}${saved ? '' : ' · not saved'}`
           : 'No medal this run';
@@ -565,16 +565,16 @@ export function createGymkhanaUi({ records, getawayRecords, driverRecords, onCho
       } else line.dataset.new = 'false';
       const from = best ?? (failed ? null : r.value);
       setText($('gr-next'), failed ? ''
-        : !calibrated ? `Personal bests save for ${vehicle.identity.shortName}. Vehicle medal targets arrive in a future balance update.`
+        : !calibrated ? ''
           : !targets ? ''
             : from === null ? `${MEDAL_NAMES.bronze} takes ${targetText(def, targets.bronze)}.`
-              : nextLine(def, handlingId, from));
+              : nextLine(def, handlingId, from, vehicleId));
       const modeScope = isMuscle ? `${game.handling.name} handling` : `${vehicle.identity.shortName} · ${game.handling.name} handling`;
       setText($('gr-best'), best === null
         ? (isGetaway(def)
           ? `No ${isMuscle ? '' : `${vehicle.identity.shortName} `}personal best yet. Only an escape with every camera's footage sets one.`
           : `No ${isMuscle ? '' : `${vehicle.identity.shortName} `}personal best yet. Only a completed run sets one.`)
-        : `Personal best with ${modeScope}: ${formatValue(def, handlingId, best)}`);
+        : `Personal best with ${modeScope}: ${formatValue(def, handlingId, best, vehicleId)}`);
       setText($('gr-records-note'), recordsNote(def, vehicleId));
     },
   };

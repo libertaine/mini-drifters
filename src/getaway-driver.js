@@ -33,7 +33,7 @@ import { updateScoring, bankCombo, loseCombo } from './scoring.js';
 import { stepSpinoutPolicyScoring } from './spinout-policy.js';
 import { CAPTURE_MODELS, captureRate, createPursuer } from './getaway-pursuer.js';
 import { CITY_LAYOUTS, buildCity, locate, lineOfSight, segmentHitsBox } from './getaway-city.js';
-import { URBAN_PURSUER, BREAKABLE, stepUrbanPursuer } from './getaway-urban.js';
+import { URBAN_PURSUER, BREAKABLE, stepUrbanPursuer, pursuerTuningForVehicle } from './getaway-urban.js';
 import { NAV, planGuide } from './getaway-nav.js';
 
 const DEG = Math.PI / 180;
@@ -346,6 +346,12 @@ export function createDriverChallenge({ variant = 'downtown', driver = {}, patro
   const city = driverCityFor(variant);
   const C = CAPTURE_MODELS[capture];
   const P = Object.freeze({ ...URBAN_PURSUER, ping: D.pursuitPing });
+  const P_BY_VEHICLE = Object.freeze({
+    muscle: P,
+    roadster: pursuerTuningForVehicle(P, 'roadster'),
+    street: pursuerTuningForVehicle(P, 'street'),
+    sport: pursuerTuningForVehicle(P, 'sport'),
+  });
   const PR = Object.freeze({ ...URBAN_PURSUER, vMax: D.respondSpeed, ping: Infinity });
   const PS = Object.freeze({ ...URBAN_PURSUER, vMax: D.respondSpeed, ping: Infinity });
   const specs = DRIVER_PATROLS[variant].slice(0, patrols);
@@ -491,10 +497,11 @@ export function createDriverChallenge({ variant = 'downtown', driver = {}, patro
     if (Math.hypot(car.x - lastCrumb.x, car.y - lastCrumb.y) >= URBAN_PURSUER.crumbSpacing) run.trail.push({ x: car.x, y: car.y });
 
     // The police cars move.
+    const activeP = P_BY_VEHICLE[game.vehicleId] ?? P;
     const env = { city, colliders: city.colliders, trail: run.trail, mode: pursuit, broken: run.broken, time: run.time, bounds };
     for (const u of run.police) {
       if (u.mode === 'patrol') stepPatrol(u, D, dt);
-      else if (u.mode === 'pursue') stepUrbanPursuer(u, car, env, dt, P);
+      else if (u.mode === 'pursue') stepUrbanPursuer(u, car, env, dt, activeP);
       else if (u.mode === 'search') stepUrbanPursuer(u, car, env, dt, PS);
       else {
         // Responding to a report, or driving back to its loop: it heads for a place, not the car.
