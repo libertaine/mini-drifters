@@ -402,7 +402,9 @@ test('the reference plays on the lap clock: frozen by pause, the same at any fra
 
 test('the reference module reads the session\'s events and nothing else', () => {
   const source = readFileSync(new URL('../src/reference-ghost.js', import.meta.url), 'utf8');
-  assert.deepEqual([...source.matchAll(/from\s+'([^']+)'/g)].map((m) => m[1]).sort(), ['./handling.js', './track.js']);
+  assert.deepEqual([...source.matchAll(/from\s+'([^']+)'/g)].map((m) => m[1]).sort(), ['./handling.js', './session-config.js', './track.js', './vehicles.js']);
+  const refCode = source.split('\n').filter((line) => !line.trim().startsWith('//')).join('\n');
+  assert.doesNotMatch(refCode, /game\.js|physics\.js|vehicle-physics|ghost-store|records\.js/);
   const session = readFileSync(new URL('../src/game.js', import.meta.url), 'utf8');
   // In code, the session only ever declares or clears the reference and the choice; it never reads them.
   const code = session.split('\n').filter((line) => !line.trim().startsWith('//')).join('\n');

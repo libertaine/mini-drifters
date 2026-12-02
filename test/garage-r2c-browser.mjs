@@ -159,7 +159,7 @@ async function checkBrowser(name, engine) {
       // Cycle through all 4 vehicles via ArrowRight & Digit keys; verify distinct stage previews,
       // metadata, S2 badge scoping, and distinct dynamic Title poster cars
       const stageHashes = new Map();
-      for (const [idx, vid, expectedProtected] of [
+      for (const [idx, vid, expectedTourLocked] of [
         [0, 'muscle', 'false'],
         [1, 'roadster', 'true'],
         [2, 'street', 'true'],
@@ -175,10 +175,12 @@ async function checkBrowser(name, engine) {
         const ui = await page.evaluate(() => ({
           name: document.getElementById('garage-car-name').textContent,
           protectedAttr: document.getElementById('garage-status-note').dataset.protected,
+          tourLockedAttr: document.getElementById('garage-status-note').dataset.tourLocked,
           s2Hidden: document.getElementById('garage-s2-badge').hidden,
         }));
         assert.ok(ui.name.length > 3, `${vid} has display name`);
-        assert.equal(ui.protectedAttr, expectedProtected, `${vid} protection flag`);
+        assert.equal(ui.protectedAttr, 'false', `${vid} R3 persistence enabled`);
+        assert.equal(ui.tourLockedAttr, expectedTourLocked, `${vid} tour lock flag`);
         assert.equal(ui.s2Hidden, true, `${vid} Classic hides S2 badge`);
       }
       assert.equal(new Set(stageHashes.values()).size, 4, 'all 4 Garage stage renders distinct');
@@ -253,11 +255,13 @@ async function checkBrowser(name, engine) {
       assert.equal(await page.locator('#tracks-vehicle').textContent(), 'Roadster · V');
       await page.click('#tracks-back');
 
-      // Gymkhana quick-switch via KeyV + persistence protection notice
+      // Gymkhana quick-switch via KeyV + R3 independent Roadster personal-best UI
       await page.click('#gymkhana');
       await page.waitForSelector('#gymkhana-menu:not([hidden])');
       assert.equal(await page.locator('#gymkhana-vehicle').textContent(), 'Roadster · V');
-      assert.match(await page.locator('#gymkhana-records-note').textContent(), /existing Muscle records stay protected/i);
+      assert.equal(await page.locator('#gymkhana-records-note').textContent(), '', 'Roadster Gymkhana storage is writable in R3');
+      assert.match(await page.locator('#challenge-best-label').textContent(), /Personal best · Roadster/i);
+      assert.match(await page.locator('#challenge-next').textContent(), /No Roadster personal best here yet.*future balance update/i);
       await page.keyboard.press('KeyV');
       await page.waitForSelector('#garage-menu:not([hidden])');
       assert.match(await page.locator('#garage-drive').textContent(), /Back to Gymkhana/);

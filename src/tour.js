@@ -21,6 +21,17 @@ import { TRACKS } from './track.js';
 // 'tour-1' is the R2 research build's rules ('tour-r2-1') unchanged, without the Targets format.
 export const TOUR_RULES_ID = 'tour-1';
 
+// Production vehicle identity for Circuit Tour championships (v0.11.0 R3).
+// Legacy v0.9.0 / v0.10.0 saved Tours omit `vehicleId` and resolve cleanly to Muscle.
+export const TOUR_DEFAULT_VEHICLE_ID = 'muscle';
+export const TOUR_VEHICLE_IDS = Object.freeze(['muscle', 'roadster', 'street', 'sport']);
+
+export function tourVehicleId(t) {
+  if (!t || typeof t !== 'object') return null;
+  if (t.vehicleId === undefined) return TOUR_DEFAULT_VEHICLE_ID;
+  return typeof t.vehicleId === 'string' && TOUR_VEHICLE_IDS.includes(t.vehicleId) ? t.vehicleId : null;
+}
+
 // The scripted median counted score of a full three-lap run, per circuit and handling mode
 // (research sweep: 3,584 runs by 64 scripted drift drivers, 4 runs each, all 7 circuits, both
 // modes; harness in the R2 research folder). Human players score differently from scripted ones;
@@ -158,9 +169,10 @@ const known = (table, id) => Object.hasOwn(table, id);
 
 // A new Tour. Everything about it is decided here, from the seed, and kept in the state, so a
 // saved Tour never changes if this file later does.
-export function createTour({ seed, length = 'sprint', field = 'club', handling = 'classic', finalDouble = true }) {
+export function createTour({ seed, length = 'sprint', field = 'club', handling = 'classic', finalDouble = true, vehicleId = TOUR_DEFAULT_VEHICLE_ID }) {
   if (!known(TOUR_LENGTHS, length) || !known(TOUR_FIELDS, field)) throw new Error('Unknown Tour settings');
   if (!['classic', 'revised'].includes(handling)) throw new Error(`Unknown handling: ${handling}`);
+  if (typeof vehicleId !== 'string' || !TOUR_VEHICLE_IDS.includes(vehicleId)) throw new RangeError(`Unknown vehicle: ${vehicleId}`);
   const s = seed >>> 0;
   const lineup = tourLineup(s, TOUR_LENGTHS[length].rounds);
   const r = seededRandom(s);
@@ -170,6 +182,7 @@ export function createTour({ seed, length = 'sprint', field = 'club', handling =
     seed: s,
     code: tourCode(s),
     length, field, handling,
+    vehicleId,
     lineup,
     marks,               // marks[round] = [{ id, name, score }], best first
     round: 0,            // the next round to drive
@@ -354,6 +367,7 @@ export function isTour(t) {
   if (!object(t) || t.rules !== TOUR_RULES_ID) return false;
   if (!known(TOUR_LENGTHS, t.length) || !known(TOUR_FIELDS, t.field)) return false;
   if (!['classic', 'revised'].includes(t.handling) || !Number.isSafeInteger(t.seed)) return false;
+  if (tourVehicleId(t) === null) return false;
   if (!Array.isArray(t.lineup) || t.lineup.length !== TOUR_LENGTHS[t.length].rounds) return false;
   if (!t.lineup.every((id) => TRACK_IDS.includes(id)) || new Set(t.lineup).size !== t.lineup.length) return false;
   if (!Array.isArray(t.marks) || t.marks.length !== t.lineup.length) return false;

@@ -18,7 +18,8 @@
 //
 // Reads never write. Replacement requires the exact bytes shown to the player. Progression
 // checks the current attempt and revision. localStorage has no cross-process compare-and-swap.
-import { isTour, TOUR_RULES_ID, tourOutcome, tourCode, TOUR_LENGTHS, TOUR_FIELDS, PAR, RIVALS,
+import { isTour, TOUR_RULES_ID, TOUR_DEFAULT_VEHICLE_ID, TOUR_VEHICLE_IDS, tourVehicleId,
+  tourOutcome, tourCode, TOUR_LENGTHS, TOUR_FIELDS, PAR, RIVALS,
   SERIES_POINTS, JOKER_MULTIPLIER, FINAL_MULTIPLIER, roundMultiplier, roundResult } from './tour.js';
 
 export const TOUR_STORE_KEY = 'mini-drifters-tour-v1';
@@ -30,7 +31,14 @@ export const HISTORY_LIMIT = 12;
 const object = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 const empty = () => ({ version: TOUR_STORE_VERSION, active: null, history: [], bests: {} });
 
-export const bestsKey = (t) => `${t.length}|${t.field}|${t.handling}`;
+// Muscle keeps the v0.9.0/v0.10.0 3-part key ('length|field|handling') for zero-migration and
+// downgrade compatibility. Non-Muscle Tours partition cleanly under a 4th vehicleId segment.
+export const bestsKey = (t) => {
+  const vid = tourVehicleId(t) ?? TOUR_DEFAULT_VEHICLE_ID;
+  return vid === TOUR_DEFAULT_VEHICLE_ID
+    ? `${t.length}|${t.field}|${t.handling}`
+    : `${t.length}|${t.field}|${t.handling}|${vid}`;
+};
 
 // Validate the v1 fields written by createTour, roundResult and summarise.
 const count = (n) => Number.isSafeInteger(n) && n >= 0;
@@ -40,7 +48,7 @@ const trophyFor = (n) => ['gold', 'silver', 'bronze'][n - 1] ?? null;
 const known = (table, key) => typeof key === 'string' && Object.hasOwn(table, key);
 const validIdentity = (t) => t.rules === TOUR_RULES_ID && count(t.seed) && t.seed <= 0xffffffff
   && t.code === tourCode(t.seed) && known(TOUR_LENGTHS, t.length) && known(TOUR_FIELDS, t.field)
-  && ['classic', 'revised'].includes(t.handling);
+  && ['classic', 'revised'].includes(t.handling) && tourVehicleId(t) !== null;
 const validRound = (r) => object(r) && known(PAR, r.trackId) && count(r.score) && place(r.position) && count(r.points)
   && typeof r.joker === 'boolean' && typeof r.dnf === 'boolean'
   && (!r.dnf || (r.score === 0 && r.position === SERIES_POINTS.length && r.points === 0 && !r.joker));
@@ -84,8 +92,12 @@ function validHistory(entry) {
 }
 
 function validBest(key, best) {
-  const [length, field, handling, extra] = key.split('|');
-  return extra === undefined && known(TOUR_LENGTHS, length) && known(TOUR_FIELDS, field)
+  const parts = key.split('|');
+  if (parts.length !== 3 && parts.length !== 4) return false;
+  const [length, field, handling, vehicleId] = parts;
+  const vehicleOk = vehicleId === undefined
+    || (TOUR_VEHICLE_IDS.includes(vehicleId) && vehicleId !== TOUR_DEFAULT_VEHICLE_ID);
+  return vehicleOk && known(TOUR_LENGTHS, length) && known(TOUR_FIELDS, field)
     && ['classic', 'revised'].includes(handling) && object(best)
     && count(best.finished) && best.finished > 0 && count(best.champion) && count(best.podium) && count(best.sweeps)
     && best.sweeps <= best.champion && best.champion <= best.podium && best.podium <= best.finished
@@ -140,10 +152,11 @@ export function readTourStore(raw) {
 }
 
 
-// A finished Tour as history keeps it.
+// A finished Tour as history keeps it. Preserves vehicleId when present (legacy saves stay omitted).
 export function summarise(t) {
   return {
     code: t.code, seed: t.seed, rules: t.rules, length: t.length, field: t.field, handling: t.handling,
+    ...(t.vehicleId !== undefined ? { vehicleId: t.vehicleId } : {}),
     status: t.status, outcome: t.status === 'complete' ? tourOutcome(t) : null,
     rounds: t.results.map((r) => ({ trackId: r.trackId, score: r.score, position: r.position, points: r.points, joker: r.joker, dnf: r.dnf })),
   };
@@ -173,8 +186,10 @@ export function foldBest(bests, t) {
 const rankTrophy = (t) => ({ gold: 3, silver: 2, bronze: 1 })[t] ?? 0;
 
 // Is `a` the same saved Tour as `b`, at the same point? The attempt (absent on a v0.9.0 save),
-// code, round and restarts left. The driving marker is not part of it.
-const sameAttempt = (a, b) => object(a) && object(b) && a.attempt === b.attempt && a.code === b.code;
+// code, vehicleId (defaulting to Muscle on legacy saves), round and restarts left. The driving
+// marker is not part of it. A championship's vehicle identity can never change mid-Tour.
+const sameAttempt = (a, b) => object(a) && object(b) && a.attempt === b.attempt && a.code === b.code
+  && tourVehicleId(a) !== null && tourVehicleId(a) === tourVehicleId(b);
 export const sameTour = (a, b) => sameAttempt(a, b)
   && a.round === b.round && a.restartsLeft === b.restartsLeft;
 

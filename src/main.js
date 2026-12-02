@@ -25,7 +25,7 @@ import { createReferenceGhosts, slotState } from './reference-ghost.js';
 import { readGhostPreference, writeGhostPreference } from './ghost-preferences.js';
 import { categoryOf } from './analytics.js';
 import { startAnalytics } from './analytics-tracker.js';
-import { createTour, recordRound, useRestart, leaveRound, retireTour, standings, jokerAllowed, tourOutcome } from './tour.js';
+import { createTour, tourVehicleId, recordRound, useRestart, leaveRound, retireTour, standings, jokerAllowed, tourOutcome } from './tour.js';
 import { createTourStore, bestsKey, sameTour, reconcileTour } from './tour-store.js';
 import { createTourUi } from './tour-ui.js';
 import { VEHICLES, DEFAULT_VEHICLE_ID, MUSCLE_VEHICLE, vehicleById } from './vehicles.js';
@@ -58,7 +58,7 @@ const driverRecords = createDriverRecords();
 // (ghost-store.js). It hears each event after the records, so it can tell whether a lap has
 // just set the fastest-lap record (reference-ghost.js).
 const referenceGhosts = createReferenceGhosts({ store: createGhostStore(),
-  bestLapFor: (trackId, handlingId) => records.forTrack(trackId, handlingId).fastestLap });
+  bestLapFor: (trackId, handlingId, vehicleId) => records.forTrack(trackId, handlingId, vehicleId).fastestLap });
 // Anonymous counts, on the published page only: null everywhere else (docs/ANALYTICS.md). An
 // observer that hears the run events last and the frame loop after the simulation, and changes nothing.
 const analytics = startAnalytics(window);
@@ -261,8 +261,11 @@ function selectHandling(id, { remember = true } = {}) {
   if (remember) writeHandlingPreference(preferenceStorage, id);
   for (const input of handlingInputs) input.checked = input.value === id;
   setText('handling-summary', handlingById(id).summary);
+  if (picker === 'tracks') {
+    records.refresh(selectedVehicleId);
+    showTracksHandling();
+  }
   showPersonalBests();
-  if (picker === 'tracks') showTracksHandling();
   if (challengePicker()) showGymkhanaMenu();
   if (picker === 'tour') showTourMenu();
   if (picker === 'garage') showGarage();
@@ -336,6 +339,7 @@ function selectVehicle(id, { remember = true } = {}) {
   setTitleVehicle(renderer, next);
   syncVehicleBadges();
   audio.setVehicle(selectedVehicleId, game);
+  records.refresh(selectedVehicleId);
   showPersonalBests();
   if (picker === 'garage') showGarage();
   if (challengePicker()) showGymkhanaMenu();
@@ -394,14 +398,17 @@ function ghostNote() {
   if (game.ghostSource === 'previous') return 'Races your last clean lap of this run. Press G to hide or show it.';
   if (game.ghostSource === 'off') return 'No ghost is shown. Clean laps still update your saved reference.';
   const activeVehicle = circuitRun() ? game.vehicle : selectedVehicle();
-  if (!isPersistenceEnabledForVehicle(activeVehicle.identity.id)) {
+  const vehicleId = activeVehicle.identity.id;
+  if (!isPersistenceEnabledForVehicle(vehicleId)) {
     return `${persistenceRestrictionNotice(activeVehicle)} Previous lap ghost remains available.`;
   }
   const trackId = circuitRun() ? game.track.id : selectedTrackId;
   const handlingId = circuitRun() ? game.handling.id : selectedHandlingId;
-  const slot = circuitRun() ? referenceGhosts.slot : referenceGhosts.peek(trackId, handlingId);
-  const best = records.forTrack(trackId, handlingId).fastestLap;
-  const where = `${trackById(trackId).name} · ${handlingById(handlingId).name}`;
+  const slot = circuitRun() ? referenceGhosts.slot : referenceGhosts.peek(trackId, handlingId, vehicleId);
+  const best = records.forTrack(trackId, handlingId, vehicleId).fastestLap;
+  const where = vehicleId === DEFAULT_VEHICLE_ID
+    ? `${trackById(trackId).name} · ${handlingById(handlingId).name}`
+    : `${trackById(trackId).name} · ${activeVehicle.identity.shortName} · ${handlingById(handlingId).name}`;
   const state = slotState(slot, best);
   if (state === 'best') return `${where}: saved personal best, ${formatTime(slot.lapTime)}. It joins you from lap 2.`;
   if (state === 'reference') {
@@ -572,10 +579,10 @@ function showTracksHandling() {
 }
 
 function showGymkhanaMenu() {
-  gymkhana.showMenu(selectedHandling(), instructionDevice);
-  if (!isPersistenceEnabledForVehicle(selectedVehicleId)) {
-    setText('gymkhana-records-note', persistenceRestrictionNotice(selectedVehicle()));
-  }
+  gymkhanaRecords.refresh(selectedVehicleId);
+  getawayRecords.refresh(selectedVehicleId);
+  driverRecords.refresh(selectedVehicleId);
+  gymkhana.showMenu(selectedHandling(), instructionDevice, selectedVehicle());
 }
 
 function openGarage(returnTo = null) {
@@ -597,7 +604,11 @@ function openPicker(level, selectedMission = null) {
     gymkhana.setChoices(getaway ? mission.environments : GYMKHANA_CHALLENGES);
     showGymkhanaMenu();
   }
-  if (picker === 'tracks') showTracksHandling();
+  if (picker === 'tracks') {
+    records.refresh(selectedVehicleId);
+    showTracksHandling();
+    showPersonalBests();
+  }
   if (picker === 'tour') showTourMenu();
   if (picker === 'garage') showGarage();
   syncScreens();
@@ -962,7 +973,13 @@ function startTour(seed = newTourSeed(), settings = { ...tourChoice, handling: s
     return;
   }
 
-  const fresh = { ...createTour({ seed, length: settings.length, field: settings.field, handling: settings.handling }), attempt: newTourAttempt() };
+  // Circuit Tour entry remains Muscle-only until R4 qualifies per-vehicle PAR & rivals;
+  // every new Tour explicitly records its immutable vehicleId.
+  const tourCfg = resolveSessionConfig({ mode: 'tour', handlingId: settings.handling, vehicleId: settings.vehicleId ?? selectedVehicleId });
+  const fresh = {
+    ...createTour({ seed, length: settings.length, field: settings.field, handling: settings.handling, vehicleId: tourCfg.vehicleId }),
+    attempt: newTourAttempt(),
+  };
   const began = unreadable ? { ok: false, reason: 'unavailable' }
     : tourStore.begin(fresh, saved.snapshot ?? expected, { replaceDamaged: !final && current.status === 'corrupt' });
   if (!began.ok) {
@@ -1055,8 +1072,9 @@ function beginTourRound() {
   endTourSession();
   tourRoundLive = true;
   tourBefore = standings(t);
-  // Circuit Tour rounds remain Muscle-only in R2B so Tour saves, PAR and rivals stay uncontaminated until R3/R4.
-  startRun(game, { track: trackById(t.lineup[t.round]), handling: handlingById(t.handling), vehicle: MUSCLE_VEHICLE });
+  // A Tour's vehicle identity is locked to the championship itself, never the mutable Garage choice.
+  const tourVehicle = vehicleById(tourVehicleId(t)) ?? MUSCLE_VEHICLE;
+  startRun(game, { track: trackById(t.lineup[t.round]), handling: handlingById(t.handling), vehicle: tourVehicle });
   tourRunId = game.runId;
   if (!game.paused) togglePause(game);
   resetEffects(renderer, game.car);
@@ -1071,7 +1089,7 @@ function beginTourRound() {
 function showTourIntro() {
   const t = tourActive();
   if (!t) return;
-  tourUi.renderIntro(t, { jokerArmed: tourJoker, pb: records.forTrack(t.lineup[t.round], t.handling).score });
+  tourUi.renderIntro(t, { jokerArmed: tourJoker, pb: records.forTrack(t.lineup[t.round], t.handling, tourVehicleId(t)).score });
 }
 
 function tourDrive() {
@@ -1949,39 +1967,44 @@ function syncScreens() {
   if (finished && game.mode === 'gymkhana') {
     setText('gymkhana-change', inGetaway() ? 'Environments' : 'Challenges');
     gymkhana.showResults(game);
-    if (!isPersistenceEnabledForVehicle(game.vehicle.identity.id)) {
-      setText('gr-eyebrow', `${game.challengeDef.name} · ${game.vehicle.identity.shortName} · ${game.handling.name} handling`);
-      setText('gr-records-note', persistenceRestrictionNotice(game.vehicle));
-    }
   }
   else if (finished && !tourRoundLive) showResults();
   if (document.activeElement instanceof HTMLElement && state !== 'menu' && !finished && !optionsOpen && !tourScreen) document.activeElement.blur();
   startTabAt(optionsOpen ? null : tourScreen ? $(TOUR_SHEETS[tourScreen]) : paused ? $('paused') : finished ? resultsSheet() : null);
 }
 
-// The title shows one partition: the selected track with the selected mode.
+function recordsStorageNote(vehicleId) {
+  if (!records.availableFor(vehicleId)) return 'Record storage unavailable. New improvements cannot be saved.';
+  if (records.readOnlyFor(vehicleId)) return 'Records were saved by a newer version of Mini Drifters. They are kept, but cannot be updated here.';
+  return '';
+}
+
+// The Tracks sheet shows one partition: the selected vehicle, track and handling mode.
 function showPersonalBests() {
-  const best = records.forTrack(selectedTrackId, selectedHandlingId);
-  setText('records-heading', `${trackById(selectedTrackId).name} · ${selectedHandling().name} — Personal bests`);
+  const v = selectedVehicle();
+  const vehicleId = v.identity.id;
+  const isMuscle = vehicleId === DEFAULT_VEHICLE_ID;
+  const best = records.forTrack(selectedTrackId, selectedHandlingId, vehicleId);
+  setText('records-heading', isMuscle
+    ? `${trackById(selectedTrackId).name} · ${selectedHandling().name} — Personal bests`
+    : `${trackById(selectedTrackId).name} · ${v.identity.shortName} · ${selectedHandling().name} — Personal bests`);
   setText('pb-score', best.score === null ? '--' : formatNumber(best.score));
   setText('pb-lap', formatTime(best.fastestLap));
   setText('pb-combo', best.bestCombo === null ? '--' : formatNumber(best.bestCombo));
-  // Score and combo records from the earlier scoring rules stay visible, apart and quiet. They
-  // are history: no run competes with them. The fastest lap above already includes theirs.
-  const legacy = records.legacyForTrack(selectedTrackId, selectedHandlingId);
+  // Score and combo records from the earlier scoring rules stay visible for Muscle only.
+  const legacy = records.legacyForTrack(selectedTrackId, selectedHandlingId, vehicleId);
   const legacyParts = [
     legacy.score === null ? '' : `score ${formatNumber(legacy.score)}`,
     legacy.bestCombo === null ? '' : `combo ${formatNumber(legacy.bestCombo)}`,
   ].filter(Boolean);
   setText('pb-legacy', legacyParts.length ? `Legacy scoring: ${legacyParts.join(' · ')}` : '');
-  const baseNote = !records.available ? 'Record storage unavailable. New improvements cannot be saved.'
-    : records.readOnly ? 'Records were saved by a newer version of Mini Drifters. They are kept, but cannot be updated here.' : '';
-  const activeVehicle = game.state === 'menu' ? selectedVehicle() : game.vehicle;
-  const note = !isPersistenceEnabledForVehicle(activeVehicle.identity.id)
-    ? persistenceRestrictionNotice(activeVehicle)
-    : baseNote;
-  setText('records-note', note);
-  setText('results-records-note', note);
+  const empty = best.score === null && best.fastestLap === null && best.bestCombo === null;
+  const storageNote = recordsStorageNote(vehicleId);
+  const menuNote = storageNote || (!isMuscle && empty
+    ? `No ${v.identity.shortName} records on ${trackById(selectedTrackId).name} (${selectedHandling().name}) yet.` : '');
+  setText('records-note', menuNote);
+  const runVehicleId = game.state === 'menu' ? vehicleId : game.vehicle.identity.id;
+  setText('results-records-note', recordsStorageNote(runVehicleId));
 }
 
 function showResults() {
@@ -1992,13 +2015,12 @@ function showResults() {
   setText('r-combo', r.bestCombo ? `${formatNumber(r.bestCombo)} (×${r.bestMultiplier})` : 'None');
   setText('r-spins', String(r.spinouts));
   setText('remark', r.remark);
-  const modeLabel = game.vehicle.identity.id === 'muscle'
+  const runVehicleId = game.vehicle.identity.id;
+  const modeLabel = runVehicleId === DEFAULT_VEHICLE_ID
     ? `${game.track.name} · ${game.handling.name} handling`
     : `${game.track.name} · ${game.vehicle.identity.shortName} · ${game.handling.name} handling`;
   setText('r-mode', modeLabel);
-  if (!isPersistenceEnabledForVehicle(game.vehicle.identity.id)) {
-    setText('results-records-note', persistenceRestrictionNotice(game.vehicle));
-  }
+  setText('results-records-note', recordsStorageNote(runVehicleId));
   const voided = r.voidedLaps > 0;
   $('r-void').hidden = !voided;
   if (voided) {

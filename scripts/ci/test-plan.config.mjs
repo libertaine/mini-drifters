@@ -54,6 +54,9 @@ export const SUITES = Object.freeze({
   // v0.11.0 R2C production Garage vehicle selector, persistent preference, title refresh and cross-input navigation.
   // Placed in `gymkhana-getaway` to keep the four parallel CI jobs balanced.
   'test:garage-r2c:browser': { file: 'test/garage-r2c-browser.mjs', group: 'gymkhana-getaway', seconds: 35, about: 'v0.11.0 R2C production Garage UI, vehicle previews, persistence, keyboard/mouse/controller navigation and title refresh' },
+  // v0.11.0 R3 vehicle-partitioned persistence, legacy v0.10.0 preservation, ghost silhouettes, multi-tab and failure injection.
+  // Placed in `audio-lessons` to keep the four parallel CI jobs balanced.
+  'test:persistence-r3:browser': { file: 'test/persistence-r3-browser.mjs', group: 'audio-lessons', seconds: 40, about: 'v0.11.0 R3 vehicle-partitioned records, reference ghosts, legacy preservation, multi-tab and storage failures' },
 });
 
 // The parallel jobs, in the order they are listed in the run. Hosted run 45535149476 totals (s):

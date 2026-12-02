@@ -37,6 +37,7 @@
     "test:circuits-r1:browser": "node test/circuits-r1-browser.mjs",
     "test:tour:browser": "node test/tour-browser.mjs",
     "test:vehicles-r2b:browser": "node test/vehicles-r2b-browser.mjs",
-    "test:garage-r2c:browser": "node test/garage-r2c-browser.mjs"
+    "test:garage-r2c:browser": "node test/garage-r2c-browser.mjs",
+    "test:persistence-r3:browser": "node test/persistence-r3-browser.mjs"
   }
 }

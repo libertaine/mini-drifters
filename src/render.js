@@ -11,6 +11,7 @@ import { sceneryFor } from './scenery.js';
 import { buildLandscape, drawLandscapeBelow, drawLandscapeAbove, drawDockyardGroundPolished, drawDockyardSceneryPolished } from './scenery-draw.js';
 import { drawUrbanAbove, blockadeCars } from './getaway-urban-draw.js';
 import { createVehicleRenderDelegate, drawVehicleBody } from './vehicle-render.js';
+import { vehicleById } from './vehicles.js';
 
 const COLORS = {
   grass: '#3f9a47',
@@ -1767,11 +1768,12 @@ function drawPoliceMarker(r, run, pose, bottom = 0) {
 function ghostForFrame(game, pose, alpha) {
   if (!game.ghost || !game.ghostVisible || game.state !== 'racing' || game.ghostSource === 'off') return null;
   const tick = game.ghost.lapTick - 1 + alpha;
-  if (game.ghostSource === 'reference') {
-    if (game.laps.completed + game.laps.voided === 0) return null;
-    return ghostDisplay(game.ghost, tick, pose.x, pose.y, game.ghostReference);
-  }
-  return ghostDisplay(game.ghost, tick, pose.x, pose.y);
+  const replay = game.ghostSource === 'reference'
+    ? (game.laps.completed + game.laps.voided === 0 ? null : game.ghostReference)
+    : game.ghost.replay;
+  const display = ghostDisplay(game.ghost, tick, pose.x, pose.y, replay);
+  if (!display) return null;
+  return { ...display, vehicleId: replay.vehicleId ?? 'muscle' };
 }
 
 // Overhead Start/Finish Gantry Arch drawn above the car so the player drives beneath it.
@@ -2132,7 +2134,7 @@ export function drawFrame(r, game, alpha, dt, debug) {
   if (game.mode === 'gymkhana' && game.challenge) drawChallenge(ctx, game, view, r.fxTime, r.reducedMotion);
   drawSkids(r);
   if (!land && !(game.mode === 'gymkhana' && game.challengeDef?.layout === 'urban')) drawWall(r); // a landscape draws its own perimeter, under its scenery
-  if (ghost) drawGhost(r, ghost, game.vehicle);
+  if (ghost) drawGhost(r, ghost, vehicleById(ghost.vehicleId) ?? game.vehicle);
   // Getaway Drift in town: the parked police cars of a blockade, lights on.
   const urban = game.mode === 'gymkhana' && game.challengeDef?.layout === 'urban' && game.challenge ? game.challengeDef : null;
   const liveLights = game.state === 'racing' && !game.paused;

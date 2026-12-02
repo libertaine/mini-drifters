@@ -5,7 +5,7 @@
 // simulation writes, zero browser storage access).
 import { VEHICLES, MUSCLE_VEHICLE, vehicleById } from './vehicles.js';
 import { HANDLING_MODES, handlingById } from './handling.js';
-import { isPersistenceEnabledForVehicle } from './session-config.js';
+import { isPersistenceEnabledForVehicle, isTourUnlockedForVehicle } from './session-config.js';
 import { drawVehicleBody } from './vehicle-render.js';
 
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
@@ -60,13 +60,14 @@ export function vehicleShowcaseMeta(vehicle, handlingId = 'classic') {
   const engine = ENGINE_METADATA[id] ?? ENGINE_METADATA.muscle;
   const s2Active = id === 'sport' && mode.id === 'revised';
   const protectedData = !isPersistenceEnabledForVehicle(id);
+  const tourLocked = !isTourUnlockedForVehicle(id);
   const footprint = `${v.dimensions.length.toFixed(2)} m × ${v.dimensions.width.toFixed(2)} m · ${v.chassis.massKg.toLocaleString('en-US')} kg`;
   const handlingNote = s2Active
     ? 'Power handling · Extended tight-corner recovery active.'
     : mode.summary;
-  const statusNote = protectedData
-    ? 'Tracks, Practice, Gymkhana & Getaway ready. Existing Muscle records & ghosts stay protected; Tour & Tutorial run Muscle.'
-    : 'Original baseline. Full records, reference ghosts, Tutorial & Circuit Tour enabled.';
+  const statusNote = tourLocked
+    ? 'Independent records, reference ghosts, Gymkhana & Getaway bests saved. Circuit Tour & Tutorial run Muscle.'
+    : 'Original baseline. Full records, reference ghosts, medals, Tutorial & Circuit Tour enabled.';
   return Object.freeze({
     id,
     name: v.identity.name,
@@ -82,6 +83,7 @@ export function vehicleShowcaseMeta(vehicle, handlingId = 'classic') {
     handlingNote,
     s2Active,
     protectedData,
+    tourLocked,
     statusNote,
     accent: v.render.minimapColor,
     ratings: vehicleRatings(v, mode.id),
@@ -346,7 +348,10 @@ export function createGarageUi({ $, onSelectVehicle, onSelectHandling }) {
     setText('garage-status-note', meta.statusNote);
 
     const statusEl = $('garage-status-note');
-    if (statusEl) statusEl.dataset.protected = String(meta.protectedData);
+    if (statusEl) {
+      statusEl.dataset.protected = String(meta.protectedData);
+      statusEl.dataset.tourLocked = String(meta.tourLocked);
+    }
 
     const s2Badge = $('garage-s2-badge');
     if (s2Badge) s2Badge.hidden = !meta.s2Active;

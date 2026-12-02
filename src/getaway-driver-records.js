@@ -1,36 +1,27 @@
 // Browser-local completion counts for Getaway Driver: how many times this device has reached the
-// safehouse each way (a Ghost run, Low profile, Lost them), per environment and handling mode. They
-// are not scores, medals or records, and they are never sent anywhere: analytics hears only the
-// game's own run events, which carry no outcome (docs/ANALYTICS.md).
+// safehouse each way (a Ghost run, Low profile, Lost them), per vehicle, environment and handling
+// mode. Kept apart from all other records under dedicated keys.
 //
-// They are kept apart from everything else under a key of their own, so nothing here can change the
-// circuit records, the Gymkhana records, the Get the Footage personal bests (getaway-records.js) or
-// the saved ghosts, and nothing there can change these.
-//
-// A count's identity is environment + handling mode + outcome, all stable ids:
-//   environment   the environment's variant ('downtown')
-//   handling      the handling id ('classic' | 'revised'; Power is displayed for 'revised')
-//   outcome       DRIVER_OUTCOMES id ('ghost' | 'low-profile' | 'lost-them')
-//
-// Only a completed run counts, once, and only through its own 'challenge' event naming the same
-// run, environment and mode as its 'start'. A bust, an expired clock, a retry or an abandoned run
-// counts nothing.
-//
-// Storage. One key, DRIVER_RECORDS_KEY, schema 1:
-//   { version: 1, environments: { <variant>: { <handlingId>: { <outcomeId>: count } } } }
-//
-// The rules are the Getaway records' own: the key is re-read before each write so another tab's
-// counts are kept, nothing is written on load, and unparseable or shapeless data is replaced by the
-// next write. A key holding a later schema (an integer version above 1) is left strictly alone:
-// nothing is shown from it and nothing is written. Environments, modes, outcomes and fields this
-// version does not know are carried through every write untouched. A saved count that is not a whole
-// number from 0 to MAX_COUNT reads as 0, and the next completion of that outcome replaces it. If
-// storage cannot be opened, read or written, the game plays on and the sheet says so.
+// Storage (Approach A — backward-compatible extension, v0.11.0 R3):
+//   - Muscle ('muscle'): DRIVER_RECORDS_KEY = 'mini-drifters-getaway-driver-v1', schema 1,
+//     BYTE-FOR-BYTE UNCHANGED from v0.10.0:
+//       { version: 1, environments: { <variant>: { <handlingId>: { <outcomeId>: count } } } }
+//   - Roadster, Street, Sport: VEHICLE_DRIVER_RECORDS_KEY = 'mini-drifters-vehicle-getaway-driver-v1',
+//     schema 1, read lazily on first non-Muscle query/write:
+//       { version: 1, vehicles: { <vehicleId>: { environments: { <variant>: { <handlingId>: { <outcomeId>: count } } } } } }
 import { HANDLING_IDS } from './handling.js';
 import { DRIVER_OUTCOMES, GETAWAY_DRIVER } from './getaway-driver.js';
+import { DEFAULT_VEHICLE_ID } from './vehicles.js';
+import {
+  resolveStorageReadVehicleId,
+  resolveEventWriteVehicleId,
+  matchesEventVehicleId,
+} from './session-config.js';
 
 export const DRIVER_RECORDS_KEY = 'mini-drifters-getaway-driver-v1';
 export const DRIVER_SCHEMA_VERSION = 1;
+export const VEHICLE_DRIVER_RECORDS_KEY = 'mini-drifters-vehicle-getaway-driver-v1';
+export const VEHICLE_DRIVER_SCHEMA_VERSION = 1;
 export const MAX_COUNT = 1_000_000_000;
 
 const object = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
@@ -43,8 +34,7 @@ export function driverIndex(mission = GETAWAY_DRIVER) {
   return new Map(mission.environments.map((def) => [def.id, def.variant]));
 }
 
-// The saved key: 'empty' | 'ok' | 'corrupt' (the next write replaces it) | 'unsupported' (a later
-// schema: never written).
+// Muscle store: 'empty' | 'ok' | 'corrupt' | 'unsupported'.
 export function readDriverStore(raw) {
   if (raw === null || raw === undefined) return { status: 'empty', saved: null };
   let parsed;
@@ -55,14 +45,32 @@ export function readDriverStore(raw) {
   return { status: 'corrupt', saved: null };
 }
 
-// { ghost, 'low-profile', 'lost-them' } for one environment and mode: each a whole count, 0 for none
-// or damaged. Pure.
-export function savedCounts(store, variant, handlingId) {
-  const node = store.saved?.environments?.[variant]?.[handlingId];
+// Non-Muscle vehicle Getaway Driver store: 'empty' | 'ok' | 'corrupt' | 'unsupported'.
+export function readVehicleDriverStore(raw) {
+  if (raw === null || raw === undefined) return { status: 'empty', saved: null };
+  let parsed;
+  try { parsed = JSON.parse(raw); } catch { return { status: 'corrupt', saved: null }; }
+  if (!object(parsed)) return { status: 'corrupt', saved: null };
+  if (parsed.version === VEHICLE_DRIVER_SCHEMA_VERSION) return { status: 'ok', saved: parsed };
+  if (Number.isSafeInteger(parsed.version) && parsed.version > VEHICLE_DRIVER_SCHEMA_VERSION) return { status: 'unsupported', saved: null };
+  return { status: 'corrupt', saved: null };
+}
+
+function countsFromNode(node) {
   return Object.fromEntries(OUTCOME_IDS.map((id) => [id, object(node) && validCount(node[id]) ? node[id] : 0]));
 }
 
-// What a write stores: the saved object with one count raised by one, everything else carried over.
+// Muscle counts for one environment and mode. Pure.
+export function savedCounts(store, variant, handlingId) {
+  return countsFromNode(store.saved?.environments?.[variant]?.[handlingId]);
+}
+
+// Non-Muscle counts for one vehicle, environment and mode. Pure.
+export function savedVehicleCounts(store, vehicleId, variant, handlingId) {
+  return countsFromNode(store.saved?.vehicles?.[vehicleId]?.environments?.[variant]?.[handlingId]);
+}
+
+// Muscle serializer: schema 1, byte-for-byte compatible with v0.10.0.
 export function serializeDriver(store, variant, handlingId, outcomeId) {
   const out = store.status === 'ok' ? structuredClone(store.saved) : {};
   out.version = DRIVER_SCHEMA_VERSION;
@@ -75,34 +83,70 @@ export function serializeDriver(store, variant, handlingId, outcomeId) {
   return out;
 }
 
+// Non-Muscle serializer: updates only the target vehicle/environment/mode/outcome count.
+export function serializeVehicleDriver(store, vehicleId, variant, handlingId, outcomeId) {
+  const out = store.status === 'ok' ? structuredClone(store.saved) : {};
+  out.version = VEHICLE_DRIVER_SCHEMA_VERSION;
+  let node = out;
+  for (const step of ['vehicles', vehicleId, 'environments', variant, handlingId]) {
+    if (!object(node[step])) node[step] = {};
+    node = node[step];
+  }
+  node[outcomeId] = Math.min(MAX_COUNT, (validCount(node[outcomeId]) ? node[outcomeId] : 0) + 1);
+  return out;
+}
+
 export function createDriverRecords(storageProvider = () => globalThis.localStorage, mission = GETAWAY_DRIVER) {
   const index = driverIndex(mission);
   let store = readDriverStore(null);
+  let vehicleStore = readVehicleDriverStore(null);
+  let vehicleLoaded = false;
   let storage = null;
   let available = true;
+  let vehicleAvailable = true;
   let readOnly = false;
+  let vehicleReadOnly = false;
   let session = null;
-  let counted = null; // the outcome id the run just driven added to, or null
+  let counted = null;
 
-  function load() {
+  function loadMuscle() {
     store = readDriverStore(storage.getItem(DRIVER_RECORDS_KEY));
     readOnly = store.status === 'unsupported';
     return store;
   }
 
+  function loadVehicles() {
+    if (!storage) {
+      vehicleAvailable = false;
+      return null;
+    }
+    try {
+      vehicleStore = readVehicleDriverStore(storage.getItem(VEHICLE_DRIVER_RECORDS_KEY));
+      vehicleReadOnly = vehicleStore.status === 'unsupported';
+      vehicleLoaded = true;
+      return vehicleStore;
+    } catch {
+      vehicleAvailable = false;
+      return null;
+    }
+  }
+
+  function ensureVehiclesLoaded() {
+    if (!vehicleLoaded && storage) loadVehicles();
+  }
+
   try {
     storage = storageProvider();
     if (!storage || typeof storage.getItem !== 'function' || typeof storage.setItem !== 'function') throw new Error('No storage');
-    load();
-  } catch { storage = null; available = false; }
+    loadMuscle();
+  } catch { storage = null; available = false; vehicleAvailable = false; }
 
   const known = (challengeId, handlingId) => index.has(challengeId) && HANDLING_IDS.includes(handlingId);
 
-  function count(challengeId, handlingId, outcomeId) {
+  function countMuscle(challengeId, handlingId, outcomeId) {
     if (!storage) return;
-    // Another tab may have counted since this page opened: add to what is saved now.
-    try { load(); } catch { available = false; return; }
-    if (readOnly) return; // a later version's data: never overwritten
+    try { loadMuscle(); } catch { available = false; return; }
+    if (readOnly) return;
     const next = serializeDriver(store, index.get(challengeId), handlingId, outcomeId);
     try {
       storage.setItem(DRIVER_RECORDS_KEY, JSON.stringify(next));
@@ -112,34 +156,74 @@ export function createDriverRecords(storageProvider = () => globalThis.localStor
     } catch { available = false; }
   }
 
+  function countVehicle(vehicleId, challengeId, handlingId, outcomeId) {
+    if (!storage) return;
+    if (!loadVehicles() || vehicleReadOnly) return;
+    const next = serializeVehicleDriver(vehicleStore, vehicleId, index.get(challengeId), handlingId, outcomeId);
+    try {
+      storage.setItem(VEHICLE_DRIVER_RECORDS_KEY, JSON.stringify(next));
+      vehicleStore = { status: 'ok', saved: next };
+      vehicleAvailable = true;
+      counted = outcomeId;
+    } catch { vehicleAvailable = false; }
+  }
+
   return {
     get available() { return available; },
     get readOnly() { return readOnly; },
-    // The outcome id the run just driven was counted under, or null.
+    availableFor(vehicleId = DEFAULT_VEHICLE_ID) {
+      const vid = resolveStorageReadVehicleId(vehicleId);
+      if (!vid) return false;
+      if (vid === DEFAULT_VEHICLE_ID) return available;
+      ensureVehiclesLoaded();
+      return !!storage && vehicleAvailable;
+    },
+    readOnlyFor(vehicleId = DEFAULT_VEHICLE_ID) {
+      const vid = resolveStorageReadVehicleId(vehicleId);
+      if (!vid) return false;
+      if (vid === DEFAULT_VEHICLE_ID) return readOnly;
+      ensureVehiclesLoaded();
+      return vehicleReadOnly;
+    },
+    refresh(vehicleId = DEFAULT_VEHICLE_ID) {
+      const vid = resolveStorageReadVehicleId(vehicleId);
+      if (!storage || !vid) return;
+      if (vid === DEFAULT_VEHICLE_ID) {
+        try { loadMuscle(); } catch { available = false; }
+      } else {
+        loadVehicles();
+      }
+    },
     get counted() { return counted; },
     has(challengeId) { return index.has(challengeId); },
     // No personal bests: the shared challenge sheet asks every keeper for one.
     bestFor() { return null; },
-    // The counts for an environment in a handling mode (zeros when unknown or unreadable).
-    countsFor(challengeId, handlingId) {
-      return known(challengeId, handlingId) && !readOnly ? savedCounts(store, index.get(challengeId), handlingId) : savedCounts({ saved: null }, '', '');
+    countsFor(challengeId, handlingId, vehicleId = DEFAULT_VEHICLE_ID) {
+      const vid = resolveStorageReadVehicleId(vehicleId);
+      if (!vid || !known(challengeId, handlingId)) return countsFromNode(null);
+      if (vid === DEFAULT_VEHICLE_ID) {
+        return !readOnly ? savedCounts(store, index.get(challengeId), handlingId) : countsFromNode(null);
+      }
+      ensureVehiclesLoaded();
+      return !vehicleReadOnly ? savedVehicleCounts(vehicleStore, vid, index.get(challengeId), handlingId) : countsFromNode(null);
     },
-    // The game's run events (game.js), with the result's outcome for a 'challenge' event (the event
-    // itself carries none). A completed run of a known environment and mode counts once.
     handle(event, outcome = null) {
       if (event.type === 'start') {
-        // R2B persistence safety: protect Muscle-era Getaway Driver outcome counts until R3/R4.
-        const muscleOnly = !event.vehicleId || event.vehicleId === 'muscle';
-        session = muscleOnly && event.mode === 'gymkhana' && known(event.challengeId, event.handling)
-          ? { challengeId: event.challengeId, handling: event.handling, runId: event.runId } : null;
+        const vehicleId = resolveEventWriteVehicleId(event);
+        session = vehicleId && event.mode === 'gymkhana' && known(event.challengeId, event.handling)
+          ? { vehicleId, challengeId: event.challengeId, handling: event.handling, runId: event.runId } : null;
         counted = null;
         return;
       }
       if (event.type === 'abandon') { session = null; counted = null; return; }
       if (event.type !== 'challenge' || !session) return;
-      if (event.runId !== session.runId || event.challengeId !== session.challengeId || event.handling !== session.handling) return;
+      if (event.runId !== session.runId || event.challengeId !== session.challengeId
+        || event.handling !== session.handling || !matchesEventVehicleId(event, session.vehicleId)) return;
       const id = idOf(outcome);
-      if (event.completed === true && id) count(session.challengeId, session.handling, id);
+      if (event.completed === true && id) {
+        if (session.vehicleId === DEFAULT_VEHICLE_ID) countMuscle(session.challengeId, session.handling, id);
+        else countVehicle(session.vehicleId, session.challengeId, session.handling, id);
+      }
       session = null;
     },
   };

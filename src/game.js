@@ -83,7 +83,7 @@ function resetRun(game) {
   game.lastContact = null;              // the most recent scenery hit, for the debug view
   game.impactSerial = 0;                // monotonic per-run counter for presentation impact feedback
   game.impactFrame = { barrier: null, obstacle: null }; // bounded per-frame collision summary
-  game.ghost = game.vehicleTuning ? createGhost(track, game.vehicleTuning) : createGhost(track, game.tuning);
+  game.ghost = game.vehicleTuning ? createGhost(track, game.vehicleTuning, game.vehicleId) : createGhost(track, game.tuning);
   game.ghostReference = null; // a reference belongs to one track and mode, so never carries over
   game.runId = (game.runId ?? 0) + 1;
 }

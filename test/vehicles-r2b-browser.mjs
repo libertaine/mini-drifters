@@ -193,7 +193,7 @@ async function checkBrowser(name, engine) {
         assert.equal(meta.active, vid);
         assert.equal(meta.handling, 'revised');
         assert.equal(meta.s2, expectedS2, `${vid} spinout policy`);
-        assert.equal(meta.protected, vid !== 'muscle');
+        assert.equal(meta.protected, false, `${vid} R3 persistence enabled`);
 
         // Drive forward & slide briefly with real keyboard input
         await page.keyboard.down('ArrowUp');

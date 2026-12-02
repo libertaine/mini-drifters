@@ -190,9 +190,11 @@ export function countsLine(counts) {
 const total = (counts) => DRIVER_OUTCOMES.reduce((n, o) => n + counts[o.id], 0);
 
 // The sheet's and the results' storage line.
-export function driverNote(records) {
-  if (!records.available) return 'Storage unavailable. Finishes cannot be counted on this device.';
-  if (records.readOnly) return 'Getaway Driver counts were saved by a newer version of Mini Drifters. They are kept, but cannot be updated here.';
+export function driverNote(records, vehicleId = 'muscle') {
+  const available = records.availableFor ? records.availableFor(vehicleId) : records.available;
+  const readOnly = records.readOnlyFor ? records.readOnlyFor(vehicleId) : records.readOnly;
+  if (!available) return 'Storage unavailable. Finishes cannot be counted on this device.';
+  if (readOnly) return 'Getaway Driver counts were saved by a newer version of Mini Drifters. They are kept, but cannot be updated here.';
   return '';
 }
 function remark(r) {
@@ -207,11 +209,16 @@ export function showDriverResults(def, game, records) {
   const run = game.challenge;
   const r = run.result;
   const failed = run.phase === 'failed';
+  const vehicle = game.vehicle;
+  const vehicleId = vehicle?.identity?.id ?? 'muscle';
+  const isMuscle = vehicleId === 'muscle';
   $('gymkhana-results').dataset.outcome = failed ? 'failed' : 'complete';
   $('gymkhana-results').dataset.layout = def.layout;
   // Which way home, for the title's colour: 'ghost' | 'low-profile' | 'lost-them', '' after a failure.
   $('gymkhana-results').dataset.driver = failed ? '' : DRIVER_OUTCOMES.find((o) => o.outcome === r.outcome)?.id ?? '';
-  setText($('gr-eyebrow'), `${def.name} · ${game.handling.name} handling`);
+  setText($('gr-eyebrow'), isMuscle
+    ? `${def.name} · ${game.handling.name} handling`
+    : `${def.name} · ${vehicle.identity.shortName} · ${game.handling.name} handling`);
   setText($('gr-title'), TITLES[r.outcome] ?? 'Run over');
   setText($('gr-reason'), remark(r));
   setText($('gr-label'), 'Time');
@@ -247,19 +254,26 @@ export function showDriverResults(def, game, records) {
   medal.hidden = true;
   medal.dataset.new = 'false';
   setText($('gr-next'), failed ? '' : NEXT[r.outcome] ?? '');
-  const counts = records.countsFor(def.id, game.handling.id);
+  const counts = records.countsFor(def.id, game.handling.id, vehicleId);
   const counted = !failed && records.counted;
-  setText($('gr-best'), `Finishes with ${game.handling.name} handling: ${countsLine(counts)}${counted ? ` (+1 ${OUTCOME_NAME[r.outcome]})` : ''}`);
-  setText($('gr-records-note'), driverNote(records));
+  const modeScope = isMuscle ? `${game.handling.name} handling` : `${vehicle.identity.shortName} · ${game.handling.name} handling`;
+  setText($('gr-best'), `Finishes with ${modeScope}: ${countsLine(counts)}${counted ? ` (+1 ${OUTCOME_NAME[r.outcome]})` : ''}`);
+  setText($('gr-records-note'), driverNote(records, vehicleId));
 }
 
 // The choice sheet: no best, medal or target, but how often this device has finished each way.
-export function showDriverMenu(def, handling, device, records) {
-  const counts = records.countsFor(def.id, handling.id);
-  setText($('challenge-best-label'), 'Finishes');
+export function showDriverMenu(def, handling, device, records, vehicle = null) {
+  const vehicleId = vehicle?.identity?.id ?? 'muscle';
+  const isMuscle = vehicleId === 'muscle';
+  const counts = records.countsFor(def.id, handling.id, vehicleId);
+  setText($('challenge-best-label'), isMuscle ? 'Finishes' : `Finishes · ${vehicle.identity.shortName}`);
   setText($('challenge-best'), String(total(counts)));
   setText($('challenge-next'), countsLine(counts));
-  setText($('gymkhana-handling'), device === 'controller'
-    ? `${handling.name} handling, chosen on the title screen. Each handling mode keeps its own count.`
-    : `${handling.name} handling. Press H to change it. Each handling mode keeps its own count.`);
+  setText($('gymkhana-handling'), isMuscle
+    ? (device === 'controller'
+      ? `${handling.name} handling, chosen on the title screen. Each handling mode keeps its own count.`
+      : `${handling.name} handling. Press H to change it. Each handling mode keeps its own count.`)
+    : (device === 'controller'
+      ? `${vehicle.identity.shortName} · ${handling.name} handling. Each car and handling mode keeps its own count.`
+      : `${vehicle.identity.shortName} · ${handling.name} handling. Press H to change handling. Each car and handling mode keeps its own count.`));
 }

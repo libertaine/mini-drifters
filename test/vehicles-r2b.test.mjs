@@ -639,22 +639,23 @@ test('audio holds a strictly read-only view of game across all 4 production vehi
 });
 
 // =============================================================================
-// 7. Persistence Safety (Non-Muscle Runs Never Overwrite Muscle Data)
+// 7. Persistence Isolation (R3: All 4 Vehicles Save Independently; Muscle Keys Untouched)
 // =============================================================================
-test('persistence guards protect all Muscle storage keys while keeping Muscle v0.10.0 persistence intact', () => {
+test('R3 vehicle persistence saves all 4 vehicles independently while keeping Muscle keys byte-for-byte intact', () => {
   assert.equal(PERSISTENCE_VEHICLE_ID, 'muscle');
   assert.equal(isPersistenceEnabledForVehicle('muscle'), true);
-  assert.equal(isPersistenceEnabledForVehicle('roadster'), false);
-  assert.equal(isPersistenceEnabledForVehicle('street'), false);
-  assert.equal(isPersistenceEnabledForVehicle('sport'), false);
-  assert.match(persistenceRestrictionNotice(SPORT_VEHICLE), /existing Muscle records stay protected/i);
+  assert.equal(isPersistenceEnabledForVehicle('roadster'), true);
+  assert.equal(isPersistenceEnabledForVehicle('street'), true);
+  assert.equal(isPersistenceEnabledForVehicle('sport'), true);
+  assert.equal(isPersistenceEnabledForVehicle('roadster-c'), false);
+  assert.equal(persistenceRestrictionNotice(SPORT_VEHICLE), '');
 
   const storage = memoryStorage();
   const records = createRecords(() => storage);
   const ghostStore = createGhostStore(() => storage);
   const refGhosts = createReferenceGhosts({
     store: ghostStore,
-    bestLapFor: (tid, hid) => records.forTrack(tid, hid).fastestLap,
+    bestLapFor: (tid, hid, vid) => records.forTrack(tid, hid, vid).fastestLap,
   });
   const gymRecords = createGymkhanaRecords(() => storage);
   const getRecords = createGetawayRecords(() => storage);
@@ -668,7 +669,7 @@ test('persistence guards protect all Muscle storage keys while keeping Muscle v0
     drvRecords.handle(ev, outcome);
   };
 
-  // Seed Muscle records & ghosts first
+  // Seed Muscle records first
   forward({ type: 'start', mode: 'normal', trackId: 'original', handling: 'classic', runId: 1, vehicleId: 'muscle' });
   forward({ type: 'lap', trackId: 'original', handling: 'classic', runId: 1, vehicleId: 'muscle', valid: true, time: 52.5 });
   forward({ type: 'finish', trackId: 'original', handling: 'classic', runId: 1, vehicleId: 'muscle', completed: 3, score: 4200, bestCombo: 1800 });
@@ -679,50 +680,49 @@ test('persistence guards protect all Muscle storage keys while keeping Muscle v0
   forward({ type: 'start', mode: 'gymkhana', challengeId: 'getaway-driver-downtown', handling: 'classic', runId: 4, vehicleId: 'muscle' });
   forward({ type: 'challenge', challengeId: 'getaway-driver-downtown', handling: 'classic', runId: 4, completed: true, value: null }, 'ghost');
 
-  const writesAfterMuscle = storage.writes;
   const seededSnapshot = storage.snapshot();
-  assert.ok(writesAfterMuscle >= 4, 'Muscle sessions persisted normally');
   assert.equal(records.forTrack('original', 'classic').score, 4200);
   assert.equal(gymRecords.bestFor('precision-180', 'classic'), 8.5);
   assert.equal(getRecords.bestFor('getaway-urban-industrial', 'classic'), 3500);
   assert.equal(drvRecords.countsFor('getaway-driver-downtown', 'classic').ghost, 1);
 
-  // Now attempt strictly better times/scores with Roadster, Street, and Sport -> ZERO writes!
+  // Now save strictly better times/scores with Roadster, Street, and Sport ->
+  // each saves cleanly into its own R3 namespace WITHOUT mutating a single Muscle key!
   let runId = 10;
-  for (const vid of ['roadster', 'street', 'sport']) {
+  for (const [idx, vid] of ['roadster', 'street', 'sport'].entries()) {
     runId += 1;
     forward({ type: 'start', mode: 'normal', trackId: 'original', handling: 'classic', runId, vehicleId: vid });
-    forward({ type: 'lap', trackId: 'original', handling: 'classic', runId, vehicleId: vid, valid: true, time: 30.0 });
-    forward({
-      type: 'ghost', trackId: 'original', handling: 'classic', runId, vehicleId: vid,
-      time: 30.0, flying: true, recording: { rules: 'any', samples: [[0, 0, 0]] },
-    });
-    forward({ type: 'finish', trackId: 'original', handling: 'classic', runId, vehicleId: vid, completed: 3, score: 99999, bestCombo: 50000 });
-    assert.deepEqual(records.newBests, { score: false, fastestLap: false, bestCombo: false }, `${vid} no circuit NEW BEST`);
-    assert.equal(refGhosts.lastResult, null, `${vid} no reference ghost save`);
+    forward({ type: 'lap', trackId: 'original', handling: 'classic', runId, vehicleId: vid, valid: true, time: 30.0 + idx });
+    forward({ type: 'finish', trackId: 'original', handling: 'classic', runId, vehicleId: vid, completed: 3, score: 9000 + idx * 100, bestCombo: 4000 + idx * 50 });
+    assert.deepEqual(records.newBests, { score: true, fastestLap: true, bestCombo: true }, `${vid} circuit NEW BEST`);
+    assert.equal(records.forTrack('original', 'classic', vid).score, 9000 + idx * 100);
 
     runId += 1;
     forward({ type: 'start', mode: 'gymkhana', challengeId: 'precision-180', handling: 'classic', runId, vehicleId: vid });
-    forward({ type: 'challenge', challengeId: 'precision-180', handling: 'classic', runId, vehicleId: vid, completed: true, value: 4.0 });
-    assert.equal(gymRecords.newBest, false, `${vid} no gymkhana NEW BEST`);
+    forward({ type: 'challenge', challengeId: 'precision-180', handling: 'classic', runId, vehicleId: vid, completed: true, value: 6.0 + idx });
+    assert.equal(gymRecords.newBest, true, `${vid} gymkhana NEW BEST`);
+    assert.equal(gymRecords.bestFor('precision-180', 'classic', vid), 6.0 + idx);
 
     runId += 1;
     forward({ type: 'start', mode: 'gymkhana', challengeId: 'getaway-urban-industrial', handling: 'classic', runId, vehicleId: vid });
-    forward({ type: 'challenge', challengeId: 'getaway-urban-industrial', handling: 'classic', runId, vehicleId: vid, completed: true, value: 99999 });
-    assert.equal(getRecords.newBest, false, `${vid} no getaway NEW BEST`);
+    forward({ type: 'challenge', challengeId: 'getaway-urban-industrial', handling: 'classic', runId, vehicleId: vid, completed: true, value: 8000 + idx * 100 });
+    assert.equal(getRecords.newBest, true, `${vid} getaway NEW BEST`);
+    assert.equal(getRecords.bestFor('getaway-urban-industrial', 'classic', vid), 8000 + idx * 100);
 
     runId += 1;
     forward({ type: 'start', mode: 'gymkhana', challengeId: 'getaway-driver-downtown', handling: 'classic', runId, vehicleId: vid });
     forward({ type: 'challenge', challengeId: 'getaway-driver-downtown', handling: 'classic', runId, vehicleId: vid, completed: true, value: null }, 'ghost');
-    assert.equal(drvRecords.counted, null, `${vid} no getaway driver count`);
+    assert.equal(drvRecords.counted, 'ghost', `${vid} getaway driver count`);
+    assert.equal(drvRecords.countsFor('getaway-driver-downtown', 'classic', vid).ghost, 1);
   }
 
-  assert.equal(storage.writes, writesAfterMuscle, 'ZERO storage writes during non-Muscle sessions');
-  assert.deepEqual(storage.snapshot(), seededSnapshot, 'all Muscle storage keys byte-for-byte intact');
+  // Every Muscle legacy storage key MUST remain byte-for-byte untouched!
+  const afterSnapshot = storage.snapshot();
   for (const key of [RECORDS_KEY, GYMKHANA_RECORDS_KEY, GETAWAY_RECORDS_KEY, DRIVER_RECORDS_KEY]) {
-    assert.ok(seededSnapshot[key], `${key} intact`);
+    assert.equal(afterSnapshot[key], seededSnapshot[key], `${key} byte-for-byte untouched`);
   }
-  assert.equal(seededSnapshot[GHOST_STORE_KEY], undefined, 'ghost store never written by non-Muscle');
+  assert.equal(afterSnapshot[GHOST_STORE_KEY], undefined, 'Muscle ghost store never written by non-Muscle');
+  assert.equal(records.forTrack('original', 'classic', 'muscle').score, 4200);
 });
 
 // =============================================================================
@@ -745,7 +745,7 @@ test('session config enforces temporary R2B restrictions on Tutorial and Tour wh
 
   const circuit = resolveSessionConfig({ mode: 'normal', handlingId: 'revised', vehicleId: 'sport' });
   assert.equal(circuit.vehicle, SPORT_VEHICLE);
-  assert.equal(circuit.persistenceEnabled, false);
+  assert.equal(circuit.persistenceEnabled, true);
   assert.equal(circuit.lockedToMuscle, false);
 
   // All 4 vehicles step cleanly in Practice, Gymkhana (Precision/Linked/Slalom), Getaway Drift, and Getaway Driver
