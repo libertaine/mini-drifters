@@ -122,6 +122,8 @@ test('R2C production hygiene: dev vehicle bar removed, refreshed slogan active, 
   assert.match(html, /FOUR DRIFT CARS\. ZERO GOOD IDEAS\./);
   assert.match(html, /id="garage-open"/);
   assert.match(html, /id="garage-menu"/);
+  assert.match(html, /id="garage-s2-badge"[^>]*>Extended Recovery</);
+  assert.doesNotMatch(html, /S2 Recovery/i);
   assert.doesNotMatch(html, /r2b-vehicle-bar/);
 
   for (const mod of ['../src/garage-ui.js', '../src/vehicle-preferences.js']) {

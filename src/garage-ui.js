@@ -62,7 +62,7 @@ export function vehicleShowcaseMeta(vehicle, handlingId = 'classic') {
   const protectedData = !isPersistenceEnabledForVehicle(id);
   const footprint = `${v.dimensions.length.toFixed(2)} m × ${v.dimensions.width.toFixed(2)} m · ${v.chassis.massKg.toLocaleString('en-US')} kg`;
   const handlingNote = s2Active
-    ? 'Power handling · S2 context-sensitive tight-corner recovery active.'
+    ? 'Power handling · Extended tight-corner recovery active.'
     : mode.summary;
   const statusNote = protectedData
     ? 'Tracks, Practice, Gymkhana & Getaway ready. Existing Muscle records & ghosts stay protected; Tour & Tutorial run Muscle.'

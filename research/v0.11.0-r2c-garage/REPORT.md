@@ -1,9 +1,10 @@
 # Mini Drifters v0.11.0 — R2C Production Vehicle Selection & Menu Integration Report
 
-**Status:** Automated qualification **COMPLETE (PASS)** — **PENDING OWNER R2C HUMAN ACCEPTANCE**  
+**Status:** **ACCEPTED — R2C HUMAN ACCEPTANCE PASS (10/10)** *(Garage presentation rating: `4/5`; `S2 RECOVERY` badge renamed to `EXTENDED RECOVERY` per owner request)*  
 **Branch:** `feature/v0.11.0-r2c-garage`  
 **Worktree:** `D:\Projects\mini-drifters-v0.11-r2b-integration`  
-**Qualified Implementation Candidate SHA:** `4417696eb8e6ac57736e3036d96aeafcd3423c0b`  
+**Owner-Accepted Implementation Candidate SHA:** `4417696eb8e6ac57736e3036d96aeafcd3423c0b`  
+**R2C Documentation Baseline SHA:** `0c50a8c061e4898a09e9ccfcfea9fd4d0756319a`  
 **Local Playable Preview:** `http://127.0.0.1:4345/` (standard production `node server.mjs`, zero dev bar)
 
 ---
@@ -17,7 +18,8 @@
 | Accepted R2A S2 Final (`D:\Projects\mini-drifters-v0.11-r0-roadster`) | `6ed0d831b0d0d57bc2f9e5708ce6d9cc34560f3b` | Preserved untouched |
 | R2B Qualified Implementation Candidate | `0cb37b75197d0ce53307b007bbb86acfc4701d78` | Owner accepted 9/9 PASS |
 | R2B Closed Branch (`feature/v0.11.0-r2b-vehicles`) | `03031617b253bc76c7c39c13b5e634fba6d9e854` | Preserved untouched |
-| **R2C Qualified Implementation Candidate** | **`4417696eb8e6ac57736e3036d96aeafcd3423c0b`** | **Ready for R2C Human Review** |
+| **R2C Owner-Accepted Implementation Candidate** | **`4417696eb8e6ac57736e3036d96aeafcd3423c0b`** | **Owner accepted 10/10 PASS (4/5 rating)** |
+| R2C Documentation Baseline | `0c50a8c061e4898a09e9ccfcfea9fd4d0756319a` | Reconciled in closure |
 
 ---
 
@@ -27,7 +29,7 @@ R2C replaces the temporary R2B development preview bar with a permanent, product
 
 1. **Production Garage UI (`src/garage-ui.js`, `index.html`, `style.css`):**
    - Motorsport paddock showcase sheet matching Mini Drifters' clipped `.sheet` frame, slanted `--poster` typography, charcoal/burnt-orange/amber palette, and dynamic per-car top racing stripe.
-   - Live counter-steered paddock turntable stage (`#garage-stage`) with overhead accent spotlight, headlight beam wash, framing brackets, category/engine/footprint pills, and exclusive **`S2 RECOVERY`** badge when **Sport + Power** is selected (reduced-motion freezes all turntable sway cleanly).
+   - Live counter-steered paddock turntable stage (`#garage-stage`) with overhead accent spotlight, headlight beam wash, framing brackets, category/engine/footprint pills, and exclusive **`EXTENDED RECOVERY`** badge *(renamed from `S2 RECOVERY` in R2C closure per owner request; presentation-only — accepted S2 spinout policy unchanged)* when **Sport + Power** is selected (reduced-motion freezes all turntable sway cleanly).
    - Four vehicle selection cards (**Muscle**, **Roadster**, **Street**, **Sport**) each rendering a crisp miniature top-down silhouette via the shared production `src/vehicle-render.js` artwork (zero duplicated car art).
    - Deterministic 4-bar trait comparison (**Power**, **Top speed**, **Agility**, **Drift edge**) derived directly from the frozen registry parameters in `src/vehicles.js`.
    - Integrated **Classic / Power** handling toggle right inside the Garage (synced with the title screen and `H` shortcut).
@@ -81,8 +83,27 @@ R2C replaces the temporary R2B development preview bar with a permanent, product
 
 ---
 
-## 5. Readiness for R3 / R4 & Human Review Gate
+## 5. Deliverable Inventory Reconciliation
 
-- **R3 (Vehicle-Partitioned Records & Ghosts):** Ready. `src/session-config.js` cleanly isolates the single persistence gate; `src/vehicle-preferences.js` already stores stable lowercase IDs (`muscle`, `roadster`, `street`, `sport`) under its own independent key.
-- **R4 (Mode Balancing & Circuit Tour Unlock):** Ready. Tour lock badge (`#tour-vehicle`) and session guard (`MUSCLE_ONLY_MODES`) are cleanly centralized and removable once multi-vehicle PAR/rivals are calibrated.
-- **Next Gate:** Owner visual & hands-on R2C evaluation at `http://127.0.0.1:4345/` (see `HUMAN_ACCEPTANCE.md`). Do not begin R3/R4, merge into `main`, tag, or deploy until R2C human acceptance passes.
+R2C consolidated its documentation into four focused files under `research/v0.11.0-r2c-garage/`. The table below reconciles every required R2C subject against its exact delivered location:
+
+| Required R2C Subject | Delivered File & Section | Status |
+|---|---|---|
+| Executive summary, lineage & closure verdict | `REPORT.md` (§1, §2, §4, §6) | Covered |
+| Garage visual design, layout anatomy & paddock art reuse | `GARAGE_DESIGN.md` (§1, §2) | Covered |
+| Title screen slogan refresh, dynamic poster & cross-menu return flow | `GARAGE_DESIGN.md` (§3), `REPORT.md` (§2) | Covered |
+| Keyboard, mouse, gamepad controller & reduced-motion accessibility | `GARAGE_DESIGN.md` (§4), `TEST_RESULTS.md` (§5) | Covered |
+| Persistent vehicle selection (`mini-drifters-vehicle`) & Muscle fallback | `REPORT.md` (§2, §3), `TEST_RESULTS.md` (§3, §5) | Covered |
+| Dev preview bar retirement & production hygiene | `REPORT.md` (§2, §3), `TEST_RESULTS.md` (§3) | Covered |
+| Pre-R3/R4 record protection & Tour/Tutorial Muscle lock | `REPORT.md` (§2, §6), `GARAGE_DESIGN.md` (§3) | Covered |
+| Deterministic simulation & audio parity | `TEST_RESULTS.md` (§2) | Covered |
+| Automated qualification (initial failures, corrected assertions & reruns) | `TEST_RESULTS.md` (§1, §3, §4, §5) | Covered |
+| Official owner 10/10 acceptance, 4/5 rating & `EXTENDED RECOVERY` badge rename | `HUMAN_ACCEPTANCE.md` (§1), `REPORT.md` (§2, §6) | Covered |
+
+---
+
+## 6. Closure Verdict & Readiness for R3 / R4
+
+- **R2C Closure Status:** **CLOSED / ACCEPTED (10/10 PASS, 4/5 Garage rating).** Player-facing badge renamed from `S2 RECOVERY` to `EXTENDED RECOVERY` with zero changes to the accepted S2 spinout policy, physics, audio, or rendering.
+- **R3 (Vehicle-Partitioned Records, Ghosts & Storage Migration):** Authorized to begin on continuation branch `feature/v0.11.0-r3-persistence`. `src/session-config.js` cleanly isolates the temporary persistence gates; `src/vehicle-preferences.js` already stores stable lowercase IDs (`muscle`, `roadster`, `street`, `sport`) under its own independent key.
+- **R4 (Mode Balancing & Circuit Tour Unlock):** Deferred until after R3 acceptance. Tour lock badge (`#tour-vehicle`) and session guard (`MUSCLE_ONLY_MODES`) remain in place until multi-vehicle PAR/rivals and Gymkhana/Getaway balance are calibrated.

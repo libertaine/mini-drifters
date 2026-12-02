@@ -25,7 +25,7 @@ The production Garage is styled as a **night motorsport paddock bay** directly i
 │ │  (#garage-stage)              │ │ Top speed  [██████████████░]        │
 │ │  + Headlight beam & brackets  │ │ Agility    [██████░░░░░░░░░]        │
 │ └───────────────────────────────┘ │ Drift edge [██████████░░░░░]        │
-│ [FOOTPRINT PILL]  [S2 RECOVERY*]  │ Handling note                       │
+│ [FOOTPRINT PILL] [EXTENDED RECOVERY*]│ Handling note                    │
 │                                   │ [Status / Muscle protection notice] │
 ├──────────────┬──────────────┬─────┴────────┬────────────────────────────┤
 │ MUSCLE [V8]  │ ROADSTER[I4] │ STREET [ITB] │ SPORT [TURBO]              │
@@ -34,7 +34,7 @@ The production Garage is styled as a **night motorsport paddock bay** directly i
 │ [DRIVE TRACKS / BACK TO <MODE> (ENTER)]  [BACK (ESC)]                   │
 └─────────────────────────────────────────────────────────────────────────┘
 ```
-*\*`S2 RECOVERY` pill is shown exclusively when **Sport + Power** (`sport` + `revised`) is selected.*
+*\*`EXTENDED RECOVERY` pill (renamed from `S2 RECOVERY` during R2C closure per owner request; presentation-only — the underlying accepted S2 spinout policy is unchanged) is shown exclusively when **Sport + Power** (`sport` + `revised`) is selected.*
 
 ---
 
@@ -57,7 +57,7 @@ The production Garage is styled as a **night motorsport paddock bay** directly i
   - `ArrowLeft` / `ArrowRight`: Cycle vehicles (or toggle Classic/Power when focused on Handling).
   - `ArrowUp` / `ArrowDown`: Move vertically between Vehicle Cards, Handling Mode, Primary Action, and Back.
   - `1` / `2` / `3` / `4`: Instant direct selection of Muscle / Roadster / Street / Sport inside Garage.
-  - `H`: Toggle Classic / Power handling live inside Garage (updates traits, handling note, and `S2 Recovery` indicator immediately).
+  - `H`: Toggle Classic / Power handling live inside Garage (updates traits, handling note, and `EXTENDED RECOVERY` indicator immediately).
   - `Enter`: Launch `Drive Tracks` (or return to the originating sheet).
 - **Mouse:** Direct clicking on any vehicle card, Classic/Power toggle, `Drive Tracks`, `Back`, `#garage-open`, `#tracks-vehicle`, and `#gymkhana-vehicle`.
 - **Standard Gamepad:** D-pad Up/Down navigates to `#garage-open`; `A` opens Garage with vehicle cards focused; D-pad Left/Right cycles the 4 cars (and Classic/Power when moved to Handling); `A` activates `Drive Tracks`; `B` backs out cleanly with `.controller-focus` restored.

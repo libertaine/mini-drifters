@@ -78,6 +78,15 @@ async function checkGarageLayout(page, width, height, label) {
         if (overlaps(items[i], items[j])) clashes.push(`${items[i].id} x ${items[j].id}`);
       }
     }
+    const badge = document.getElementById('garage-s2-badge');
+    const footprint = document.getElementById('garage-car-footprint');
+    if (badge && footprint && !badge.hidden) {
+      const br = badge.getBoundingClientRect();
+      const fr = footprint.getBoundingClientRect();
+      const bay = document.querySelector('.garage-bay').getBoundingClientRect();
+      if (overlaps(br, fr)) clashes.push('garage-car-footprint x garage-s2-badge');
+      if (br.right > bay.right + 0.5 || br.left < bay.left - 0.5) clashes.push('garage-s2-badge outside bay');
+    }
     const out = items.filter((it) => it.left < -0.5 || it.top < -0.5 || it.right > innerWidth + 0.5 || it.bottom > innerHeight + 0.5);
     return {
       overlayScrolls: overlay.scrollHeight > overlay.clientHeight + 1,
@@ -174,16 +183,23 @@ async function checkBrowser(name, engine) {
       }
       assert.equal(new Set(stageHashes.values()).size, 4, 'all 4 Garage stage renders distinct');
 
-      // Press H inside Garage -> switches to Power -> Sport Power reveals S2 Recovery badge!
+      // Press H inside Garage -> switches to Power -> Sport Power reveals Extended Recovery badge!
       await page.keyboard.press('KeyH');
       await page.waitForFunction(() => window.__miniDrifters.selectedHandling() === 'revised');
-      assert.equal(await page.evaluate(() => document.getElementById('garage-s2-badge').hidden), false, 'Sport Power shows S2 Recovery badge');
+      const badgeState = await page.evaluate(() => {
+        const el = document.getElementById('garage-s2-badge');
+        return { hidden: el.hidden, text: el.textContent.trim(), rendered: getComputedStyle(el).textTransform };
+      });
+      assert.equal(badgeState.hidden, false, 'Sport Power shows Extended Recovery badge');
+      assert.equal(badgeState.text.toUpperCase(), 'EXTENDED RECOVERY', 'Badge reads EXTENDED RECOVERY');
       assert.equal(await page.evaluate(() => document.getElementById('garage-sheet').dataset.s2), 'true');
+      await checkGarageLayout(page, 1024, 600, `${name} Sport Power badge`);
+      await page.setViewportSize({ width: 1366, height: 768 });
 
-      // ArrowLeft from Sport -> Street Power -> S2 badge hides immediately!
+      // ArrowLeft from Sport -> Street Power -> Extended Recovery badge hides immediately!
       await page.keyboard.press('ArrowLeft');
       await page.waitForFunction(() => window.__miniDrifters.selectedVehicle() === 'street');
-      assert.equal(await page.evaluate(() => document.getElementById('garage-s2-badge').hidden), true, 'Street Power hides S2 badge');
+      assert.equal(await page.evaluate(() => document.getElementById('garage-s2-badge').hidden), true, 'Street Power hides Extended Recovery badge');
 
       // Responsive layout across all 4 viewports with BOTH default fonts AND Arial fallback
       for (const fallback of [false, true]) {
