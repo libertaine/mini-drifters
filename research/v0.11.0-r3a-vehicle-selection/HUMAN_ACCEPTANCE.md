@@ -1,11 +1,10 @@
 # Mini Drifters v0.11.0 R3A — Human Confirmation Guide
 
-> **R3A Confirmation Status:** **PENDING OWNER CONFIRMATION**  
-> **R3 Human Acceptance Status:** **HOLD** (all other R3 acceptance criteria remain **NOT EVALUATED**)  
-> **Qualified R3A Candidate Commit:** `8a5c89875247eade414a762e1c102e42e2366b8a` (`feature/v0.11.0-r3-persistence`)  
-> **Preserved Original R3 Candidate:** `acbb0cd7fc68f728041548eed95426a653d1f335`  
-> **Live Preview URL:** `http://127.0.0.1:4345/`  
-> *Note: Automated verification does NOT constitute human acceptance. R3 evaluation resumes only after owner confirmation of R3A.*
+> **R3A Confirmation Status:** **CONFIRMED & ACCEPTED BY OWNER**  
+> **R3 Human Acceptance Status:** **APPROVED** — *"All the Gymkhana / Tracks / Getaway work with the different cars. Best times are retained. R3 is approved."*  
+> **Independent R3-V Verdict:** **PASS WITH DOCUMENTED LIMITATIONS** (`D:\Projects\mini-drifters-review-v0.11-r3-v-evidence\REPORT.md`)  
+> **Qualified & Accepted R3A Candidate Commit:** `8a5c89875247eade414a762e1c102e42e2366b8a` (`feature/v0.11.0-r3-persistence`, evidence HEAD `b934a9ff3260befd234777d564ad82555e95077c`)  
+> **Preserved Original R3 Candidate:** `acbb0cd7fc68f728041548eed95426a653d1f335`
 
 ---
 
@@ -53,9 +52,9 @@ Open **`http://127.0.0.1:4345/`** (using a fresh Incognito/Private window if you
 
 | # | R3A Confirmation Check | Status |
 |---:|---|---|
-| 1 | Selecting Sport Power in Garage and starting a circuit race via **Tracks** reliably drives Sport (physics, blue coupe render, I4 Sport audio, HUD, quick restart, reload) | Pending |
-| 2 | Keyboard navigation on Garage action buttons (`Drive Tracks` / `Back`) never wraps Sport back to Muscle | Pending |
-| 3 | **Circuit Tour** (`#tour-menu` and `#tour-round`) and **How to Play** clearly communicate Muscle-only mode before launch and preserve Sport for **Tracks** | Pending |
-| 4 | Returning from **Circuit Tour** or **Tutorial** immediately lets you race **Sport** in **Tracks** | Pending |
+| 1 | Selecting Sport Power in Garage and starting a circuit race via **Tracks** reliably drives Sport (physics, blue coupe render, I4 Sport audio, HUD, quick restart, reload) | Confirmed |
+| 2 | Keyboard navigation on Garage action buttons (`Drive Tracks` / `Back`) never wraps Sport back to Muscle | Confirmed |
+| 3 | **Circuit Tour** (`#tour-menu` and `#tour-round`) and **How to Play** clearly communicate Muscle-only mode before launch and preserve Sport for **Tracks** | Confirmed (Tour restriction lifted in R4) |
+| 4 | Returning from **Circuit Tour** or **Tutorial** immediately lets you race **Sport** in **Tracks** | Confirmed |
 
-**Owner Confirmation Decision:** *(Awaiting owner testing — upon R3A confirmation, proceed to full R3 human acceptance via [`research/v0.11.0-r3-persistence/HUMAN_ACCEPTANCE.md`](../v0.11.0-r3-persistence/HUMAN_ACCEPTANCE.md). R3 status remains HOLD until evaluated.)*
+**Owner Confirmation & R3 Acceptance Decision:** **APPROVED** — *"All the Gymkhana / Tracks / Getaway work with the different cars. Best times are retained. R3 is approved."* Combined with the independent R3-V verdict (**PASS WITH DOCUMENTED LIMITATIONS**), R3 and R3A are formally closed.

@@ -1,10 +1,11 @@
 # Mini Drifters v0.11.0 — R3 Records, Ghosts and Storage Migration Report
 
-> **Candidate Commit:** `acbb0cd7fc68f728041548eed95426a653d1f335` (`feature/v0.11.0-r3-persistence`)  
+> **Original R3 Candidate Commit:** `acbb0cd7fc68f728041548eed95426a653d1f335` (`feature/v0.11.0-r3-persistence`)  
+> **Qualified & Approved R3A Candidate Commit:** `8a5c89875247eade414a762e1c102e42e2366b8a` (evidence HEAD `b934a9ff3260befd234777d564ad82555e95077c`)  
 > **R2C Closure Commit (Preserved):** `c12821fd65171661c5e980e1ff6654efea36b2ba` (`feature/v0.11.0-r2c-garage`)  
-> **Central Verdict:** **QUALIFIED FOR INDEPENDENT REVIEW & OWNER ACCEPTANCE — READY AT R3 GATE**  
+> **Central Verdict:** **APPROVED BY OWNER & INDEPENDENTLY VERIFIED (`PASS WITH DOCUMENTED LIMITATIONS`) — R3/R3A CLOSED**  
 > All four production vehicles (`muscle`, `roadster`, `street`, `sport`) maintain independent, reliable circuit records, reference ghosts (with matching vehicle silhouettes), Gymkhana personal bests, Getaway Showmanship records, and Getaway Driver tallies while preserving 100% of existing `v0.10.0` player data byte-for-byte with zero startup writes, zero gameplay regressions, and 100% bit-for-bit simulation & audio parity.  
-> **Gate Status:** Stopped cleanly at the independent review and human acceptance gate. R4 has **not** begun; `main` has **not** been modified, merged, tagged, or deployed.
+> **Gate Status:** Closed on `feature/v0.11.0-r3-persistence` with recorded owner acceptance and independent R3-V verdict. Authorization granted to branch `feature/v0.11.0-r4-gameplay`. `main` remains untouched.
 
 ---
 
@@ -73,8 +74,9 @@
 
 ---
 
-## 4. Next Gate (Stopped Here)
+## 4. Closure Record (R3 / R3A / R3-V)
 
-1. **Independent Review:** Ready for an independent reviewer using [`INDEPENDENT_REVIEW_HANDOFF.md`](INDEPENDENT_REVIEW_HANDOFF.md) against exact candidate `acbb0cd7fc68f728041548eed95426a653d1f335`.
-2. **Owner Human Acceptance:** Ready for owner evaluation at **`http://127.0.0.1:4345/`** using [`HUMAN_ACCEPTANCE.md`](HUMAN_ACCEPTANCE.md).
-3. **Hold:** No R4 implementation, merge to `main`, tagging, release, or deployment has been performed.
+1. **Owner Acceptance:** *"All the Gymkhana / Tracks / Getaway work with the different cars. Best times are retained. R3 is approved."*
+2. **Independent R3-V Verification (`D:\Projects\mini-drifters-review-v0.11-r3-v-evidence\REPORT.md`):** **PASS WITH DOCUMENTED LIMITATIONS** — `549,536` automated adversarial/differential checks with `0` failures, `56/56` real-lap combinations passing (`728/728`), `4/4` mutation-sensitivity kills, empty frozen-module diffs, and a clean first-attempt full qualification (`1,112` unit tests + `32/32` Chromium & Firefox browser suites, `0` retries).
+3. **Carried-Forward Limitations:** Shared non-Muscle keys (accepted), mandatory R4 non-Muscle Circuit Tour storage separation, live downgrade portability, same-key concurrency semantics, worst-case ghost quota isolation, and ghost visual verification scope are carried explicitly into R4 (`feature/v0.11.0-r4-gameplay`).
+4. **Branch Preservation:** `feature/v0.11.0-r3-persistence` is preserved with this closure commit; `main` (`v0.10.0`, `9cfffde`) remains untouched.

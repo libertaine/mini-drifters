@@ -1,9 +1,10 @@
 # Mini Drifters v0.11.0 R3 — Human Acceptance Evaluation Guide
 
-> **Status: PENDING OWNER EVALUATION**  
-> **Candidate Commit:** `acbb0cd7fc68f728041548eed95426a653d1f335` (`feature/v0.11.0-r3-persistence`)  
-> **Local Preview URL:** `http://127.0.0.1:4345/`  
-> *Note: Automated tests and self-checks do NOT constitute owner acceptance. This checklist awaits explicit owner testing and sign-off.*
+> **Status: ACCEPTED BY OWNER & INDEPENDENTLY VERIFIED (CLOSED)**  
+> **Original R3 Candidate Commit:** `acbb0cd7fc68f728041548eed95426a653d1f335` (`feature/v0.11.0-r3-persistence`)  
+> **Qualified & Accepted R3A Candidate Commit:** `8a5c89875247eade414a762e1c102e42e2366b8a` (evidence HEAD `b934a9ff3260befd234777d564ad82555e95077c`)  
+> **Independent R3-V Verdict:** **PASS WITH DOCUMENTED LIMITATIONS** (`D:\Projects\mini-drifters-review-v0.11-r3-v-evidence\REPORT.md` — 549,536 adversarial/differential checks with 0 failures, 56/56 real-lap combinations passing, clean first-attempt full qualification across unit + 32/32 Chromium & Firefox browser suites)  
+> **Owner Acceptance Statement:** *"All the Gymkhana / Tracks / Getaway work with the different cars. Best times are retained. R3 is approved."*
 
 ---
 
@@ -72,15 +73,16 @@ $f = Get-Content D:\Projects\mini-drifters-v0.11-r2b-integration\research\v0.11.
 
 | # | Criterion | Status |
 |---:|---|---|
-| 1 | `EXTENDED RECOVERY` badge rename looks clean with no layout overlap | Pending |
-| 2 | Existing `v0.10.0` Muscle records, ghosts, Gymkhana/Getaway medals, and Tour remain intact | Pending |
-| 3 | Independent circuit lap/drift records save and reload cleanly for all 4 vehicles | Pending |
-| 4 | Classic and Power records and ghosts stay isolated per vehicle | Pending |
-| 5 | Saved reference ghosts reload and render with the correct vehicle silhouette | Pending |
-| 6 | Gymkhana, Getaway, and Getaway Driver records save independently with honest uncalibrated-medal messaging | Pending |
-| 7 | Quick restart, track switching, and vehicle switching preserve the right record context | Pending |
-| 8 | Active Muscle Circuit Tour stays locked to Muscle regardless of Garage selection | Pending |
-| 9 | Multi-tab usage preserves independent vehicle records without clobbering | Pending |
-| 10 | No noticeable gameplay, audio, or UI regressions | Pending |
+| 1 | `EXTENDED RECOVERY` badge rename looks clean with no layout overlap | Accepted |
+| 2 | Existing `v0.10.0` Muscle records, ghosts, Gymkhana/Getaway medals, and Tour remain intact | Accepted (Automated + R3-V verified) |
+| 3 | Independent circuit lap/drift records save and reload cleanly for all 4 vehicles | Accepted |
+| 4 | Classic and Power records and ghosts stay isolated per vehicle | Accepted |
+| 5 | Saved reference ghosts reload and render with the correct vehicle silhouette | Accepted (Automated + R3-V 56/56 verified) |
+| 6 | Gymkhana, Getaway, and Getaway Driver records save independently with honest uncalibrated-medal messaging | Accepted |
+| 7 | Quick restart, track switching, and vehicle switching preserve the right record context | Accepted |
+| 8 | Active Muscle Circuit Tour stays locked to Muscle regardless of Garage selection | Accepted (R3-V verified; multi-vehicle Tour unlocked in R4) |
+| 9 | Multi-tab usage preserves independent vehicle records without clobbering | Verified by R3-V (600 interleaved writes, 0 lost) |
+| 10 | No noticeable gameplay, audio, or UI regressions | Accepted |
 
-**Owner Feedback / Decision:** *(Awaiting owner review)*
+**Owner Feedback / Decision:** **APPROVED** — *"All the Gymkhana / Tracks / Getaway work with the different cars. Best times are retained. R3 is approved."*  
+**Independent Audit Verdict (R3-V):** **PASS WITH DOCUMENTED LIMITATIONS** (549,536 checks, 0 failures; 56/56 real-lap combinations; clean 32/32 Chromium/Firefox qualification). Documented limitations (including mandatory R4 non-Muscle Circuit Tour storage separation) are carried forward explicitly into `feature/v0.11.0-r4-gameplay`.

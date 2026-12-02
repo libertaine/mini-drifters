@@ -1,12 +1,12 @@
 # Mini Drifters v0.11.0 — R3A Vehicle Selection Regression Investigation Report
 
-> **R3A Qualified Implementation Candidate:** `8a5c89875247eade414a762e1c102e42e2366b8a` (`feature/v0.11.0-r3-persistence`)  
+> **R3A Qualified & Accepted Implementation Candidate:** `8a5c89875247eade414a762e1c102e42e2366b8a` (`feature/v0.11.0-r3-persistence`, evidence HEAD `b934a9ff3260befd234777d564ad82555e95077c`)  
 > **Preserved Original R3 Candidate:** `acbb0cd7fc68f728041548eed95426a653d1f335` (docs HEAD `dfcc52c5e638ee2174d5cde2d7f03550630f90c4`)  
 > **Previously Accepted R2C Closure:** `c12821fd65171661c5e980e1ff6654efea36b2ba` (`feature/v0.11.0-r2c-garage`)  
 > **Published Production v0.10.0:** `9cfffde2cd2ca83d263af9c537c381587aecebaf` (`main`, untouched)  
-> **Preview URL:** `http://127.0.0.1:4345/` (live, serving `8a5c898`)  
-> **R3 Human Acceptance Status:** **HOLD** — All other R3 acceptance criteria remain **NOT EVALUATED**.  
-> **Gate Status:** Stopped at the **R3A Human Confirmation Gate**. R4 has **not** begun; nothing has been merged, published, tagged, or deployed.
+> **Owner Acceptance Status:** **APPROVED** — *"All the Gymkhana / Tracks / Getaway work with the different cars. Best times are retained. R3 is approved."*  
+> **Independent R3-V Verdict:** **PASS WITH DOCUMENTED LIMITATIONS** (`D:\Projects\mini-drifters-review-v0.11-r3-v-evidence\REPORT.md`)  
+> **Gate Status:** **CLOSED** on `feature/v0.11.0-r3-persistence`. Authorized to proceed with `feature/v0.11.0-r4-gameplay`. `main` remains untouched.
 
 ---
 
@@ -58,8 +58,8 @@
 
 ---
 
-## 4. Next Gate (Stopped Here)
+## 4. Closure Record
 
-- Preview server remains live at **`http://127.0.0.1:4345/`** serving `8a5c89875247eade414a762e1c102e42e2366b8a`.
-- Awaiting owner verification using [`HUMAN_ACCEPTANCE.md`](HUMAN_ACCEPTANCE.md) to confirm that selecting **Sport** (and all other vehicles) reliably drives the selected vehicle in ordinary **Tracks** circuit races and that restricted-mode notices are clear before resuming full R3 human acceptance.
-- **HOLD:** R3 is **not** declared accepted; R4 has **not** started; no merge, tag, publish, or deploy has occurred.
+- **Owner Acceptance:** *"All the Gymkhana / Tracks / Getaway work with the different cars. Best times are retained. R3 is approved."*
+- **Independent R3-V Verification:** **PASS WITH DOCUMENTED LIMITATIONS** (`D:\Projects\mini-drifters-review-v0.11-r3-v-evidence\REPORT.md` — `549,536` checks, `0` failures, `56/56` real laps, clean first-attempt `32/32` Chromium/Firefox full qualification).
+- **Disposition:** R3 and R3A are formally closed on `feature/v0.11.0-r3-persistence`. All documented limitations and R4 requirements proceed on `feature/v0.11.0-r4-gameplay`. `main` remains untouched.
