@@ -2,10 +2,12 @@
 // and portable v0.10.0 rollback verification suite for Mini Drifters v0.11.0.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import crypto from 'node:crypto';
-import { execFileSync } from 'node:child_process';
-import { existsSync, readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
+import {
+  verifyPortableV010Fixtures,
+  resolvePinnedV010Checkout,
+} from './support/v010-provenance.mjs';
 
 import { TRACKS } from '../src/track.js';
 import { HANDLING_IDS, handlingById } from '../src/handling.js';
@@ -337,26 +339,16 @@ test('R4 Circuit Tour storage isolates corruption, future schemas, quota failure
 // =============================================================================
 // 3. Full Release-Blocking Downgrade & Re-Upgrade Test (Portable + Live Checkout)
 // =============================================================================
-test('R4 release gate: downgrade to published v0.10.0 after Roadster/Street/Sport Tours preserves Muscle & restores all vehicles on re-upgrade', async () => {
-  // Verify portable test/support/v010/ MANIFEST hashes first
-  const v010Dir = new URL('./support/v010/', import.meta.url);
-  const manifest = JSON.parse(readFileSync(new URL('MANIFEST.json', v010Dir), 'utf8'));
-  assert.equal(manifest.baselineCommit, '9cfffde2cd2ca83d263af9c537c381587aecebaf');
-  assert.ok(Object.keys(manifest.files).length >= 8);
-  for (const [fileName, meta] of Object.entries(manifest.files)) {
-    const filePath = new URL(fileName, v010Dir);
-    assert.ok(existsSync(filePath), `portable v0.10.0 file exists: ${fileName}`);
-    // Verify against actual git commit 9cfffde if present in local git object store
-    try {
-      const rawGit = execFileSync('git', ['show', `${manifest.baselineCommit}:src/${fileName}`], {
-        cwd: new URL('../', import.meta.url),
-        encoding: 'utf8',
-        stdio: ['ignore', 'pipe', 'ignore'],
-      });
-      const gitHash = crypto.createHash('sha256').update(rawGit.replace(/\r\n/g, '\n')).digest('hex');
-      assert.equal(gitHash, meta.originalSha256, `MANIFEST hash matches exact v0.10.0 git object for src/${fileName}`);
-    } catch { /* Shallow clones without historical commit still verify extracted file exists. */ }
-  }
+test('R4 release gate: downgrade to published v0.10.0 after Roadster/Street/Sport Tours preserves Muscle & restores all vehicles on re-upgrade', async (t) => {
+  // Enforce full cryptographic provenance of test/support/v010/ (F-1: pinned baseline +
+  // manifest + local file hashes + direct comparison against git commit 9cfffde when present).
+  const prov = verifyPortableV010Fixtures({
+    v010Dir: new URL('./support/v010/', import.meta.url),
+    repoRoot: new URL('../', import.meta.url),
+  });
+  assert.equal(prov.ok, true);
+  assert.equal(prov.fileCount, 8);
+  t.diagnostic(`portable v0.10.0 provenance ok (gitVerified=${prov.gitVerified}${prov.gitSkipReason ? `, ${prov.gitSkipReason}` : ''})`);
 
   // Create a rich v0.11.0 R4 storage state starting from golden v0.10.0
   const baseStorage = memoryStorage(GOLDEN_V010.keys);
@@ -430,10 +422,160 @@ test('R4 release gate: downgrade to published v0.10.0 after Roadster/Street/Spor
 
   await runDowngradeCycle((file) => import(new URL(`./support/v010/${file}`, import.meta.url).href), 'portable-v010');
 
-  const liveCheckout = 'D:/Projects/mini-drifters';
-  if (existsSync(`${liveCheckout}/src/tour-store.js`)) {
-    await runDowngradeCycle((file) => import(pathToFileURL(`${liveCheckout}/src/${file}`).href), 'live-checkout-v010');
+  const liveCheckout = resolvePinnedV010Checkout();
+  if (liveCheckout.available) {
+    t.diagnostic(`live v0.10.0 cross-check running (${liveCheckout.reason})`);
+    await runDowngradeCycle((file) => import(pathToFileURL(`${liveCheckout.root}/src/${file}`).href), 'live-checkout-v010');
+  } else {
+    t.diagnostic(`live v0.10.0 cross-check skipped (${liveCheckout.reason}); portable v0.10.0 verified`);
   }
+});
+
+// =============================================================================
+// 3B. R5A Save-Safety Regressions (Independent R4-V Finding F-5: m5 & m8)
+// =============================================================================
+test('R5A save-safety (F-5 / m5): stale snapshot guard refuses update and begin even when active Tour identity still matches sameTour', () => {
+  for (const vid of VEHICLE_IDS) {
+    const key = VEHICLE_TOUR_STORE_KEYS[vid];
+    const storage = memoryStorage();
+    const store = createTourStore(() => storage);
+
+    const t0 = { ...createTour({ seed: 700 + VEHICLE_IDS.indexOf(vid), length: 'sprint', field: 'club', handling: 'classic', vehicleId: vid }), attempt: `f5-m5-${vid}` };
+    assert.equal(store.begin(t0, null).ok, true, `${vid}: initial begin`);
+
+    // Tab A reads snapshot before Tab B mutates storage in a way that leaves sameTour(active, expect) TRUE:
+    // 1. Tab B marks the current round as driving (`driving` is ignored by sameTour, but changes snapshot bytes!).
+    const loadedA = store.load(vid);
+    assert.equal(loadedA.status, 'ok');
+    assert.equal(store.setDriving(loadedA.active, loadedA.active.round), true, `${vid}: Tab B sets driving marker`);
+    const bytesAfterDriving = storage.getItem(key);
+    assert.notEqual(bytesAfterDriving, loadedA.snapshot, `${vid}: driving marker changed stored snapshot`);
+
+    // Tab A attempts update with its stale snapshot across recordRound, useRestart, leaveRound, and retireTour:
+    const nextRecord = recordRound(loadedA.active, { score: 8500 });
+    const nextRestart = useRestart(loadedA.active);
+    const nextLeave = leaveRound(loadedA.active).tour;
+    const nextRetire = retireTour(loadedA.active);
+    for (const [label, nextTour] of [
+      ['recordRound', nextRecord],
+      ['useRestart', nextRestart],
+      ['leaveRound', nextLeave],
+      ['retireTour', nextRetire],
+    ]) {
+      assert.deepEqual(
+        store.update(loadedA.active, nextTour, { snapshot: loadedA.snapshot }),
+        { ok: false, reason: 'moved' },
+        `${vid} ${label}: stale snapshot must fail with 'moved' even though sameTour(active, expect) is true`,
+      );
+      assert.equal(storage.getItem(key), bytesAfterDriving, `${vid} ${label}: rejected stale update leaves bytes untouched`);
+    }
+
+    // Tab A also attempts begin with its stale snapshot -> must fail with 'moved' and leave bytes untouched.
+    const fresh = { ...createTour({ seed: 900 + VEHICLE_IDS.indexOf(vid), length: 'sprint', field: 'club', handling: 'classic', vehicleId: vid }), attempt: `f5-m5-fresh-${vid}` };
+    assert.deepEqual(
+      store.begin(fresh, loadedA.snapshot),
+      { ok: false, reason: 'moved' },
+      `${vid} begin: stale snapshot must fail with 'moved'`,
+    );
+    assert.equal(storage.getItem(key), bytesAfterDriving, `${vid} begin: rejected stale begin leaves bytes untouched`);
+
+    // 2. With the current snapshot, update succeeds cleanly.
+    const current = store.load(vid);
+    assert.equal(store.update(current.active, nextRecord, { snapshot: current.snapshot }).ok, true, `${vid}: update with fresh snapshot succeeds`);
+  }
+});
+
+test('R5A save-safety (F-5 / m8): Muscle Tour key rejects smuggled non-Muscle top-level vehicleId stamp and preserves exact v0.10.0 write shape', async () => {
+  const { readTourStore: v010ReadTourStore } = await import(new URL('./support/v010/tour-store.js', import.meta.url).href);
+
+  // Part A: Smuggling a non-Muscle (or invalid) top-level vehicleId stamp into mini-drifters-tour-v1
+  // MUST read as corrupt/structure, refuse plain begin/update, and strip the bad stamp on authorized replacement.
+  const baseMuscleRaw = GOLDEN_V010.keys[TOUR_STORE_KEY];
+  const baseMuscleObj = JSON.parse(baseMuscleRaw);
+  for (const badStamp of ['roadster', 'street', 'sport', 'unknown', '', null, 42]) {
+    const smuggledRaw = JSON.stringify({ ...baseMuscleObj, vehicleId: badStamp });
+    const inspected = readTourStore(smuggledRaw, 'muscle');
+    assert.equal(inspected.status, 'corrupt', `smuggled top-level vehicleId=${String(badStamp)} must be corrupt`);
+    assert.equal(inspected.issue, 'structure', `smuggled top-level vehicleId=${String(badStamp)} issue is structure`);
+    assert.equal(Object.hasOwn(inspected.data, 'vehicleId'), false, `sanitized Muscle data strips bad vehicleId=${String(badStamp)}`);
+
+    const storage = memoryStorage({ [TOUR_STORE_KEY]: smuggledRaw });
+    const store = createTourStore(() => storage);
+    const loaded = store.load('muscle');
+    assert.equal(loaded.status, 'corrupt', `store.load('muscle') rejects smuggled stamp ${String(badStamp)}`);
+    assert.equal(loaded.issue, 'structure');
+    assert.equal(loaded.setAside, true);
+
+    const freshMuscle = { ...createTour({ seed: 801, length: 'sprint', field: 'club', handling: 'classic', vehicleId: 'muscle' }), attempt: `m8-${String(badStamp)}` };
+    assert.deepEqual(
+      store.begin(freshMuscle, loaded.snapshot),
+      { ok: false, reason: 'damaged' },
+      `plain begin must refuse damaged Muscle key stamped ${String(badStamp)}`,
+    );
+    assert.equal(storage.getItem(TOUR_STORE_KEY), smuggledRaw, `plain begin leaves damaged bytes intact (${String(badStamp)})`);
+
+    const nextFromActive = recordRound(baseMuscleObj.active, { score: 9000 });
+    assert.deepEqual(
+      store.update(baseMuscleObj.active, nextFromActive, { snapshot: loaded.snapshot }),
+      { ok: false, reason: 'damaged' },
+      `update must refuse damaged Muscle key stamped ${String(badStamp)}`,
+    );
+    assert.equal(storage.getItem(TOUR_STORE_KEY), smuggledRaw, `update leaves damaged bytes intact (${String(badStamp)})`);
+
+    // Authorized replacement succeeds and writes clean v0.10.0 Muscle envelope without top-level vehicleId.
+    const replaced = store.begin(freshMuscle, loaded.snapshot, { replaceDamaged: true });
+    assert.equal(replaced.ok, true, `replaceDamaged recovers Muscle key stamped ${String(badStamp)}`);
+    const afterRaw = storage.getItem(TOUR_STORE_KEY);
+    const afterObj = JSON.parse(afterRaw);
+    assert.equal(Object.hasOwn(afterObj, 'vehicleId'), false, 'replaced Muscle key has no top-level vehicleId');
+    assert.equal(v010ReadTourStore(afterRaw).status, 'ok', 'replaced Muscle key reads ok in v0.10.0');
+  }
+
+  // Part B: Every Muscle write operation preserves exact v0.10.0 envelope shape (no top-level vehicleId,
+  // strictly 3-part bests keys, and v0.10.0 readable).
+  const assertMuscleShape = (raw, label) => {
+    const parsed = JSON.parse(raw);
+    assert.equal(parsed.version, TOUR_STORE_VERSION, `${label}: version 1`);
+    assert.equal(Object.hasOwn(parsed, 'vehicleId'), false, `${label}: no top-level vehicleId on Muscle key`);
+    assert.deepEqual(Object.keys(parsed).sort(), ['active', 'bests', 'history', 'version'], `${label}: exact v0.10.0 top-level keys`);
+    for (const k of Object.keys(parsed.bests)) {
+      assert.equal(k.split('|').length, 3, `${label}: strictly 3-part bests key (${k})`);
+    }
+    assert.equal(v010ReadTourStore(raw).status, 'ok', `${label}: portable v0.10.0 reads Muscle key ok`);
+  };
+
+  const storage = memoryStorage();
+  const store = createTourStore(() => storage);
+  // 1. recover (empty key) with legacy Muscle Tour omitting active.vehicleId
+  const legacyTour = { ...createTour({ seed: 802, length: 'sprint', field: 'club', handling: 'classic', vehicleId: 'muscle' }), attempt: 'm8-legacy' };
+  delete legacyTour.vehicleId;
+  assert.equal(store.recover(legacyTour).ok, true);
+  assertMuscleShape(storage.getItem(TOUR_STORE_KEY), 'recover');
+
+  // 2. setDriving
+  assert.equal(store.setDriving(legacyTour, 0), true);
+  assertMuscleShape(storage.getItem(TOUR_STORE_KEY), 'setDriving');
+
+  // 3. useRestart + recordRound through completion
+  let cur = useRestart(legacyTour);
+  assert.equal(store.update(legacyTour, cur).ok, true);
+  assertMuscleShape(storage.getItem(TOUR_STORE_KEY), 'useRestart');
+  while (cur.status === 'active') {
+    const next = recordRound(cur, { score: cur.marks[cur.round][0].score + 50 });
+    assert.equal(store.update(cur, next).ok, true);
+    assertMuscleShape(storage.getItem(TOUR_STORE_KEY), `recordRound-${cur.round}`);
+    cur = next;
+  }
+  const doneParsed = JSON.parse(storage.getItem(TOUR_STORE_KEY));
+  assert.equal(Object.hasOwn(doneParsed.history[0], 'vehicleId'), false, 'legacy Muscle history omits vehicleId');
+  assert.ok(doneParsed.bests['sprint|club|classic'], '3-part Muscle best recorded');
+
+  // 4. begin new Muscle Tour and retire it
+  const m2 = { ...createTour({ seed: 803, length: 'sprint', field: 'national', handling: 'revised', vehicleId: 'muscle' }), attempt: 'm8-retire' };
+  assert.equal(store.begin(m2, store.load('muscle').snapshot).ok, true);
+  assertMuscleShape(storage.getItem(TOUR_STORE_KEY), 'begin');
+  assert.equal(store.update(m2, retireTour(m2)).ok, true);
+  assertMuscleShape(storage.getItem(TOUR_STORE_KEY), 'retire');
 });
 
 // =============================================================================

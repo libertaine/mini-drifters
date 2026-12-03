@@ -2,8 +2,12 @@
 // legacy compatibility, and downgrade verification suite for Mini Drifters v0.11.0.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync, readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
+import {
+  verifyPortableV010Fixtures,
+  resolvePinnedV010Checkout,
+} from './support/v010-provenance.mjs';
 import { createGame, startRun, tick } from '../src/game.js';
 import { TRACKS, trackById } from '../src/track.js';
 import { HANDLING_IDS, HANDLING_MODES, handlingById } from '../src/handling.js';
@@ -797,7 +801,13 @@ test('multi-tab concurrency: stale tabs preserve cross-vehicle, same-vehicle, an
 // =============================================================================
 // 7. Downgrade / Rollback Compatibility (v0.11.0 R3 -> Published v0.10.0)
 // =============================================================================
-test('downgrade safety: v0.11.0 storage remains 100% readable by v0.10.0 Muscle schemas and preserves non-Muscle keys across downgrade/re-upgrade', async () => {
+test('downgrade safety: v0.11.0 storage remains 100% readable by v0.10.0 Muscle schemas and preserves non-Muscle keys across downgrade/re-upgrade', async (t) => {
+  const prov = verifyPortableV010Fixtures({
+    v010Dir: new URL('./support/v010/', import.meta.url),
+    repoRoot: new URL('../', import.meta.url),
+  });
+  assert.equal(prov.ok, true);
+  t.diagnostic(`portable v0.10.0 provenance ok (gitVerified=${prov.gitVerified})`);
   const storage = memoryStorage(GOLDEN_V010.keys);
 
   // Perform v0.11.0 writes for BOTH Muscle and non-Muscle vehicles + a new Muscle Tour.
@@ -879,9 +889,12 @@ test('downgrade safety: v0.11.0 storage remains 100% readable by v0.10.0 Muscle 
 
   await verifyLiveDowngrade((file) => import(new URL(`./support/v010/${file}`, import.meta.url).href), 'portable-v010');
 
-  const v010Root = 'D:/Projects/mini-drifters';
-  if (existsSync(`${v010Root}/src/records.js`) && existsSync(`${v010Root}/src/tour-store.js`)) {
-    await verifyLiveDowngrade((file) => import(pathToFileURL(`${v010Root}/src/${file}`).href), 'live-checkout-v010');
+  const liveCheckout = resolvePinnedV010Checkout();
+  if (liveCheckout.available) {
+    t.diagnostic(`live v0.10.0 cross-check running (${liveCheckout.reason})`);
+    await verifyLiveDowngrade((file) => import(pathToFileURL(`${liveCheckout.root}/src/${file}`).href), 'live-checkout-v010');
+  } else {
+    t.diagnostic(`live v0.10.0 cross-check skipped (${liveCheckout.reason}); portable v0.10.0 verified`);
   }
 });
 

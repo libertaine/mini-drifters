@@ -8,20 +8,24 @@ Open **Getaway → Get the Footage** and choose **Downtown** or **Industrial**. 
 - After camera four, cross the escape gate in the indicated direction. You have 120 seconds.
 - The single pursuing cruiser fills **Bust Risk** when it stays close and can see you. Pull away or use a building to break its line of sight. A full meter ends the run.
 
-## Showmanship and medals
+## Showmanship, pursuit calibration and medals
 
 Showmanship is banked drift plus destruction bonus. A fruit stand adds 150 points and a wooden barricade adds 250, once per object. Breaking them preserves a live drift combo and costs speed. Solid impacts still penalize the combo as usual. You must escape with every shot for your Showmanship to qualify.
 
-| Environment | Handling | Bronze | Silver | Gold |
-|---|---|---|---:|---:|
-| Downtown | Classic | Escape | 600 | 1,600 |
-| Downtown | Power | Escape | 900 | 2,600 |
-| Industrial | Classic | Escape | 500 | 1,300 |
-| Industrial | Power | Escape | 700 | 2,300 |
+From v0.11.0, Showmanship targets and cruiser pursuit envelopes adapt cleanly per vehicle while leaving Muscle unchanged (`src/getaway-urban.js`). Cruiser adjustments for Roadster (`vMax 32.0`, `accel 6.8`, `grip 9.8`, `gripPlan 11.1`) and Street (`vMax 34.0`, `accel 7.7`) are fixed constant caps applied once per run with zero rubber-banding; Muscle and Sport use the original v0.10.0 cruiser (`vMax 35.0`, `accel 8.0`). Every Silver target exceeds the city's maximum smash-only bonus (`550` Downtown, `400` Industrial):
+
+| Vehicle | Downtown Classic (S / G) | Downtown Power (S / G) | Industrial Classic (S / G) | Industrial Power (S / G) |
+|---|---:|---:|---:|---:|
+| **Muscle** *(v0.10.0 baseline)* | `600 / 1,600` | `900 / 2,600` | `500 / 1,300` | `700 / 2,300` |
+| **Roadster** | `600 / 1,000` | `650 / 1,300` | `450 / 950` | `550 / 1,200` |
+| **Street** | `600 / 1,400` | `800 / 2,000` | `500 / 1,250` | `650 / 1,850` |
+| **Sport** | `600 / 1,600` | `950 / 2,800` | `550 / 1,600` | `850 / 2,800` |
+
+*(Bronze is any completed escape in all vehicles and modes.)*
 
 ## Personal bests
 
-Each mission, environment and handling pair keeps its own best Showmanship in this browser, so Downtown and Industrial in Classic and Power are four separate records. A best survives reloads, closing the browser and later visits in the same browser profile. Clearing the site's browser data removes it, and it doesn't sync between browsers or devices. There is no reset button, as for the circuit and Gymkhana records.
+Each vehicle, mission, environment and handling combination keeps its own best Showmanship in this browser (Muscle in `mini-drifters-getaway-v1`, Roadster/Street/Sport in `mini-drifters-vehicle-getaway-v1`). A best survives reloads, closing the browser and later visits in the same browser profile. Clearing the site's browser data removes it, and it doesn't sync between browsers or devices. There is no reset button, as for the circuit and Gymkhana records.
 
 - Only a qualifying run sets a best: all four cameras filmed and an escape through the gate. A bust, running out of time, a cancelled upload, a retry or leaving the run never does.
 - The highest Showmanship is kept. A lower or equal escape shows its own score and medal but leaves the best, and nothing is saved. A zero-point escape is a real record and earns Bronze.

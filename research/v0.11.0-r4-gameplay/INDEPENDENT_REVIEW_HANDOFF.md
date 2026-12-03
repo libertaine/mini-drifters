@@ -12,7 +12,7 @@
 
 ## 2. Focused Review Scope (Diff `8a5c898..5b082f9`)
 
-Only **12 production files** changed between accepted R3A (`8a5c898`) and R4 (`5b082f9`):
+Only **13 production files** (`index.html`, `style.css`, and 11 files under `src/`, plus `package.json` and `scripts/ci/test-plan.config.mjs`) changed between accepted R3A (`8a5c898`) and R4 (`5b082f9`) *(R5A erratum for R4-V Nit N-1; an earlier draft listed "12 production files")*:
 
 | Area | Files Changed | What to Audit Independently |
 |---|---|---|

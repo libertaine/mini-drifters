@@ -1,6 +1,13 @@
 # Gameplay audio
 
-The owner listened to all three lab engines and chose **Coyote Hybrid**. This work connects it, and the existing sampled tire effect, to actual driving.
+The owner listened to all three lab engines and chose **Coyote Hybrid** for the **Muscle** car. From **v0.11.0**, the four-car lineup pairs Muscle's recorded Coyote V8 with three distinct Web Audio synthesized inline-four engine voices (`src/vehicle-audio.js`):
+
+- **Muscle:** Recorded **Coyote V8** (4-speed virtual gearbox, falling back to synthesized V8 if loops fail to load).
+- **Roadster:** **7,700 RPM NA I4** (5-speed virtual gearbox, lively high-revving naturally aspirated character).
+- **Street:** **8,400 RPM 16V ITB** (5-speed virtual gearbox, sharp twin-cam induction bark and exhaust burble).
+- **Sport:** **7,400 RPM Turbo I4** (5-speed virtual gearbox, turbo spool whine and off-throttle blow-off valve cues).
+
+All four vehicles share the CC0 sampled tire effect and the same audio lifecycle/mute/volume controls. The sections below describe the Coyote V8 baseline and shared tire/lifecycle architecture in detail.
 
 The owner has listened to an earlier version while driving: the idle and the drifting sound were good, but sustained full throttle had a distracting oscillation and RPM rising without gear changes sounded unnatural. The oscillation is now [corrected](COYOTE-OSCILLATION.md) and the game has virtual gears. The owner listened to both on 2026-11-06 and called them an improvement: see [Listening result](#listening-result). Automated checks show that signal reaches the output, that RPM and tire values move as designed, and that silence is silent. They can't show that it sounds good, which is what the [driving worksheet](GAMEPLAY-AUDIO-WORKSHEET.md) is for.
 

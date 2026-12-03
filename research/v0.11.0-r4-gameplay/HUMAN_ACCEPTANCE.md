@@ -2,9 +2,9 @@
 
 ## Acceptance Status
 
-**PENDING OWNER EVALUATION.**
+**ACCEPTED BY OWNER (10/10 PASS; Circuit Tour entertainment: 5/5) against `5b082f9cee4a26afafedf82d6c7f64fa8af27dcb`.**
 
-Do not merge, tag, release, or start R5 until explicit owner feedback and focused independent verification (`INDEPENDENT_REVIEW_HANDOFF.md`) are recorded.
+Independent R4-V verification (`D:\Projects\mini-drifters-review-v0.11-r4-v-evidence\REPORT.md`) completed with verdict **PASS WITH DOCUMENTED LIMITATIONS**. R5A release preparation is authorized (`research/v0.11.0-r5a-release/`).
 
 ---
 
@@ -85,8 +85,18 @@ To jump straight into a **decisive Round 4/4 double-points final** (Sport Power 
 
 ## Owner Decision Record
 
-*(To be filled in only after explicit owner review.)*
-
-- **Owner Verdict:** _Pending_
-- **Owner Notes / Requested Adjustments:** _Pending_
-- **Date:** _Pending_
+- **Candidate:** `5b082f9cee4a26afafedf82d6c7f64fa8af27dcb` (`feature/v0.11.0-r4-gameplay`)
+- **Owner Verdict:** **ACCEPTED (10/10 PASS)**
+  - Sport Power works correctly in Circuit Tour: **PASS**
+  - Other vehicles work correctly in Circuit Tour: **PASS**
+  - Championship competition feels reasonable: **PASS**
+  - Separate vehicle championships can be resumed: **PASS**
+  - Championship vehicle and handling remain consistent: **PASS**
+  - Non-Muscle Gymkhana medals work correctly: **PASS**
+  - Getaway pursuit difficulty feels reasonable: **PASS**
+  - Existing Muscle gameplay remains satisfactory: **PASS**
+  - Garage and menu navigation work correctly: **PASS**
+  - No noticeable gameplay or performance regressions: **PASS**
+- **Circuit Tour Entertainment Rating:** **5 / 5**
+- **Owner Notes / Requested Adjustments:** None.
+- **Independent R4-V Verdict:** **PASS WITH DOCUMENTED LIMITATIONS** (see `research/v0.11.0-r5a-release/R4V_FINDINGS_DISPOSITION.md`).

@@ -1,11 +1,13 @@
 # Circuit Tour
 
-Circuit Tour is a short championship across the seven circuits, new in v0.9.0. Five fictional
-rival drifters post their scores for each round before you drive. You always drive last, knowing
-exactly what it takes. Your finishing place earns championship points, and a table is kept across
-the rounds.
+Circuit Tour is a short championship across the seven circuits, introduced in v0.9.0 and expanded
+in v0.11.0 to support **all four vehicles** (Muscle, Roadster, Street, and Sport). Five fictional
+rival drifters post their scores for each round before you drive, scaled to your active car and
+handling mode. You always drive last, knowing exactly what it takes. Your finishing place earns
+championship points, and a table is kept across the rounds.
 
-Open **Circuit Tour** from the title screen. No setting or address switch is needed.
+Open **Circuit Tour** from the title screen. Press **V** (or click the active vehicle pill on the
+Tour sheet) to switch cars in the Garage before starting or resuming a car's championship.
 
 ![The Circuit Tour sheet, with the Joker rules card](media/circuit-tour/tour-menu.png)
 
@@ -16,8 +18,9 @@ Open **Circuit Tour** from the title screen. No setting or address switch is nee
   the full lineup is shown on every round sheet.
 - **Field.** **Club**, **National** or **Pro**. The same five rivals appear in each, in better form
   as the field gets stronger.
-- **Handling.** The Tour takes Classic or Power from the title when it starts and keeps it for
-  every round. **H** on the Tour sheet changes it before you start.
+- **Vehicle & Handling.** The Tour takes your active Garage car and Classic or Power handling when
+  it starts and locks both for every round. **H** changes handling and **V** opens the Garage before
+  you start; switching cars in the Garage never affects another car's active championship.
 - **Each round is an ordinary three-lap circuit run.** It uses the same physics, drift scoring,
   combo banking and lap validation as a run from the Tracks menu. The Tour reads only the run's
   final counted score, the same score the results screen would show.
@@ -133,15 +136,34 @@ Its buttons:
 
 ## Storage
 
-Circuit Tour keeps one key of its own, **`mini-drifters-tour-v1`**:
+From v0.11.0, Circuit Tour isolates each vehicle in its own `localStorage` key so Muscle stays
+byte-for-byte compatible with v0.9.0/v0.10.0 (including downgrade safety) and all four vehicles can
+hold simultaneous active championships:
+
+- **Muscle:** **`mini-drifters-tour-v1`** (unchanged v0.9.0 / v0.10.0 shape; no top-level `vehicleId`; 3-part bests keys `"<length>|<field>|<handling>"`)
+- **Roadster:** **`mini-drifters-tour-roadster-v1`** (explicit top-level `vehicleId: "roadster"`, entry `vehicleId`, 4-part bests keys `"<length>|<field>|<handling>|roadster"`)
+- **Street:** **`mini-drifters-tour-street-v1`** (explicit `vehicleId: "street"`, 4-part bests keys)
+- **Sport:** **`mini-drifters-tour-sport-v1`** (explicit `vehicleId: "sport"`, 4-part bests keys)
 
 ```
+// Muscle (mini-drifters-tour-v1):
 { version: 1,
   active:  <the Tour in progress, as src/tour.js makes it, plus `driving` and `attempt`> | null,
   history: [ <the last 12 finished or retired Tours: settings, outcome, each round> ],
   bests:   { "<length>|<field>|<handling>": { finished, champion, podium, sweeps,
                                               bestPlace, bestTrophy, bestPoints } } }
+
+// Roadster / Street / Sport (mini-drifters-tour-<vehicle>-v1):
+{ version: 1,
+  vehicleId: "<vehicle>",
+  active:  <active Tour carrying vehicleId: "<vehicle>"> | null,
+  history: [ <last 12 Tours carrying vehicleId: "<vehicle>"> ],
+  bests:   { "<length>|<field>|<handling>|<vehicle>": { ... } } }
 ```
+
+Opening the Tour sheet also performs a lightweight read-only scan across sibling vehicle keys
+(`peekOtherActives`) to display **Other active Tours** when additional vehicles have Tours in
+progress, without writing anything or mutating per-vehicle status flags.
 
 A saved Tour carries everything about itself: its seed and code, the lineup, every posted score,
 the results so far, the restarts left, the round the Joker was played in (`jokerRound`) and its
@@ -202,12 +224,36 @@ Gymkhana, Getaway, practice pad and lesson unchanged.
 
 ## Calibration
 
-`PAR` in `src/tour.js` is the scripted median counted score for each circuit and handling mode,
-from the R2 research sweep of 3,584 scripted three-lap runs. It sets each circuit's relative scale,
-so neither a circuit's length nor the handling mode decides a Tour. Each rival posts
-`PAR × field scale × their level`, with their own run-to-run spread, an occasional blunder and
-favourite circuits. The field scales are Club 0.95, National 1.3 and Pro 1.7. The owner played the
-R2 research build and accepted the championship as tuned, so these are the release values.
+`PAR` in `src/tour.js` is the scripted median counted score for **Muscle** on each circuit and
+handling mode, from the v0.9.0 R2 research sweep of 3,584 scripted three-lap runs (4 skill tiers ×
+16 drivers × 4 runs per slot, plain v0.9.0 tier parameters). In v0.11.0, `VEHICLE_PAR.muscle`
+references `PAR` directly and stays unchanged.
+
+For **Roadster**, **Street**, and **Sport**, `VEHICLE_PAR` was measured across `10,752` scripted
+three-lap runs (`n = 256` per slot, same 4-tier × 16-driver × 4-run sample structure) using
+**vehicle-adapted scripted drivers** (`adapted: true` in
+`research/v0.11.0-r4-gameplay/harness/calibrate-tour-worker.mjs`) that adjust planned corner-entry
+lateral acceleration and handbrake tap duration to each car's handling envelope:
+
+- **Roadster:** `+2.2 m/s²` lateral cornering bonus, `+0.10 s` tap bonus (lifts medians by `+24.8%`
+  mean across slots vs plain v0.9.0 tiers).
+- **Street:** `+0.6 m/s²` lateral bonus (`+4.8%` mean vs plain tiers).
+- **Sport:** `+0.6 m/s²` lateral bonus, `-0.02 s` tap bonus (`+6.6%` mean vs plain tiers).
+
+These adaptations were introduced because driving higher-grip or faster-transitioning cars with
+Muscle's slower scripted corner-entry parameters under-utilizes their grip. Independent R4-V
+verification reproduced all **14 / 14** Muscle `PAR` targets (plain tiers) and all **42 / 42**
+non-Muscle `VEHICLE_PAR` targets (adapted tiers) exactly, and highlighted that automated scripted
+driver win rates depend strongly on this modelling choice for Roadster (Skilled Club Sprint wins:
+`54–55%` with adapted drivers vs `10–15%` with plain v0.9.0 tiers, against Muscle's `60–64%` plain
+baseline). Scripted drivers are calibration tools, not direct predictors of human skill; see
+`research/v0.11.0-r4-gameplay/CIRCUIT_TOUR_CALIBRATION.md` and
+`research/v0.11.0-r5a-release/CALIBRATION_DOCUMENTATION_REVIEW.md` for full tables and limits.
+
+Each rival posts `VEHICLE_PAR[vehicle][circuit][handling] × field scale × their level`, with their
+own run-to-run spread, an occasional blunder and favourite circuits. The field scales remain Club
+`0.95`, National `1.30`, and Pro `1.70`. Rival marks are frozen into each Tour at creation so future
+table changes cannot alter an active Tour.
 
 ### Why finishing places, not drift totals
 
@@ -268,16 +314,27 @@ share of Tours whose title is still undecided in the last round from 41–47% to
 - `test/tour-persistence.test.mjs` covers the store against storage that fails to read or write or
   holds damaged, v0.9.0 or later data, shared by two windows, and which Tour a window keeps when
   it reads storage again (`reconcileTour`).
+- `test/gameplay-r4.test.mjs`, `test/v010-provenance.test.mjs`, and `test/gameplay-r4-browser.mjs`
+  (`npm run test:gameplay-r4:browser`) cover multi-vehicle `VEHICLE_PAR`, downgrade-safe per-vehicle
+  Tour keys, cryptographic provenance of bundled portable v0.10.0 downgrade modules (R4-V F-1),
+  stale-snapshot and Muscle-key envelope save-safety regressions (R4-V F-5), and live Chromium /
+  Firefox multi-vehicle Tour flows.
 - `test/analytics-browser.mjs` drives a Tour round on the published address and checks that it is
   counted once as a `tracks` run, with nothing about the Tour sent.
 
-The Tour and analytics browser suites are registered in `scripts/ci/test-plan.config.mjs`. The unit files run with `npm test` and the supported qualification runner.
+The Tour, R4 gameplay, and analytics browser suites are registered in `scripts/ci/test-plan.config.mjs`. The unit files run with `npm test` and the supported qualification runner.
 
 ## Known limitations
 
 - The rivals are posted scores, not cars on the track.
-- The calibration comes from scripted drivers. The owner's playtest found it fair, but a wider
-  audience may find a field too easy or too hard on some circuits.
+- Muscle's `PAR` comes from plain v0.9.0 scripted drivers and non-Muscle `VEHICLE_PAR` comes from
+  vehicle-adapted scripted drivers. Automated driver win rates are not exact predictors of human
+  gameplay, and Roadster's lower score variance narrows its scripted ceiling in National and Pro.
+- **Calibration versioning (deferred, R4-V F-4):** `TOUR_RULES_ID` stays `'tour-1'` and Tour bests
+  do not tag which `VEHICLE_PAR` revision produced them. Before any future `VEHICLE_PAR` retune, a
+  compatibility and record-versioning review is required (leaving Muscle's `tour-1` intact).
+- No `storage` event listener is attached, so a second open tab's *Other active Tours* line updates
+  when that tab next renders the Tour menu; stale writes are still refused on action.
 - Lap counts are fixed at the game's three, and lineups are drawn, not chosen.
 - A player can keep starting new Tours until round 1's posted scores look easy. Later rounds'
   posted scores aren't shown until those rounds are reached.

@@ -1,10 +1,12 @@
 # Local personal records
 
-Records are independent for every track and handling mode, on all seven circuits: a record's identity is
-track + handling mode + record type (Original with Power never shares a record with
-Original with Classic, or with Switchback with Power). The public modes are Classic
-(id `classic`) and Power (id `revised`); records use the id, never the display name. They live only in this
-browser/device's localStorage, survive reloads/restarts, and disappear when browser
+Records are independent for every **vehicle**, track, and handling mode across all four playable
+vehicles (Muscle, Roadster, Street, Sport) and all seven circuits: a record's identity is
+vehicle + track + handling mode + record type (Sport on Original with Power never shares a record
+with Muscle on Original with Power, or with Sport on Original with Classic). The public modes are
+Classic (id `classic`) and Power (id `revised`), and the permanent lowercase vehicle IDs are
+`muscle`, `roadster`, `street`, and `sport`; records use stable IDs, never display names. They live
+only in this browser/device's `localStorage`, survive reloads/restarts, and disappear when browser
 storage is cleared. There are no accounts, online leaderboard, telemetry or sync.
 
 Score and best combo also depend on the **scoring version** they were earned under,
@@ -228,17 +230,35 @@ Getaway bests (`src/getaway-records.js`) use their own localStorage key, `mini-d
 - **Medals** are derived from the best with the environment's accepted targets and never stored. A stored medal field would be ignored.
 - **Robustness.** The key is re-read before each comparison, so another tab's bests are kept. Nothing is written on load. Unparseable or shapeless data, or an unknown older version, is ignored and replaced by the next qualifying write. Invalid values (negative, fractional, too large, wrongly typed) are ignored. Missions, environments, modes, rules ids and fields this version doesn't know are carried through every write untouched. An integer version above 1 is never written, shown or claimed as `NEW BEST`. If storage can't be opened, read or written (including quota), play continues and the sheets say improvements can't be saved. No other key is read, written, migrated or cleared.
 
-## Circuit Tour (v0.9.0)
+## Vehicle partitioning & downgrade safety (v0.11.0)
 
-A [Circuit Tour](CIRCUIT-TOUR.md) round is a normal three-lap run, so it qualifies for the
-circuit records above under exactly the same rules: the same key, scoring version, track and
-handling identity, and lap validity. Nothing about a record says it came from a Tour. A round
-left mid-run, restarted or ended as a DNF is an abandoned run, and sets only the valid laps it
+To preserve 100% zero-migration continuity and downgrade compatibility with published v0.10.0, **Muscle** continues using its original storage keys byte-for-byte unchanged, while **Roadster**, **Street**, and **Sport** write only to dedicated v0.11.0 keys:
+
+| Domain | Muscle Key (v0.10.0 unchanged) | Non-Muscle Key(s) (v0.11.0) |
+|---|---|---|
+| **Circuit records** | `mini-drifters-records-v3` (+ read-only `v2` / legacy) | `mini-drifters-vehicle-records-v1` (shared across `roadster`, `street`, `sport`) |
+| **Reference ghosts** | `mini-drifters-ghosts-v1` | Per-vehicle: `mini-drifters-ghosts-{roadster,street,sport}-v1` |
+| **Gymkhana bests** | `mini-drifters-gymkhana-v1` | `mini-drifters-vehicle-gymkhana-v1` (shared across non-Muscle) |
+| **Getaway Showmanship** | `mini-drifters-getaway-v1` | `mini-drifters-vehicle-getaway-v1` (shared across non-Muscle) |
+| **Getaway Driver counts** | `mini-drifters-getaway-driver-v1` | `mini-drifters-vehicle-driver-v1` (shared across non-Muscle) |
+| **Circuit Tour** | `mini-drifters-tour-v1` (3-part bests) | Per-vehicle: `mini-drifters-tour-{roadster,street,sport}-v1` (4-part bests) |
+| **Vehicle preference** | — | `mini-drifters-vehicle` (`muscle` / `roadster` / `street` / `sport`) |
+
+- **Zero-migration & zero-write load:** Loading v0.11.0 never rewrites or migrates existing Muscle keys. Unknown, malformed, or retired research vehicle IDs (such as `roadster-c`, `street-b`, `sport-s2`) are rejected safely and never fall back to writing Muscle storage.
+- **Known storage limitations:** Roadster, Street, and Sport share the four `mini-drifters-vehicle-*-v1` keys (so corruption in one shared key affects those three vehicles for that domain while leaving Muscle untouched). Browser `localStorage` lacks cross-process atomic compare-and-swap, so simultaneous same-millisecond writes to the exact same key remain a browser platform limitation.
+
+## Circuit Tour (v0.9.0 / v0.11.0)
+
+A [Circuit Tour](CIRCUIT-TOUR.md) round is a normal three-lap run, so it qualifies for the active
+vehicle's circuit records above under exactly the same rules: the same vehicle, scoring version,
+track and handling identity, and lap validity. Nothing about a record says it came from a Tour. A
+round left mid-run, restarted or ended as a DNF is an abandoned run, and sets only the valid laps it
 completed, as anywhere else.
 
-The Tour's own progress and bests (Tours finished, titles, best finish, best points) are kept
-apart under `mini-drifters-tour-v1`. The Tour code never reads or writes `mini-drifters-records-v3`,
-and the records code never reads or writes the Tour's key.
+Each vehicle's Tour progress and bests (Tours finished, titles, best finish, best points) are kept
+apart under its own key (`mini-drifters-tour-v1` for Muscle, and
+`mini-drifters-tour-{roadster,street,sport}-v1` for the other three cars). The Tour code never
+reads or writes any circuit records key, and the records code never reads or writes any Tour key.
 
 The seven circuits share the record format. The four circuits added in v0.9.0 simply add track
-ids to it, and saves from v0.8.0 load unchanged.
+ids to it, and saves from v0.8.0–v0.10.0 load unchanged under Muscle.

@@ -157,7 +157,7 @@ export const RULES = Object.freeze([
   { id: 'tour-ui', tier: 2, paths: ['src/tour-ui.js'], suites: ['test:tour:browser', 'test:analytics:browser', 'test:vehicle-identity-r3a:browser', 'test:gameplay-r4:browser'], why: 'The Circuit Tour sheets, Joker panel and HUD panel (the analytics suite drives a Tour round)' },
 
   // --- Tier 1: nothing the browser runs changes --------------------------------------------------
-  { id: 'docs', tier: 1, paths: ['README.md', 'docs/**', 'research/**', 'LICENSE', 'LICENSE-AUDIO.md'], why: 'Documentation, research reports, README media and licences (the publishing checks read some of them)' },
+  { id: 'docs', tier: 1, paths: ['README.md', 'CHANGELOG.md', 'docs/**', 'research/**', 'LICENSE', 'LICENSE-AUDIO.md'], why: 'Documentation, changelog, research reports, README media and licences (the publishing checks read some of them)' },
   { id: 'attribution', tier: 1, paths: ['radio/ATTRIBUTION.md', 'audio-lab/assets/ATTRIBUTION.md'], why: 'Published attribution text, checked against the files by the unit suite' },
   { id: 'repo-meta', tier: 1, paths: ['.gitignore', 'Start Game.cmd'], why: 'Repository metadata and the local launcher' },
   { id: 'unit-tests', tier: 1, paths: ['test/*.test.mjs'], why: 'A unit test: the unit suite runs it' },

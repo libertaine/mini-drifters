@@ -287,3 +287,11 @@ test('the published page plays Coyote, and COYOTE_LOCAL=off plays the fallback',
   assert.doesNotMatch(await servedPage({ COYOTE_LOCAL: 'off' }), /mini-drifters-engine/);
   for (const file of COYOTE_LOOPS) assert.ok(existsSync(join(root, file)), file);
 });
+
+test('browser-visible version metadata matches package.json version', () => {
+  const pkg = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'));
+  const html = readFileSync(join(root, 'index.html'), 'utf8');
+  assert.match(pkg.version, /^\d+\.\d+\.\d+$/);
+  assert.ok(html.includes(`<title>Mini Drifters v${pkg.version}</title>`), `index.html <title> matches v${pkg.version}`);
+  assert.ok(html.includes(`<span class="release-version">v${pkg.version}</span>`), `index.html .release-version matches v${pkg.version}`);
+});

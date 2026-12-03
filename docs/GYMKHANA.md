@@ -155,16 +155,21 @@ one away. A time must meet or beat a target and a score must meet or exceed it, 
 at the precision a record is saved at: a time to the millisecond, a score in whole points.
 A failed run earns nothing. A completed run that misses Bronze is still a record.
 
-These targets originated as provisional R0 research values (scripted drivers) and were
-owner-approved unchanged for v0.7.0 R1 after human gameplay testing across all four
-challenges:
+These Muscle targets originated as provisional R0 research values (scripted drivers) and were
+owner-approved unchanged for v0.7.0–v0.11.0. In v0.11.0, **Roadster**, **Street**, and **Sport**
+receive vehicle-calibrated targets (`VEHICLE_MEDAL_TARGETS` in `src/medals.js`, derived from 4,144
+challenge runs plus extended Precision 180 sweeps) while keeping Muscle byte-for-byte unchanged:
 
-| Challenge | Classic Gold / Silver / Bronze | Power Gold / Silver / Bronze |
-|---|---|---|
-| Precision 180 | 7.600 s / 8.300 s / 30.000 s | 7.600 s / 8.300 s / 30.000 s |
-| Linked Drift | 850 / 450 / 1 | 950 / 450 / 1 |
-| One Drift | 800 / 400 / 1 | 850 / 400 / 1 |
-| Slalom Sprint | 14.800 s / 18.500 s / 40.000 s | 14.800 s / 18.500 s / 40.000 s |
+| Challenge | Muscle (C / P) | Roadster (C / P) | Street (C / P) | Sport (C / P) |
+|---|---|---|---|---|
+| **Precision 180** (G / S / B) | `7.6 / 8.3 / 30.0 s` (both) | `8.0 / 8.7 / 30.0 s` (both) | `7.9 / 8.5 / 30.0 s` (both) | `7.6 / 8.3 / 30.0 s` (both) |
+| **Linked Drift** (G / S / B) | `850 / 450 / 1` · `950 / 450 / 1` | `500 / 275 / 1` · `550 / 300 / 1` | `850 / 450 / 1` · `950 / 500 / 1` | `800 / 425 / 1` · `900 / 450 / 1` |
+| **One Drift** (G / S / B) | `800 / 400 / 1` · `850 / 400 / 1` | `475 / 250 / 1` · `525 / 275 / 1` | `850 / 450 / 1` · `950 / 500 / 1` | `750 / 400 / 1` · `850 / 425 / 1` |
+| **Slalom Sprint** (G / S / B) | `14.8 / 18.5 / 40.0 s` (both) | `14.8 / 18.5 / 40.0 s` (both) | `14.8 / 18.5 / 40.0 s` (both) | `14.8 / 18.5 / 40.0 s` (both) |
+
+Non-Muscle personal bests are stored in `mini-drifters-vehicle-gymkhana-v1` (leaving Muscle's
+`mini-drifters-gymkhana-v1` untouched). Medals are never stored; existing raw bests automatically
+derive their calibrated medals on load with zero storage writes.
 
 Bronze for a time challenge is its time limit: any finish within it, penalties included.
 Bronze for a score challenge is 1 point: any completed run that scored. Timed medal
@@ -215,6 +220,12 @@ one that never saw it.
 - In scripted runs Precision 180 is the same in both handling modes to within a tenth of
   a second, while Linked Drift has a higher ceiling in Power. Each mode keeps its own
   record.
+- **Roadster One Drift Classic scripted weave (accepted v0.11.0 limitation, R4-V F-3):** On
+  Roadster · One Drift · Classic (`one-drift-1+scoring-2`), a scripted straight-line weave driver
+  scores `486` against the `475` Gold threshold (all 15 other Gymkhana drift slots keep every
+  scripted exploit at Silver or below). Raising the threshold solely to defeat the scripted weave
+  would tighten legitimate Classic Gold (`p90 = 505`), so remediation is deferred for
+  reconsideration before introducing any competitive online leaderboards or score sharing.
 - Holding the handbrake through every bend of Linked Drift scores, though well under a
   controlled drift.
 - Slalom Sprint passed the owner's prototype review on November 15, 2026, with no changes

@@ -92,6 +92,11 @@ Each script below runs in Chromium and Firefox. CI chooses which of them a pull 
 | `npm run test:environment:browser` | Functional scenery on the first three circuits in both handling modes, Dockyard concrete/off-course behavior, obstacle collision messaging and debug outlines |
 | `npm run test:tour:browser` | Circuit Tour: the title button with no URL switch; the Tour sheet and its Joker rules card; rounds, results and the final by keyboard, mouse and controller; every Joker state (available, last chance, selected, used, unused in the final) and toggling it by keyboard and controller; paid and free restarts, leaving, a reload while driving, no restarts left; the double final, Rematch and Retire; that a round sets the ordinary circuit records and the Tour keeps its own key; damaged data, research-save isolation and denied storage; and fit at 1024×600, 1280×720, 1366×768 and 1920×1080. See [CIRCUIT-TOUR](CIRCUIT-TOUR.md) |
 | `npm run test:wheelspin:browser` | Power and Classic on the practice pad and Power on Dockyard: that Power's wheelspin raises smoke, rubber and an engine flare, that the effects stay inside their limits, that pause, focus loss, restart, Sound Off and the title handle them correctly, and that Classic shows none of it. See [the wheelspin notes](WHEELSPIN.md) |
+| `npm run test:vehicles-r2b:browser` | v0.11.0 four-vehicle production integration: physics, Sport Power Extended Recovery (S2), silhouettes, multi-vehicle engine audio, controller and persistence safety |
+| `npm run test:garage-r2c:browser` | v0.11.0 production Garage UI: live previews, persistent vehicle choice, dynamic title showcase, keyboard/mouse/controller navigation and `1024×600`–`1920×1080` layout fit |
+| `npm run test:persistence-r3:browser` | v0.11.0 vehicle-partitioned records, per-vehicle reference ghosts and silhouettes, golden v0.10.0 legacy preservation, multi-tab and storage failures |
+| `npm run test:vehicle-identity-r3a:browser` | End-to-end vehicle identity across all 8 vehicle × handling combinations, restricted modes, keyboard and controller |
+| `npm run test:gameplay-r4:browser` | Multi-vehicle Circuit Tour, downgrade-safe per-vehicle Tour namespaces, calibrated Gymkhana/Getaway medals, controller flow, and Switchback/Dockyard ghost silhouettes |
 
 `test/scenery-browser.mjs` retains Dockyard's visual checks against the v0.5.0 R2 build (`259eb41`), plus unchanged title and Practice Pad frames. `test/scenery-r2-browser.mjs` compares the release to the environmental R1 prototype: Original/Switchback road and minimap identity, unchanged Dockyard/title/Practice Pad frames, both handling modes, console errors and frame costs. Both accept a reference-tree path after the Playwright path and run locally; the reference worktrees are not CI dependencies. See the historical [R1](ENVIRONMENT-R1.md) and [R2](ENVIRONMENT-R2.md) reports.
 
@@ -114,7 +119,10 @@ Getaway fallback guidance uses the distance to building and prop bounds for its 
 | Path | Contents |
 |---|---|
 | `src/tuning.js` | Every handling and scoring number, with comments |
-| `src/physics.js` | The car |
+| `src/physics.js` | The Muscle baseline car physics (preserved bit-for-bit from v0.10.0) |
+| `src/vehicles.js`, `src/vehicle-physics.js`, `src/spinout-policy.js` | The four-vehicle frozen registry (Muscle, Roadster, Street, Sport), vehicle-aware physics/capsule collision, and Sport Power Extended Recovery (S2) |
+| `src/vehicle-render.js`, `src/garage-ui.js`, `src/vehicle-preferences.js`, `src/session-config.js` | Distinct top-down vehicle silhouettes, Garage UI, persistent vehicle preference (`mini-drifters-vehicle`), and session mode/vehicle policy |
+| `src/vehicle-audio.js` | Synthesized NA I4, 16V ITB, and Turbo I4 engine voices and 5-speed audio telemetry for Roadster, Street, and Sport |
 | `src/handling.js` | The handling modes: each one a named, fixed set of car tuning |
 | `src/handling-preferences.js` | Remembers the last chosen handling mode |
 | `src/practice-pad.js` | The practice pad's surface and markers |
