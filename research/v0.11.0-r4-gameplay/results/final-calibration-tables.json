@@ -1,0 +1,2095 @@
+{
+  "meta": {
+    "nPerSlot": 256,
+    "totalAdaptedRuns": 10752,
+    "elapsedS": 86
+  },
+  "p180Floor": {
+    "muscle": {
+      "classic": {
+        "best": 7.35,
+        "bestCfg": "v=22,x=-6,r=110,c=0"
+      },
+      "revised": {
+        "best": 7.383,
+        "bestCfg": "v=22,x=-6,r=110,c=0"
+      }
+    },
+    "roadster": {
+      "classic": {
+        "best": 7.792,
+        "bestCfg": "v=26,x=-6,r=100,c=0"
+      },
+      "revised": {
+        "best": 7.808,
+        "bestCfg": "v=26,x=-6,r=100,c=0"
+      }
+    },
+    "street": {
+      "classic": {
+        "best": 7.608,
+        "bestCfg": "v=22,x=-4,r=100,c=0"
+      },
+      "revised": {
+        "best": 7.625,
+        "bestCfg": "v=22,x=-4,r=100,c=0"
+      }
+    },
+    "sport": {
+      "classic": {
+        "best": 7.358,
+        "bestCfg": "v=26,x=-10,r=110,c=0"
+      },
+      "revised": {
+        "best": 7.367,
+        "bestCfg": "v=26,x=-10,r=110,c=0"
+      }
+    }
+  },
+  "vehiclePar": {
+    "muscle": {
+      "original": {
+        "classic": 7841,
+        "revised": 9850
+      },
+      "switchback": {
+        "classic": 7431,
+        "revised": 8829
+      },
+      "dockyard": {
+        "classic": 4102,
+        "revised": 5857
+      },
+      "runway-27": {
+        "classic": 7154,
+        "revised": 7673
+      },
+      "redline-mesa": {
+        "classic": 4165,
+        "revised": 7137
+      },
+      "headland-run": {
+        "classic": 5769,
+        "revised": 7614
+      },
+      "nightshift-viaduct": {
+        "classic": 6245,
+        "revised": 7325
+      }
+    },
+    "roadster": {
+      "original": {
+        "classic": 5822,
+        "revised": 6040
+      },
+      "switchback": {
+        "classic": 5222,
+        "revised": 5268
+      },
+      "dockyard": {
+        "classic": 3435,
+        "revised": 3394
+      },
+      "runway-27": {
+        "classic": 5503,
+        "revised": 5720
+      },
+      "redline-mesa": {
+        "classic": 3867,
+        "revised": 3988
+      },
+      "headland-run": {
+        "classic": 4009,
+        "revised": 4096
+      },
+      "nightshift-viaduct": {
+        "classic": 3783,
+        "revised": 3953
+      }
+    },
+    "street": {
+      "original": {
+        "classic": 7429,
+        "revised": 7816
+      },
+      "switchback": {
+        "classic": 7027,
+        "revised": 7555
+      },
+      "dockyard": {
+        "classic": 4518,
+        "revised": 5126
+      },
+      "runway-27": {
+        "classic": 7308,
+        "revised": 7852
+      },
+      "redline-mesa": {
+        "classic": 4791,
+        "revised": 5449
+      },
+      "headland-run": {
+        "classic": 5866,
+        "revised": 6577
+      },
+      "nightshift-viaduct": {
+        "classic": 4776,
+        "revised": 6194
+      }
+    },
+    "sport": {
+      "original": {
+        "classic": 8953,
+        "revised": 11818
+      },
+      "switchback": {
+        "classic": 7477,
+        "revised": 9999
+      },
+      "dockyard": {
+        "classic": 5922,
+        "revised": 7574
+      },
+      "runway-27": {
+        "classic": 8184,
+        "revised": 10232
+      },
+      "redline-mesa": {
+        "classic": 5680,
+        "revised": 8334
+      },
+      "headland-run": {
+        "classic": 7529,
+        "revised": 9429
+      },
+      "nightshift-viaduct": {
+        "classic": 6009,
+        "revised": 7563
+      }
+    }
+  },
+  "fullStats": {
+    "roadster": {
+      "original": {
+        "classic": {
+          "n": 256,
+          "p10": 4240,
+          "p25": 5016,
+          "median": 5822,
+          "p75": 6600,
+          "p90": 7173,
+          "ratioToMusclePar": 0.743,
+          "finishRate": 1,
+          "spinsAvg": 1.36
+        },
+        "revised": {
+          "n": 256,
+          "p10": 4403,
+          "p25": 5250,
+          "median": 6040,
+          "p75": 6718,
+          "p90": 7267,
+          "ratioToMusclePar": 0.613,
+          "finishRate": 1,
+          "spinsAvg": 1.62
+        }
+      },
+      "switchback": {
+        "classic": {
+          "n": 256,
+          "p10": 3600,
+          "p25": 4421,
+          "median": 5222,
+          "p75": 5818,
+          "p90": 6300,
+          "ratioToMusclePar": 0.703,
+          "finishRate": 1,
+          "spinsAvg": 1.16
+        },
+        "revised": {
+          "n": 256,
+          "p10": 3789,
+          "p25": 4446,
+          "median": 5268,
+          "p75": 5772,
+          "p90": 6567,
+          "ratioToMusclePar": 0.597,
+          "finishRate": 1,
+          "spinsAvg": 1.57
+        }
+      },
+      "dockyard": {
+        "classic": {
+          "n": 256,
+          "p10": 1855,
+          "p25": 2733,
+          "median": 3435,
+          "p75": 3960,
+          "p90": 4445,
+          "ratioToMusclePar": 0.837,
+          "finishRate": 1,
+          "spinsAvg": 1
+        },
+        "revised": {
+          "n": 256,
+          "p10": 1857,
+          "p25": 2454,
+          "median": 3394,
+          "p75": 4038,
+          "p90": 4525,
+          "ratioToMusclePar": 0.579,
+          "finishRate": 1,
+          "spinsAvg": 1.15
+        }
+      },
+      "runway-27": {
+        "classic": {
+          "n": 256,
+          "p10": 3738,
+          "p25": 4726,
+          "median": 5503,
+          "p75": 6394,
+          "p90": 7122,
+          "ratioToMusclePar": 0.769,
+          "finishRate": 1,
+          "spinsAvg": 2.16
+        },
+        "revised": {
+          "n": 256,
+          "p10": 3883,
+          "p25": 4761,
+          "median": 5720,
+          "p75": 6531,
+          "p90": 7025,
+          "ratioToMusclePar": 0.745,
+          "finishRate": 1,
+          "spinsAvg": 2.38
+        }
+      },
+      "redline-mesa": {
+        "classic": {
+          "n": 256,
+          "p10": 2871,
+          "p25": 3373,
+          "median": 3867,
+          "p75": 4414,
+          "p90": 4929,
+          "ratioToMusclePar": 0.928,
+          "finishRate": 1,
+          "spinsAvg": 1.23
+        },
+        "revised": {
+          "n": 256,
+          "p10": 2979,
+          "p25": 3504,
+          "median": 3988,
+          "p75": 4546,
+          "p90": 4929,
+          "ratioToMusclePar": 0.559,
+          "finishRate": 1,
+          "spinsAvg": 1.55
+        }
+      },
+      "headland-run": {
+        "classic": {
+          "n": 256,
+          "p10": 2868,
+          "p25": 3345,
+          "median": 4009,
+          "p75": 4597,
+          "p90": 5076,
+          "ratioToMusclePar": 0.695,
+          "finishRate": 1,
+          "spinsAvg": 2.27
+        },
+        "revised": {
+          "n": 256,
+          "p10": 2918,
+          "p25": 3543,
+          "median": 4096,
+          "p75": 4746,
+          "p90": 5270,
+          "ratioToMusclePar": 0.538,
+          "finishRate": 1,
+          "spinsAvg": 2.32
+        }
+      },
+      "nightshift-viaduct": {
+        "classic": {
+          "n": 256,
+          "p10": 2795,
+          "p25": 3304,
+          "median": 3783,
+          "p75": 4397,
+          "p90": 4919,
+          "ratioToMusclePar": 0.606,
+          "finishRate": 1,
+          "spinsAvg": 1.18
+        },
+        "revised": {
+          "n": 256,
+          "p10": 2964,
+          "p25": 3364,
+          "median": 3953,
+          "p75": 4605,
+          "p90": 5113,
+          "ratioToMusclePar": 0.54,
+          "finishRate": 1,
+          "spinsAvg": 1.27
+        }
+      }
+    },
+    "street": {
+      "original": {
+        "classic": {
+          "n": 256,
+          "p10": 4881,
+          "p25": 5961,
+          "median": 7429,
+          "p75": 8572,
+          "p90": 9876,
+          "ratioToMusclePar": 0.947,
+          "finishRate": 1,
+          "spinsAvg": 2.41
+        },
+        "revised": {
+          "n": 256,
+          "p10": 5086,
+          "p25": 6154,
+          "median": 7816,
+          "p75": 9686,
+          "p90": 10791,
+          "ratioToMusclePar": 0.794,
+          "finishRate": 0.996,
+          "spinsAvg": 2.52
+        }
+      },
+      "switchback": {
+        "classic": {
+          "n": 256,
+          "p10": 4804,
+          "p25": 5801,
+          "median": 7027,
+          "p75": 8431,
+          "p90": 9571,
+          "ratioToMusclePar": 0.946,
+          "finishRate": 1,
+          "spinsAvg": 2.51
+        },
+        "revised": {
+          "n": 256,
+          "p10": 4729,
+          "p25": 6103,
+          "median": 7555,
+          "p75": 9172,
+          "p90": 10231,
+          "ratioToMusclePar": 0.856,
+          "finishRate": 1,
+          "spinsAvg": 3.98
+        }
+      },
+      "dockyard": {
+        "classic": {
+          "n": 256,
+          "p10": 2366,
+          "p25": 3162,
+          "median": 4518,
+          "p75": 5955,
+          "p90": 6986,
+          "ratioToMusclePar": 1.101,
+          "finishRate": 1,
+          "spinsAvg": 1.22
+        },
+        "revised": {
+          "n": 256,
+          "p10": 2328,
+          "p25": 3556,
+          "median": 5126,
+          "p75": 6527,
+          "p90": 7551,
+          "ratioToMusclePar": 0.875,
+          "finishRate": 1,
+          "spinsAvg": 1.97
+        }
+      },
+      "runway-27": {
+        "classic": {
+          "n": 256,
+          "p10": 4781,
+          "p25": 5955,
+          "median": 7308,
+          "p75": 8659,
+          "p90": 9893,
+          "ratioToMusclePar": 1.022,
+          "finishRate": 1,
+          "spinsAvg": 2.13
+        },
+        "revised": {
+          "n": 256,
+          "p10": 5013,
+          "p25": 6115,
+          "median": 7852,
+          "p75": 9790,
+          "p90": 10842,
+          "ratioToMusclePar": 1.023,
+          "finishRate": 1,
+          "spinsAvg": 3.02
+        }
+      },
+      "redline-mesa": {
+        "classic": {
+          "n": 256,
+          "p10": 3079,
+          "p25": 3844,
+          "median": 4791,
+          "p75": 5705,
+          "p90": 6423,
+          "ratioToMusclePar": 1.15,
+          "finishRate": 1,
+          "spinsAvg": 1.61
+        },
+        "revised": {
+          "n": 256,
+          "p10": 3423,
+          "p25": 4380,
+          "median": 5449,
+          "p75": 6405,
+          "p90": 7777,
+          "ratioToMusclePar": 0.763,
+          "finishRate": 1,
+          "spinsAvg": 2.46
+        }
+      },
+      "headland-run": {
+        "classic": {
+          "n": 256,
+          "p10": 3522,
+          "p25": 4757,
+          "median": 5866,
+          "p75": 7100,
+          "p90": 7884,
+          "ratioToMusclePar": 1.017,
+          "finishRate": 1,
+          "spinsAvg": 1.82
+        },
+        "revised": {
+          "n": 256,
+          "p10": 4114,
+          "p25": 5364,
+          "median": 6577,
+          "p75": 7952,
+          "p90": 8970,
+          "ratioToMusclePar": 0.864,
+          "finishRate": 1,
+          "spinsAvg": 2.74
+        }
+      },
+      "nightshift-viaduct": {
+        "classic": {
+          "n": 256,
+          "p10": 3007,
+          "p25": 3815,
+          "median": 4776,
+          "p75": 5980,
+          "p90": 7171,
+          "ratioToMusclePar": 0.765,
+          "finishRate": 1,
+          "spinsAvg": 1.57
+        },
+        "revised": {
+          "n": 256,
+          "p10": 3682,
+          "p25": 4851,
+          "median": 6194,
+          "p75": 7485,
+          "p90": 9076,
+          "ratioToMusclePar": 0.846,
+          "finishRate": 1,
+          "spinsAvg": 2.36
+        }
+      }
+    },
+    "sport": {
+      "original": {
+        "classic": {
+          "n": 256,
+          "p10": 5760,
+          "p25": 7386,
+          "median": 8953,
+          "p75": 10910,
+          "p90": 12639,
+          "ratioToMusclePar": 1.142,
+          "finishRate": 1,
+          "spinsAvg": 4.58
+        },
+        "revised": {
+          "n": 256,
+          "p10": 6609,
+          "p25": 8459,
+          "median": 11818,
+          "p75": 14866,
+          "p90": 17118,
+          "ratioToMusclePar": 1.2,
+          "finishRate": 1,
+          "spinsAvg": 2.52
+        }
+      },
+      "switchback": {
+        "classic": {
+          "n": 256,
+          "p10": 4259,
+          "p25": 5516,
+          "median": 7477,
+          "p75": 9258,
+          "p90": 11055,
+          "ratioToMusclePar": 1.006,
+          "finishRate": 1,
+          "spinsAvg": 6.59
+        },
+        "revised": {
+          "n": 256,
+          "p10": 5863,
+          "p25": 8063,
+          "median": 9999,
+          "p75": 12431,
+          "p90": 14868,
+          "ratioToMusclePar": 1.133,
+          "finishRate": 1,
+          "spinsAvg": 3.97
+        }
+      },
+      "dockyard": {
+        "classic": {
+          "n": 256,
+          "p10": 3167,
+          "p25": 4475,
+          "median": 5922,
+          "p75": 7614,
+          "p90": 9073,
+          "ratioToMusclePar": 1.444,
+          "finishRate": 1,
+          "spinsAvg": 2.82
+        },
+        "revised": {
+          "n": 256,
+          "p10": 3269,
+          "p25": 5652,
+          "median": 7574,
+          "p75": 9296,
+          "p90": 10748,
+          "ratioToMusclePar": 1.293,
+          "finishRate": 1,
+          "spinsAvg": 2.09
+        }
+      },
+      "runway-27": {
+        "classic": {
+          "n": 256,
+          "p10": 3934,
+          "p25": 5500,
+          "median": 8184,
+          "p75": 10224,
+          "p90": 12228,
+          "ratioToMusclePar": 1.144,
+          "finishRate": 1,
+          "spinsAvg": 5.02
+        },
+        "revised": {
+          "n": 256,
+          "p10": 4562,
+          "p25": 7260,
+          "median": 10232,
+          "p75": 13452,
+          "p90": 15743,
+          "ratioToMusclePar": 1.334,
+          "finishRate": 1,
+          "spinsAvg": 3.05
+        }
+      },
+      "redline-mesa": {
+        "classic": {
+          "n": 256,
+          "p10": 3584,
+          "p25": 4618,
+          "median": 5680,
+          "p75": 7024,
+          "p90": 8263,
+          "ratioToMusclePar": 1.364,
+          "finishRate": 1,
+          "spinsAvg": 4.76
+        },
+        "revised": {
+          "n": 256,
+          "p10": 4587,
+          "p25": 5914,
+          "median": 8334,
+          "p75": 10695,
+          "p90": 12808,
+          "ratioToMusclePar": 1.168,
+          "finishRate": 1,
+          "spinsAvg": 3.43
+        }
+      },
+      "headland-run": {
+        "classic": {
+          "n": 256,
+          "p10": 4319,
+          "p25": 5759,
+          "median": 7529,
+          "p75": 9367,
+          "p90": 11311,
+          "ratioToMusclePar": 1.305,
+          "finishRate": 1,
+          "spinsAvg": 4.13
+        },
+        "revised": {
+          "n": 256,
+          "p10": 5058,
+          "p25": 7361,
+          "median": 9429,
+          "p75": 12170,
+          "p90": 14812,
+          "ratioToMusclePar": 1.238,
+          "finishRate": 1,
+          "spinsAvg": 2.98
+        }
+      },
+      "nightshift-viaduct": {
+        "classic": {
+          "n": 256,
+          "p10": 3153,
+          "p25": 4588,
+          "median": 6009,
+          "p75": 7716,
+          "p90": 9325,
+          "ratioToMusclePar": 0.962,
+          "finishRate": 1,
+          "spinsAvg": 5
+        },
+        "revised": {
+          "n": 256,
+          "p10": 3848,
+          "p25": 5207,
+          "median": 7563,
+          "p75": 9880,
+          "p90": 11551,
+          "ratioToMusclePar": 1.032,
+          "finishRate": 1,
+          "spinsAvg": 3.93
+        }
+      }
+    }
+  },
+  "monteCarlo": {
+    "roadster": {
+      "classic": {
+        "sprint": {
+          "average": {
+            "club": {
+              "preR4": {
+                "titlePct": 1.1,
+                "podiumPct": 12.5,
+                "undecidedFinalPct": 100
+              },
+              "calibrated": {
+                "titlePct": 38.5,
+                "podiumPct": 78.6,
+                "undecidedFinalPct": 98.8
+              }
+            },
+            "national": {
+              "preR4": {
+                "titlePct": 0,
+                "podiumPct": 0.3,
+                "undecidedFinalPct": 100
+              },
+              "calibrated": {
+                "titlePct": 0.3,
+                "podiumPct": 5.5,
+                "undecidedFinalPct": 100
+              }
+            },
+            "pro": {
+              "preR4": {
+                "titlePct": 0,
+                "podiumPct": 0,
+                "undecidedFinalPct": 100
+              },
+              "calibrated": {
+                "titlePct": 0,
+                "podiumPct": 0.1,
+                "undecidedFinalPct": 100
+              }
+            }
+          },
+          "skilled": {
+            "club": {
+              "preR4": {
+                "titlePct": 3,
+                "podiumPct": 24.1,
+                "undecidedFinalPct": 99.9
+              },
+              "calibrated": {
+                "titlePct": 57.4,
+                "podiumPct": 91,
+                "undecidedFinalPct": 95.9
+              }
+            },
+            "national": {
+              "preR4": {
+                "titlePct": 0,
+                "podiumPct": 0.3,
+                "undecidedFinalPct": 100
+              },
+              "calibrated": {
+                "titlePct": 0.9,
+                "podiumPct": 12.1,
+                "undecidedFinalPct": 100
+              }
+            },
+            "pro": {
+              "preR4": {
+                "titlePct": 0,
+                "podiumPct": 0,
+                "undecidedFinalPct": 100
+              },
+              "calibrated": {
+                "titlePct": 0,
+                "podiumPct": 0.2,
+                "undecidedFinalPct": 100
+              }
+            }
+          },
+          "ace": {
+            "club": {
+              "preR4": {
+                "titlePct": 9.4,
+                "podiumPct": 45.3,
+                "undecidedFinalPct": 100
+              },
+              "calibrated": {
+                "titlePct": 84.9,
+                "podiumPct": 99.1,
+                "undecidedFinalPct": 85.5
+              }
+            },
+            "national": {
+              "preR4": {
+                "titlePct": 0.1,
+                "podiumPct": 1.1,
+                "undecidedFinalPct": 100
+              },
+              "calibrated": {
+                "titlePct": 4.6,
+                "podiumPct": 34,
+                "undecidedFinalPct": 99.9
+              }
+            },
+            "pro": {
+              "preR4": {
+                "titlePct": 0,
+                "podiumPct": 0,
+                "undecidedFinalPct": 100
+              },
+              "calibrated": {
+                "titlePct": 0,
+                "podiumPct": 0.7,
+                "undecidedFinalPct": 100
+              }
+            }
+          }
+        },
+        "grand": {
+          "average": {
+            "club": {
+              "preR4": {
+                "titlePct": 0.1,
+                "podiumPct": 3.6,
+                "undecidedFinalPct": 97.1
+              },
+              "calibrated": {
+                "titlePct": 35.1,
+                "podiumPct": 78.8,
+                "undecidedFinalPct": 96.3
+              }
+            },
+            "national": {
+              "preR4": {
+                "titlePct": 0,
+                "podiumPct": 0,
+                "undecidedFinalPct": 97.8
+              },
+              "calibrated": {
+                "titlePct": 0,
+                "podiumPct": 1.3,
+                "undecidedFinalPct": 97.4
+              }
+            },
+            "pro": {
+              "preR4": {
+                "titlePct": 0,
+                "podiumPct": 0,
+                "undecidedFinalPct": 98
+              },
+              "calibrated": {
+                "titlePct": 0,
+                "podiumPct": 0,
+                "undecidedFinalPct": 98
+              }
+            }
+          },
+          "skilled": {
+            "club": {
+              "preR4": {
+                "titlePct": 0.7,
+                "podiumPct": 10.1,
+                "undecidedFinalPct": 97
+              },
+              "calibrated": {
+                "titlePct": 63.8,
+                "podiumPct": 94,
+                "undecidedFinalPct": 87.4
+              }
+            },
+            "national": {
+              "preR4": {
+                "titlePct": 0,
+                "podiumPct": 0,
+                "undecidedFinalPct": 97.9
+              },
+              "calibrated": {
+                "titlePct": 0.1,
+                "podiumPct": 4.3,
+                "undecidedFinalPct": 97.3
+              }
+            },
+            "pro": {
+              "preR4": {
+                "titlePct": 0,
+                "podiumPct": 0,
+                "undecidedFinalPct": 98
+              },
+              "calibrated": {
+                "titlePct": 0,
+                "podiumPct": 0,
+                "undecidedFinalPct": 97.8
+              }
+            }
+          },
+          "ace": {
+            "club": {
+              "preR4": {
+                "titlePct": 4.4,
+                "podiumPct": 33.4,
+                "undecidedFinalPct": 97.2
+              },
+              "calibrated": {
+                "titlePct": 92,
+                "podiumPct": 99.7,
+                "undecidedFinalPct": 61.6
+              }
+            },
+            "national": {
+              "preR4": {
+                "titlePct": 0,
+                "podiumPct": 0,
+                "undecidedFinalPct": 97.8
+              },
+              "calibrated": {
+                "titlePct": 1.8,
+                "podiumPct": 18.8,
+                "undecidedFinalPct": 97.3
+              }
+            },
+            "pro": {
+              "preR4": {
+                "titlePct": 0,
+                "podiumPct": 0,
+                "undecidedFinalPct": 98
+              },
+              "calibrated": {
+                "titlePct": 0,
+                "podiumPct": 0.1,
+                "undecidedFinalPct": 97.9
+              }
+            }
+          }
+        }
+      },
+      "revised": {
+        "sprint": {
+          "average": {
+            "club": {
+              "preR4": {
+                "titlePct": 0,
+                "podiumPct": 0.8,
+                "undecidedFinalPct": 100
+              },
+              "calibrated": {
+                "titlePct": 49.8,
+                "podiumPct": 86.3,
+                "undecidedFinalPct": 96.9
+              }
+            },
+            "national": {
+              "preR4": {
+                "titlePct": 0,
+                "podiumPct": 0,
+                "undecidedFinalPct": 100
+              },
+              "calibrated": {
+                "titlePct": 0.9,
+                "podiumPct": 11.1,
+                "undecidedFinalPct": 100
+              }
+            },
+            "pro": {
+              "preR4": {
+                "titlePct": 0,
+                "podiumPct": 0,
+                "undecidedFinalPct": 100
+              },
+              "calibrated": {
+                "titlePct": 0,
+                "podiumPct": 0.1,
+                "undecidedFinalPct": 100
+              }
+            }
+          },
+          "skilled": {
+            "club": {
+              "preR4": {
+                "titlePct": 0,
+                "podiumPct": 1.1,
+                "undecidedFinalPct": 100
+              },
+              "calibrated": {
+                "titlePct": 56,
+                "podiumPct": 90.6,
+                "undecidedFinalPct": 95.2
+              }
+            },
+            "national": {
+              "preR4": {
+                "titlePct": 0,
+                "podiumPct": 0,
+                "undecidedFinalPct": 100
+              },
+              "calibrated": {
+                "titlePct": 1.2,
+                "podiumPct": 14.9,
+                "undecidedFinalPct": 100
+              }
+            },
+            "pro": {
+              "preR4": {
+                "titlePct": 0,
+                "podiumPct": 0,
+                "undecidedFinalPct": 100
+              },
+              "calibrated": {
+                "titlePct": 0,
+                "podiumPct": 0.1,
+                "undecidedFinalPct": 100
+              }
+            }
+          },
+          "ace": {
+            "club": {
+              "preR4": {
+                "titlePct": 0,
+                "podiumPct": 1.6,
+                "undecidedFinalPct": 100
+              },
+              "calibrated": {
+                "titlePct": 69.2,
+                "podiumPct": 94.5,
+                "undecidedFinalPct": 92.4
+              }
+            },
+            "national": {
+              "preR4": {
+                "titlePct": 0,
+                "podiumPct": 0,
+                "undecidedFinalPct": 100
+              },
+              "calibrated": {
+                "titlePct": 2.4,
+                "podiumPct": 22.2,
+                "undecidedFinalPct": 100
+              }
+            },
+            "pro": {
+              "preR4": {
+                "titlePct": 0,
+                "podiumPct": 0,
+                "undecidedFinalPct": 100
+              },
+              "calibrated": {
+                "titlePct": 0,
+                "podiumPct": 0.3,
+                "undecidedFinalPct": 100
+              }
+            }
+          }
+        },
+        "grand": {
+          "average": {
+            "club": {
+              "preR4": {
+                "titlePct": 0,
+                "podiumPct": 0,
+                "undecidedFinalPct": 97.2
+              },
+              "calibrated": {
+                "titlePct": 53.2,
+                "podiumPct": 88.5,
+                "undecidedFinalPct": 91.6
+              }
+            },
+            "national": {
+              "preR4": {
+                "titlePct": 0,
+                "podiumPct": 0,
+                "undecidedFinalPct": 98.2
+              },
+              "calibrated": {
+                "titlePct": 0,
+                "podiumPct": 3.3,
+                "undecidedFinalPct": 97.6
+              }
+            },
+            "pro": {
+              "preR4": {
+                "titlePct": 0,
+                "podiumPct": 0,
+                "undecidedFinalPct": 97.9
+              },
+              "calibrated": {
+                "titlePct": 0,
+                "podiumPct": 0,
+                "undecidedFinalPct": 97.8
+              }
+            }
+          },
+          "skilled": {
+            "club": {
+              "preR4": {
+                "titlePct": 0,
+                "podiumPct": 0.1,
+                "undecidedFinalPct": 97
+              },
+              "calibrated": {
+                "titlePct": 63.8,
+                "podiumPct": 93.5,
+                "undecidedFinalPct": 88.4
+              }
+            },
+            "national": {
+              "preR4": {
+                "titlePct": 0,
+                "podiumPct": 0,
+                "undecidedFinalPct": 98
+              },
+              "calibrated": {
+                "titlePct": 0.1,
+                "podiumPct": 4.7,
+                "undecidedFinalPct": 97.7
+              }
+            },
+            "pro": {
+              "preR4": {
+                "titlePct": 0,
+                "podiumPct": 0,
+                "undecidedFinalPct": 97.8
+              },
+              "calibrated": {
+                "titlePct": 0,
+                "podiumPct": 0,
+                "undecidedFinalPct": 97.8
+              }
+            }
+          },
+          "ace": {
+            "club": {
+              "preR4": {
+                "titlePct": 0,
+                "podiumPct": 0.1,
+                "undecidedFinalPct": 97
+              },
+              "calibrated": {
+                "titlePct": 78.1,
+                "podiumPct": 97.5,
+                "undecidedFinalPct": 77.6
+              }
+            },
+            "national": {
+              "preR4": {
+                "titlePct": 0,
+                "podiumPct": 0,
+                "undecidedFinalPct": 98.1
+              },
+              "calibrated": {
+                "titlePct": 0.5,
+                "podiumPct": 10.2,
+                "undecidedFinalPct": 97.3
+              }
+            },
+            "pro": {
+              "preR4": {
+                "titlePct": 0,
+                "podiumPct": 0,
+                "undecidedFinalPct": 97.9
+              },
+              "calibrated": {
+                "titlePct": 0,
+                "podiumPct": 0,
+                "undecidedFinalPct": 97.8
+              }
+            }
+          }
+        }
+      }
+    },
+    "street": {
+      "classic": {
+        "sprint": {
+          "average": {
+            "club": {
+              "preR4": {
+                "titlePct": 45,
+                "podiumPct": 79.9,
+                "undecidedFinalPct": 96.8
+              },
+              "calibrated": {
+                "titlePct": 47.3,
+                "podiumPct": 83.2,
+                "undecidedFinalPct": 96.4
+              }
+            },
+            "national": {
+              "preR4": {
+                "titlePct": 2.5,
+                "podiumPct": 17.5,
+                "undecidedFinalPct": 100
+              },
+              "calibrated": {
+                "titlePct": 2.1,
+                "podiumPct": 16.1,
+                "undecidedFinalPct": 100
+              }
+            },
+            "pro": {
+              "preR4": {
+                "titlePct": 0,
+                "podiumPct": 0.5,
+                "undecidedFinalPct": 100
+              },
+              "calibrated": {
+                "titlePct": 0,
+                "podiumPct": 0.4,
+                "undecidedFinalPct": 100
+              }
+            }
+          },
+          "skilled": {
+            "club": {
+              "preR4": {
+                "titlePct": 58,
+                "podiumPct": 88.6,
+                "undecidedFinalPct": 93.3
+              },
+              "calibrated": {
+                "titlePct": 63,
+                "podiumPct": 89.8,
+                "undecidedFinalPct": 91.5
+              }
+            },
+            "national": {
+              "preR4": {
+                "titlePct": 7.2,
+                "podiumPct": 30.6,
+                "undecidedFinalPct": 99.9
+              },
+              "calibrated": {
+                "titlePct": 5.9,
+                "podiumPct": 29.3,
+                "undecidedFinalPct": 100
+              }
+            },
+            "pro": {
+              "preR4": {
+                "titlePct": 0.1,
+                "podiumPct": 2.6,
+                "undecidedFinalPct": 100
+              },
+              "calibrated": {
+                "titlePct": 0.1,
+                "podiumPct": 1.8,
+                "undecidedFinalPct": 100
+              }
+            }
+          },
+          "ace": {
+            "club": {
+              "preR4": {
+                "titlePct": 75.6,
+                "podiumPct": 95.4,
+                "undecidedFinalPct": 86.6
+              },
+              "calibrated": {
+                "titlePct": 79,
+                "podiumPct": 96.3,
+                "undecidedFinalPct": 84.4
+              }
+            },
+            "national": {
+              "preR4": {
+                "titlePct": 14.6,
+                "podiumPct": 46.6,
+                "undecidedFinalPct": 99.6
+              },
+              "calibrated": {
+                "titlePct": 14.1,
+                "podiumPct": 48.6,
+                "undecidedFinalPct": 99.8
+              }
+            },
+            "pro": {
+              "preR4": {
+                "titlePct": 0.3,
+                "podiumPct": 5.3,
+                "undecidedFinalPct": 100
+              },
+              "calibrated": {
+                "titlePct": 0.1,
+                "podiumPct": 4.3,
+                "undecidedFinalPct": 100
+              }
+            }
+          }
+        },
+        "grand": {
+          "average": {
+            "club": {
+              "preR4": {
+                "titlePct": 46.2,
+                "podiumPct": 84.5,
+                "undecidedFinalPct": 93.2
+              },
+              "calibrated": {
+                "titlePct": 50.9,
+                "podiumPct": 86.1,
+                "undecidedFinalPct": 90.5
+              }
+            },
+            "national": {
+              "preR4": {
+                "titlePct": 0.3,
+                "podiumPct": 6.5,
+                "undecidedFinalPct": 97.7
+              },
+              "calibrated": {
+                "titlePct": 0.4,
+                "podiumPct": 5.2,
+                "undecidedFinalPct": 97.5
+              }
+            },
+            "pro": {
+              "preR4": {
+                "titlePct": 0,
+                "podiumPct": 0,
+                "undecidedFinalPct": 98
+              },
+              "calibrated": {
+                "titlePct": 0,
+                "podiumPct": 0,
+                "undecidedFinalPct": 98.1
+              }
+            }
+          },
+          "skilled": {
+            "club": {
+              "preR4": {
+                "titlePct": 63.3,
+                "podiumPct": 92,
+                "undecidedFinalPct": 86.8
+              },
+              "calibrated": {
+                "titlePct": 67.7,
+                "podiumPct": 93,
+                "undecidedFinalPct": 82.3
+              }
+            },
+            "national": {
+              "preR4": {
+                "titlePct": 1.7,
+                "podiumPct": 16.4,
+                "undecidedFinalPct": 97.5
+              },
+              "calibrated": {
+                "titlePct": 1.8,
+                "podiumPct": 14.6,
+                "undecidedFinalPct": 97.5
+              }
+            },
+            "pro": {
+              "preR4": {
+                "titlePct": 0,
+                "podiumPct": 0.2,
+                "undecidedFinalPct": 97.8
+              },
+              "calibrated": {
+                "titlePct": 0,
+                "podiumPct": 0.1,
+                "undecidedFinalPct": 97.8
+              }
+            }
+          },
+          "ace": {
+            "club": {
+              "preR4": {
+                "titlePct": 84.5,
+                "podiumPct": 98.6,
+                "undecidedFinalPct": 69
+              },
+              "calibrated": {
+                "titlePct": 89.1,
+                "podiumPct": 99,
+                "undecidedFinalPct": 62.6
+              }
+            },
+            "national": {
+              "preR4": {
+                "titlePct": 8.5,
+                "podiumPct": 37.3,
+                "undecidedFinalPct": 98.2
+              },
+              "calibrated": {
+                "titlePct": 10.2,
+                "podiumPct": 40.2,
+                "undecidedFinalPct": 97.5
+              }
+            },
+            "pro": {
+              "preR4": {
+                "titlePct": 0.1,
+                "podiumPct": 0.9,
+                "undecidedFinalPct": 98
+              },
+              "calibrated": {
+                "titlePct": 0,
+                "podiumPct": 0.4,
+                "undecidedFinalPct": 97.8
+              }
+            }
+          }
+        }
+      },
+      "revised": {
+        "sprint": {
+          "average": {
+            "club": {
+              "preR4": {
+                "titlePct": 28.4,
+                "podiumPct": 66,
+                "undecidedFinalPct": 98.8
+              },
+              "calibrated": {
+                "titlePct": 59.8,
+                "podiumPct": 88.4,
+                "undecidedFinalPct": 91.9
+              }
+            },
+            "national": {
+              "preR4": {
+                "titlePct": 0.8,
+                "podiumPct": 9,
+                "undecidedFinalPct": 100
+              },
+              "calibrated": {
+                "titlePct": 5.9,
+                "podiumPct": 29.1,
+                "undecidedFinalPct": 99.9
+              }
+            },
+            "pro": {
+              "preR4": {
+                "titlePct": 0,
+                "podiumPct": 0.1,
+                "undecidedFinalPct": 100
+              },
+              "calibrated": {
+                "titlePct": 0.1,
+                "podiumPct": 1.5,
+                "undecidedFinalPct": 100
+              }
+            }
+          },
+          "skilled": {
+            "club": {
+              "preR4": {
+                "titlePct": 27.7,
+                "podiumPct": 63.2,
+                "undecidedFinalPct": 98.7
+              },
+              "calibrated": {
+                "titlePct": 57.5,
+                "podiumPct": 86.8,
+                "undecidedFinalPct": 93.4
+              }
+            },
+            "national": {
+              "preR4": {
+                "titlePct": 1.4,
+                "podiumPct": 11.1,
+                "undecidedFinalPct": 100
+              },
+              "calibrated": {
+                "titlePct": 6.4,
+                "podiumPct": 30,
+                "undecidedFinalPct": 100
+              }
+            },
+            "pro": {
+              "preR4": {
+                "titlePct": 0,
+                "podiumPct": 0.5,
+                "undecidedFinalPct": 100
+              },
+              "calibrated": {
+                "titlePct": 0.1,
+                "podiumPct": 1.9,
+                "undecidedFinalPct": 100
+              }
+            }
+          },
+          "ace": {
+            "club": {
+              "preR4": {
+                "titlePct": 30.9,
+                "podiumPct": 67.8,
+                "undecidedFinalPct": 98.3
+              },
+              "calibrated": {
+                "titlePct": 64.3,
+                "podiumPct": 90.2,
+                "undecidedFinalPct": 91.8
+              }
+            },
+            "national": {
+              "preR4": {
+                "titlePct": 0.8,
+                "podiumPct": 8.6,
+                "undecidedFinalPct": 100
+              },
+              "calibrated": {
+                "titlePct": 6.6,
+                "podiumPct": 31.6,
+                "undecidedFinalPct": 99.9
+              }
+            },
+            "pro": {
+              "preR4": {
+                "titlePct": 0,
+                "podiumPct": 0.1,
+                "undecidedFinalPct": 100
+              },
+              "calibrated": {
+                "titlePct": 0,
+                "podiumPct": 1.3,
+                "undecidedFinalPct": 100
+              }
+            }
+          }
+        },
+        "grand": {
+          "average": {
+            "club": {
+              "preR4": {
+                "titlePct": 24.1,
+                "podiumPct": 61.2,
+                "undecidedFinalPct": 96.8
+              },
+              "calibrated": {
+                "titlePct": 66.1,
+                "podiumPct": 90.9,
+                "undecidedFinalPct": 85.7
+              }
+            },
+            "national": {
+              "preR4": {
+                "titlePct": 0.1,
+                "podiumPct": 2,
+                "undecidedFinalPct": 97.6
+              },
+              "calibrated": {
+                "titlePct": 2.7,
+                "podiumPct": 16.4,
+                "undecidedFinalPct": 97.4
+              }
+            },
+            "pro": {
+              "preR4": {
+                "titlePct": 0,
+                "podiumPct": 0,
+                "undecidedFinalPct": 98.8
+              },
+              "calibrated": {
+                "titlePct": 0,
+                "podiumPct": 0.4,
+                "undecidedFinalPct": 98.8
+              }
+            }
+          },
+          "skilled": {
+            "club": {
+              "preR4": {
+                "titlePct": 21.6,
+                "podiumPct": 57.9,
+                "undecidedFinalPct": 97
+              },
+              "calibrated": {
+                "titlePct": 60.5,
+                "podiumPct": 87.5,
+                "undecidedFinalPct": 86
+              }
+            },
+            "national": {
+              "preR4": {
+                "titlePct": 0.2,
+                "podiumPct": 2.8,
+                "undecidedFinalPct": 97.9
+              },
+              "calibrated": {
+                "titlePct": 2.9,
+                "podiumPct": 16.4,
+                "undecidedFinalPct": 97.7
+              }
+            },
+            "pro": {
+              "preR4": {
+                "titlePct": 0,
+                "podiumPct": 0.1,
+                "undecidedFinalPct": 98.8
+              },
+              "calibrated": {
+                "titlePct": 0,
+                "podiumPct": 0.1,
+                "undecidedFinalPct": 98.5
+              }
+            }
+          },
+          "ace": {
+            "club": {
+              "preR4": {
+                "titlePct": 26.8,
+                "podiumPct": 65,
+                "undecidedFinalPct": 95.7
+              },
+              "calibrated": {
+                "titlePct": 68.3,
+                "podiumPct": 93.2,
+                "undecidedFinalPct": 81.3
+              }
+            },
+            "national": {
+              "preR4": {
+                "titlePct": 0.1,
+                "podiumPct": 1.8,
+                "undecidedFinalPct": 97.9
+              },
+              "calibrated": {
+                "titlePct": 2.9,
+                "podiumPct": 18.9,
+                "undecidedFinalPct": 97.7
+              }
+            },
+            "pro": {
+              "preR4": {
+                "titlePct": 0,
+                "podiumPct": 0,
+                "undecidedFinalPct": 98.8
+              },
+              "calibrated": {
+                "titlePct": 0,
+                "podiumPct": 0.1,
+                "undecidedFinalPct": 98.6
+              }
+            }
+          }
+        }
+      }
+    },
+    "sport": {
+      "classic": {
+        "sprint": {
+          "average": {
+            "club": {
+              "preR4": {
+                "titlePct": 67.8,
+                "podiumPct": 91.4,
+                "undecidedFinalPct": 87.8
+              },
+              "calibrated": {
+                "titlePct": 41.4,
+                "podiumPct": 75.8,
+                "undecidedFinalPct": 97
+              }
+            },
+            "national": {
+              "preR4": {
+                "titlePct": 22.7,
+                "podiumPct": 55.6,
+                "undecidedFinalPct": 99.3
+              },
+              "calibrated": {
+                "titlePct": 4.8,
+                "podiumPct": 21.4,
+                "undecidedFinalPct": 100
+              }
+            },
+            "pro": {
+              "preR4": {
+                "titlePct": 1.8,
+                "podiumPct": 13.3,
+                "undecidedFinalPct": 100
+              },
+              "calibrated": {
+                "titlePct": 0.1,
+                "podiumPct": 1,
+                "undecidedFinalPct": 100
+              }
+            }
+          },
+          "skilled": {
+            "club": {
+              "preR4": {
+                "titlePct": 82.8,
+                "podiumPct": 96.6,
+                "undecidedFinalPct": 79
+              },
+              "calibrated": {
+                "titlePct": 59.2,
+                "podiumPct": 89.3,
+                "undecidedFinalPct": 91.3
+              }
+            },
+            "national": {
+              "preR4": {
+                "titlePct": 34.4,
+                "podiumPct": 69.5,
+                "undecidedFinalPct": 98.2
+              },
+              "calibrated": {
+                "titlePct": 10,
+                "podiumPct": 35.6,
+                "undecidedFinalPct": 100
+              }
+            },
+            "pro": {
+              "preR4": {
+                "titlePct": 4.8,
+                "podiumPct": 22.6,
+                "undecidedFinalPct": 99.9
+              },
+              "calibrated": {
+                "titlePct": 0.2,
+                "podiumPct": 4,
+                "undecidedFinalPct": 100
+              }
+            }
+          },
+          "ace": {
+            "club": {
+              "preR4": {
+                "titlePct": 88.9,
+                "podiumPct": 98.3,
+                "undecidedFinalPct": 68.5
+              },
+              "calibrated": {
+                "titlePct": 72.4,
+                "podiumPct": 92.8,
+                "undecidedFinalPct": 85.9
+              }
+            },
+            "national": {
+              "preR4": {
+                "titlePct": 47.9,
+                "podiumPct": 78.9,
+                "undecidedFinalPct": 95.8
+              },
+              "calibrated": {
+                "titlePct": 17.8,
+                "podiumPct": 50.2,
+                "undecidedFinalPct": 99.6
+              }
+            },
+            "pro": {
+              "preR4": {
+                "titlePct": 8.4,
+                "podiumPct": 32.8,
+                "undecidedFinalPct": 99.9
+              },
+              "calibrated": {
+                "titlePct": 0.5,
+                "podiumPct": 7.8,
+                "undecidedFinalPct": 100
+              }
+            }
+          }
+        },
+        "grand": {
+          "average": {
+            "club": {
+              "preR4": {
+                "titlePct": 77.5,
+                "podiumPct": 95.5,
+                "undecidedFinalPct": 74
+              },
+              "calibrated": {
+                "titlePct": 42.1,
+                "podiumPct": 76,
+                "undecidedFinalPct": 93.9
+              }
+            },
+            "national": {
+              "preR4": {
+                "titlePct": 15.4,
+                "podiumPct": 46.7,
+                "undecidedFinalPct": 97.9
+              },
+              "calibrated": {
+                "titlePct": 1.3,
+                "podiumPct": 10.4,
+                "undecidedFinalPct": 97.6
+              }
+            },
+            "pro": {
+              "preR4": {
+                "titlePct": 0.1,
+                "podiumPct": 3.6,
+                "undecidedFinalPct": 98
+              },
+              "calibrated": {
+                "titlePct": 0,
+                "podiumPct": 0,
+                "undecidedFinalPct": 98
+              }
+            }
+          },
+          "skilled": {
+            "club": {
+              "preR4": {
+                "titlePct": 90.1,
+                "podiumPct": 99,
+                "undecidedFinalPct": 55.3
+              },
+              "calibrated": {
+                "titlePct": 64.4,
+                "podiumPct": 90.7,
+                "undecidedFinalPct": 83.8
+              }
+            },
+            "national": {
+              "preR4": {
+                "titlePct": 27,
+                "podiumPct": 64.6,
+                "undecidedFinalPct": 96.4
+              },
+              "calibrated": {
+                "titlePct": 4.5,
+                "podiumPct": 24.8,
+                "undecidedFinalPct": 97.6
+              }
+            },
+            "pro": {
+              "preR4": {
+                "titlePct": 1.1,
+                "podiumPct": 10,
+                "undecidedFinalPct": 98.2
+              },
+              "calibrated": {
+                "titlePct": 0.1,
+                "podiumPct": 0.7,
+                "undecidedFinalPct": 98
+              }
+            }
+          },
+          "ace": {
+            "club": {
+              "preR4": {
+                "titlePct": 95.8,
+                "podiumPct": 99.7,
+                "undecidedFinalPct": 41.3
+              },
+              "calibrated": {
+                "titlePct": 78.2,
+                "podiumPct": 96.2,
+                "undecidedFinalPct": 72.8
+              }
+            },
+            "national": {
+              "preR4": {
+                "titlePct": 50,
+                "podiumPct": 80.6,
+                "undecidedFinalPct": 92.4
+              },
+              "calibrated": {
+                "titlePct": 13,
+                "podiumPct": 43.3,
+                "undecidedFinalPct": 97.8
+              }
+            },
+            "pro": {
+              "preR4": {
+                "titlePct": 3,
+                "podiumPct": 20.8,
+                "undecidedFinalPct": 98.2
+              },
+              "calibrated": {
+                "titlePct": 0.1,
+                "podiumPct": 1.6,
+                "undecidedFinalPct": 98
+              }
+            }
+          }
+        }
+      },
+      "revised": {
+        "sprint": {
+          "average": {
+            "club": {
+              "preR4": {
+                "titlePct": 71.1,
+                "podiumPct": 91.4,
+                "undecidedFinalPct": 84.3
+              },
+              "calibrated": {
+                "titlePct": 45.3,
+                "podiumPct": 76.3,
+                "undecidedFinalPct": 95.3
+              }
+            },
+            "national": {
+              "preR4": {
+                "titlePct": 25.1,
+                "podiumPct": 57.1,
+                "undecidedFinalPct": 98.2
+              },
+              "calibrated": {
+                "titlePct": 5.5,
+                "podiumPct": 24.1,
+                "undecidedFinalPct": 99.9
+              }
+            },
+            "pro": {
+              "preR4": {
+                "titlePct": 1.2,
+                "podiumPct": 13.2,
+                "undecidedFinalPct": 100
+              },
+              "calibrated": {
+                "titlePct": 0.1,
+                "podiumPct": 1.8,
+                "undecidedFinalPct": 100
+              }
+            }
+          },
+          "skilled": {
+            "club": {
+              "preR4": {
+                "titlePct": 83,
+                "podiumPct": 96.5,
+                "undecidedFinalPct": 77.1
+              },
+              "calibrated": {
+                "titlePct": 61.7,
+                "podiumPct": 87.5,
+                "undecidedFinalPct": 91.1
+              }
+            },
+            "national": {
+              "preR4": {
+                "titlePct": 36.4,
+                "podiumPct": 69.6,
+                "undecidedFinalPct": 97.2
+              },
+              "calibrated": {
+                "titlePct": 10.2,
+                "podiumPct": 36.3,
+                "undecidedFinalPct": 99.8
+              }
+            },
+            "pro": {
+              "preR4": {
+                "titlePct": 4.3,
+                "podiumPct": 23.4,
+                "undecidedFinalPct": 99.9
+              },
+              "calibrated": {
+                "titlePct": 0.1,
+                "podiumPct": 3.5,
+                "undecidedFinalPct": 100
+              }
+            }
+          },
+          "ace": {
+            "club": {
+              "preR4": {
+                "titlePct": 85.3,
+                "podiumPct": 96.7,
+                "undecidedFinalPct": 72.4
+              },
+              "calibrated": {
+                "titlePct": 68.1,
+                "podiumPct": 90.1,
+                "undecidedFinalPct": 88.3
+              }
+            },
+            "national": {
+              "preR4": {
+                "titlePct": 47.6,
+                "podiumPct": 79,
+                "undecidedFinalPct": 95.6
+              },
+              "calibrated": {
+                "titlePct": 20.8,
+                "podiumPct": 51.4,
+                "undecidedFinalPct": 99
+              }
+            },
+            "pro": {
+              "preR4": {
+                "titlePct": 11.2,
+                "podiumPct": 36.8,
+                "undecidedFinalPct": 99.9
+              },
+              "calibrated": {
+                "titlePct": 1.7,
+                "podiumPct": 11.5,
+                "undecidedFinalPct": 100
+              }
+            }
+          }
+        },
+        "grand": {
+          "average": {
+            "club": {
+              "preR4": {
+                "titlePct": 78.3,
+                "podiumPct": 94.6,
+                "undecidedFinalPct": 71.4
+              },
+              "calibrated": {
+                "titlePct": 42.4,
+                "podiumPct": 77,
+                "undecidedFinalPct": 91.8
+              }
+            },
+            "national": {
+              "preR4": {
+                "titlePct": 16.4,
+                "podiumPct": 49.3,
+                "undecidedFinalPct": 97.4
+              },
+              "calibrated": {
+                "titlePct": 1.9,
+                "podiumPct": 11.4,
+                "undecidedFinalPct": 97.5
+              }
+            },
+            "pro": {
+              "preR4": {
+                "titlePct": 0.1,
+                "podiumPct": 3.4,
+                "undecidedFinalPct": 98.4
+              },
+              "calibrated": {
+                "titlePct": 0,
+                "podiumPct": 0.1,
+                "undecidedFinalPct": 98.6
+              }
+            }
+          },
+          "skilled": {
+            "club": {
+              "preR4": {
+                "titlePct": 88.1,
+                "podiumPct": 98.3,
+                "undecidedFinalPct": 55.1
+              },
+              "calibrated": {
+                "titlePct": 63.9,
+                "podiumPct": 88.5,
+                "undecidedFinalPct": 82.3
+              }
+            },
+            "national": {
+              "preR4": {
+                "titlePct": 33.6,
+                "podiumPct": 68.1,
+                "undecidedFinalPct": 95.5
+              },
+              "calibrated": {
+                "titlePct": 4.4,
+                "podiumPct": 23.9,
+                "undecidedFinalPct": 97.8
+              }
+            },
+            "pro": {
+              "preR4": {
+                "titlePct": 1.1,
+                "podiumPct": 10.6,
+                "undecidedFinalPct": 98
+              },
+              "calibrated": {
+                "titlePct": 0,
+                "podiumPct": 0.4,
+                "undecidedFinalPct": 98.5
+              }
+            }
+          },
+          "ace": {
+            "club": {
+              "preR4": {
+                "titlePct": 92.3,
+                "podiumPct": 98.9,
+                "undecidedFinalPct": 45.6
+              },
+              "calibrated": {
+                "titlePct": 75.1,
+                "podiumPct": 94.6,
+                "undecidedFinalPct": 72.4
+              }
+            },
+            "national": {
+              "preR4": {
+                "titlePct": 48.1,
+                "podiumPct": 78.6,
+                "undecidedFinalPct": 90.8
+              },
+              "calibrated": {
+                "titlePct": 15.1,
+                "podiumPct": 43.4,
+                "undecidedFinalPct": 98
+              }
+            },
+            "pro": {
+              "preR4": {
+                "titlePct": 5,
+                "podiumPct": 23.4,
+                "undecidedFinalPct": 98.4
+              },
+              "calibrated": {
+                "titlePct": 0.3,
+                "podiumPct": 2.8,
+                "undecidedFinalPct": 98.4
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
