@@ -2,8 +2,8 @@
 
 ## Review Status
 
-**PENDING EXPLICIT OWNER FEEDBACK.**  
-*(Do not mark complete, merge, tag, release, or deploy until explicit owner feedback and R5B authorization are given.)*
+**PASS — 7/7 (FINAL OWNER ACCEPTANCE RECORDED; R5B PUBLICATION AUTHORIZED).**  
+*(Official final owner acceptance completed on qualified release candidate `5f5a3d3599db1e5610caa68338bf41a19164fc57`. Independent R5A-V technical clearance granted with verdict `PASS WITH DOCUMENTED LIMITATIONS`; R5B publication HOLD cleared. No additional human testing is required.)*
 
 - **Branch:** `release/v0.11.0`
 - **Locally Qualified Candidate Commit:** `5f5a3d3599db1e5610caa68338bf41a19164fc57`
@@ -46,11 +46,16 @@ Inspect the proposed refreshed README media captured from the live R5A candidate
 
 ---
 
-## Owner Decision Record *(To be completed only after explicit owner feedback)*
+## Official Final Owner Acceptance Record (Candidate `5f5a3d3`)
 
 | # | Item | Owner Verdict | Notes |
 |---|---|---|---|
-| 1 | Roadster Club Sprint competition feels reasonable *(or report additional calibration unnecessary)* | _Pending_ | |
-| 2 | Updated README screenshots and gameplay animation are satisfactory | _Pending_ | |
-| 3 | Version and release presentation are correct | _Pending_ | |
-| **Gate** | **Authorize R5B publication sequence (`R5B_PUBLICATION_PLAN.md`)?** | _Pending_ | |
+| 1 | Roadster Club Sprint competition feels reasonable | **PASS** | |
+| 2 | Roadster calibration can remain unchanged | **PASS** | Accepted as shipped; `VEHICLE_PAR` preserved unchanged |
+| 3 | README title-screen image (`docs/media/title_screen.png`) | **PASS** | Approved byte-for-byte as captured on `5f5a3d3` |
+| 4 | README Garage image (`docs/media/garage.png`) | **PASS** | Approved byte-for-byte as captured on `5f5a3d3` |
+| 5 | README animated gameplay GIF (`docs/media/mini_drifter1.gif`) | **PASS** | Approved byte-for-byte as captured on `5f5a3d3` |
+| 6 | README and release documentation | **PASS** | `README.md`, `CHANGELOG.md`, `docs/RELEASE-v0.11.0.md` |
+| 7 | v0.11.0 version display and presentation | **PASS** | Title, `.release-version`, tagline, release title |
+| **Summary** | **Final owner acceptance** | **PASS — 7/7** | Additional comments: None. No additional human testing is required. |
+| **Gate** | **Authorize R5B publication sequence (`R5B_PUBLICATION_PLAN.md`)?** | **AUTHORIZED (HOLD CLEARED)** | Independent R5A-V clearance: YES (`PASS WITH DOCUMENTED LIMITATIONS`). |

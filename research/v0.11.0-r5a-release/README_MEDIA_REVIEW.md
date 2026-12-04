@@ -1,6 +1,6 @@
 # Mini Drifters v0.11.0 — Refreshed README Media Review
 
-**Approval Status:** **PROPOSED — PENDING OWNER REVIEW** *(do not represent as owner-approved until explicit owner confirmation in `HUMAN_ACCEPTANCE.md`).*
+**Approval Status:** **APPROVED BY OWNER (PASS — 3/3 README media items on candidate `5f5a3d3` in `HUMAN_ACCEPTANCE.md`).** Media files remain byte-for-byte identical to `5f5a3d3`.
 
 ## 1. Captured Media Inventory (`docs/media/`)
 

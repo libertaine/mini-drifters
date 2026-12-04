@@ -49,3 +49,49 @@ Per R4-V `REPORT.md` and `TEST_RESULTS.md`, the following were **not** independe
 | **N-4** | Vehicle switch clears `tourNotice` (cosmetic) | **Deferred (feature freeze)** | Recorded in `docs/ROADMAP.md` deferred backlog. |
 | **N-5** | No `storage` listener to live-refresh *Other active Tours* in a second window until re-render (stale writes still refused) | **Documented & deferred** | Documented in `docs/CIRCUIT-TOUR.md` and `docs/ROADMAP.md` deferred backlog. |
 | **N-6** | `package.json` version still `0.10.0` | **Resolved** | Updated `package.json` (`0.11.0`) and `index.html` (`v0.11.0`) with unit verification in `test/publish.test.mjs`. |
+
+---
+
+## 4. Official Independent R5A-V Finding Closure & R5B HOLD Clearance
+
+| Field | Value |
+|---|---|
+| **Independent R5A-V Evidence Directory** | `D:\Projects\mini-drifters-review-v0.11-r5a-v-evidence` (`SHA256SUMS` verified: `60 / 60` files exact) |
+| **Independent R5A-V Verdict** | **PASS WITH DOCUMENTED LIMITATIONS** |
+| **Independent Technical Clearance for R5B** | **YES** (previous R5B publication HOLD cleared) |
+| **Qualified Release Candidate** | `5f5a3d3599db1e5610caa68338bf41a19164fc57` |
+| **R5A Evidence HEAD** | `3c36f3b7ad20df5a408a0ed7068c1e93ff9dd711` (`release/v0.11.0`) |
+| **Accepted R4 Implementation** | `5b082f9cee4a26afafedf82d6c7f64fa8af27dcb` |
+| **Published v0.10.0 Baseline** | `9cfffde2cd2ca83d263af9c537c381587aecebaf` |
+| **Final Owner Acceptance (`5f5a3d3`)** | **PASS — 7/7** (`HUMAN_ACCEPTANCE.md`; Additional comments: None; no additional human testing required) |
+
+### Official Final Finding Status (F-1 through F-5)
+
+| ID | Official Final Status | Closure Basis |
+|---|---|---|
+| **F-1** | **CLOSED** | Independent fixture provenance verification passed (`61 / 61` gate checks against Git `9cfffde`, E1 `14/14`, E2 `8/8`, E3 `3/3` mutants killed, L1–L7 real-Git live pinning, `npm test` & `test:qualify --unit-only` gate participation verified). |
+| **F-2** | **CLOSED** | Calibration methodology documentation corrected (including §2 lateral-acceleration wording nit N-2) and owner accepts unchanged Roadster calibration (`HUMAN_ACCEPTANCE.md`: PASS). |
+| **F-3** | **ACCEPTED LIMITATION** | Roadster · One Drift · Classic scripted weave exploit (`486` vs `475` Gold) remains unchanged and documented consistently across release and project docs (not represented as resolved). |
+| **F-4** | **DEFERRED** | Future Circuit Tour calibration versioning deferred (`TOUR_RULES_ID = 'tour-1'`, `VEHICLE_PAR` unchanged; versioning review required before any future `VEHICLE_PAR` retune). |
+| **F-5** | **CLOSED** | Independent save-safety regression verification passed (original R4 faults `m5`, `m8` and variants `m5b`, `m8b`, `m8c`, `m8d`, `m8e` reproduced on `5b082f9` and killed on `5f5a3d3` in E1 and E2, plus `test:qualify --unit-only` failure under `m5` and clean pass on restore). |
+
+### Independently Documented Limitations Preserved into R5B
+
+- **L-1 (Shallow Git history):** On a depth-1 clone (such as the hosted CI `unit` job) or no-git export, `9cfffde` is absent so the provenance gate relies on the pinned constants in `test/support/v010-provenance.mjs` (a Tier 3 file); full-history checkouts additionally verify byte-for-byte against `git show 9cfffde:src/<file>`.
+- **L-2 (Shared-module dependencies):** Portable v0.10.0 fixtures import the candidate's current shared `src/` modules (`gymkhana.js`, `medals.js`, `getaway-driver.js` changed in bytes since `9cfffde`; `getaway-missions.js` is byte-identical while its transitive dependency `getaway-urban.js` added per-vehicle fields). All symbols consumed by the v0.10.0 records modules—and all `48,048` getaway medal points—are independently verified identical; fully unmodified v0.10.0 code is covered by R4-V S1 and the live checkout cross-check.
+- **L-3 (Automatic disabling of historical checkout cross-check):** The local live-checkout cross-check runs only while `D:\Projects\mini-drifters` is clean at `9cfffde` (or when `MINI_DRIFTERS_V010_CHECKOUT` explicitly names a clean `9cfffde` checkout). Once `main` advances after publication, it skips itself automatically with a diagnostic while cryptographic and Git-object checks remain active.
+
+### Explicit Scope Boundaries of R5A-V (Not Claimed as Independently Repeated)
+
+R5A-V was a narrow finding-closure verification and did **not** independently repeat:
+- Full 33-suite cross-browser qualification (covered locally on `5f5a3d3` in R5A, on `5b082f9` in R4-V with zero `src/` diff, and on hosted Ubuntu Chromium/Firefox in R5B).
+- The large multimillion-check Circuit Tour persistence audit (`3,305,970` checks verified in R4-V with zero `src/` diff).
+- Hosted GitHub Actions CI or Ubuntu testing (executed in R5B).
+- Human gameplay acceptance (final owner acceptance `7/7 PASS` recorded directly in `HUMAN_ACCEPTANCE.md`).
+
+### Non-Blocking R5A-V Nits & Observations Addressed Before Release PR
+
+- **N-1:** Corrected `FIXTURE_PROVENANCE_VERIFICATION.md` §5 shared-module inventory (`gymkhana.js` changed in `0cb37b7`; `getaway-missions.js` unchanged in bytes with transitive data change in `getaway-urban.js`) and replaced abbreviated hashes in §3 with exact full 64-character SHA-256 digests.
+- **N-2:** Corrected `research/v0.11.0-r4-gameplay/CIRCUIT_TOUR_CALIBRATION.md` §2 to describe `8.7–10.8 m/s²` / `8.6–9.6 m/s²` as planned corner-entry lateral acceleration rather than speed, preserving all numerical values and calibration unchanged.
+- **O-1:** Recorded all 7 official owner acceptance verdicts (`PASS — 7/7`) in `HUMAN_ACCEPTANCE.md` and updated `README_MEDIA_REVIEW.md` approval status.
+- **O-2:** Closed by R5A-V E1 real-Git mutation verification; no repository code change required.
