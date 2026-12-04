@@ -1,0 +1,84 @@
+{
+  "ceilings": {
+    "muscle": {
+      "classic": {
+        "original": 6666,
+        "switchback": 11807,
+        "dockyard": 9274,
+        "runway-27": 6933,
+        "redline-mesa": 6110,
+        "headland-run": 8285,
+        "nightshift-viaduct": 9104
+      },
+      "revised": {
+        "original": 11546,
+        "switchback": 10895,
+        "dockyard": 9188,
+        "runway-27": 9326,
+        "redline-mesa": 16923,
+        "headland-run": 9509,
+        "nightshift-viaduct": 11711
+      }
+    },
+    "roadster": {
+      "classic": {
+        "original": 8156,
+        "switchback": 7534,
+        "dockyard": 4921,
+        "runway-27": 7433,
+        "redline-mesa": 4987,
+        "headland-run": 5906,
+        "nightshift-viaduct": 5086
+      },
+      "revised": {
+        "original": 8678,
+        "switchback": 7744,
+        "dockyard": 4751,
+        "runway-27": 8014,
+        "redline-mesa": 5809,
+        "headland-run": 6286,
+        "nightshift-viaduct": 5525
+      }
+    },
+    "street": {
+      "classic": {
+        "original": 12266,
+        "switchback": 12913,
+        "dockyard": 9921,
+        "runway-27": 13493,
+        "redline-mesa": 9680,
+        "headland-run": 14021,
+        "nightshift-viaduct": 11225
+      },
+      "revised": {
+        "original": 12695,
+        "switchback": 11328,
+        "dockyard": 10215,
+        "runway-27": 14764,
+        "redline-mesa": 9671,
+        "headland-run": 10547,
+        "nightshift-viaduct": 13659
+      }
+    },
+    "sport": {
+      "classic": {
+        "original": 14117,
+        "switchback": 9161,
+        "dockyard": 11567,
+        "runway-27": 15823,
+        "redline-mesa": 10799,
+        "headland-run": 13717,
+        "nightshift-viaduct": 10550
+      },
+      "revised": {
+        "original": 15877,
+        "switchback": 13885,
+        "dockyard": 13719,
+        "runway-27": 21238,
+        "redline-mesa": 14049,
+        "headland-run": 17302,
+        "nightshift-viaduct": 10935
+      }
+    }
+  }
+}

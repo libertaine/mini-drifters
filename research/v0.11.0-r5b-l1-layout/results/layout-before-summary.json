@@ -1,0 +1,6317 @@
+{
+  "label": "before",
+  "totalChecked": 2688,
+  "overflowCount": 460,
+  "worstByBucket": {
+    "chromium|gymkhana|1024x600|native": {
+      "browser": "chromium",
+      "recState": "bronze",
+      "vehicle": "muscle",
+      "handling": "classic",
+      "mode": "gymkhana",
+      "item": "precision-180",
+      "font": "native",
+      "vw": 1024,
+      "vh": 600,
+      "category": "gymkhana",
+      "ovScrollHeight": 600,
+      "ovClientHeight": 600,
+      "scroll": 0,
+      "clearance": 5.41,
+      "ovPadTop": 24,
+      "ovPadBot": 24,
+      "sheetTop": 26.7,
+      "sheetBottom": 573.3,
+      "sheetHeight": 546.59,
+      "sheetPadTop": 22,
+      "sheetPadBot": 18,
+      "titleMarginBot": 8,
+      "headMarginBot": 6,
+      "parts": {
+        "head": {
+          "h": 45.8,
+          "top": 65.7,
+          "bottom": 111.5
+        },
+        "brief": {
+          "h": 52.19,
+          "top": 205.31,
+          "bottom": 257.5
+        },
+        "points": {
+          "h": 95.69,
+          "top": 261.5,
+          "bottom": 357.19
+        },
+        "next": {
+          "h": 20.3,
+          "top": 424.41,
+          "bottom": 444.7
+        },
+        "handling": {
+          "h": 40.59,
+          "top": 446.7,
+          "bottom": 487.3
+        },
+        "actions": {
+          "h": 68,
+          "top": 487.3,
+          "bottom": 555.3
+        },
+        "startBtn": {
+          "h": 50,
+          "top": 505.3,
+          "bottom": 555.3
+        },
+        "backBtn": {
+          "h": 44,
+          "top": 508.3,
+          "bottom": 552.3
+        }
+      },
+      "clipped": []
+    },
+    "chromium|gymkhana|1280x720|native": {
+      "browser": "chromium",
+      "recState": "bronze",
+      "vehicle": "muscle",
+      "handling": "classic",
+      "mode": "gymkhana",
+      "item": "precision-180",
+      "font": "native",
+      "vw": 1280,
+      "vh": 720,
+      "category": "gymkhana",
+      "ovScrollHeight": 720,
+      "ovClientHeight": 720,
+      "scroll": 0,
+      "clearance": 15.05,
+      "ovPadTop": 24,
+      "ovPadBot": 24,
+      "sheetTop": 31.52,
+      "sheetBottom": 688.47,
+      "sheetHeight": 656.95,
+      "sheetPadTop": 30,
+      "sheetPadBot": 28,
+      "titleMarginBot": 8,
+      "headMarginBot": 10,
+      "parts": {
+        "head": {
+          "h": 54.19,
+          "top": 78.52,
+          "bottom": 132.7
+        },
+        "brief": {
+          "h": 78.28,
+          "top": 232.52,
+          "bottom": 310.8
+        },
+        "points": {
+          "h": 102.56,
+          "top": 314.8,
+          "bottom": 417.36
+        },
+        "next": {
+          "h": 20.3,
+          "top": 521.58,
+          "bottom": 541.88
+        },
+        "handling": {
+          "h": 40.59,
+          "top": 551.88,
+          "bottom": 592.47
+        },
+        "actions": {
+          "h": 68,
+          "top": 592.47,
+          "bottom": 660.47
+        },
+        "startBtn": {
+          "h": 50,
+          "top": 610.47,
+          "bottom": 660.47
+        },
+        "backBtn": {
+          "h": 44,
+          "top": 613.47,
+          "bottom": 657.47
+        }
+      },
+      "clipped": []
+    },
+    "chromium|gymkhana|1366x768|native": {
+      "browser": "chromium",
+      "recState": "bronze",
+      "vehicle": "muscle",
+      "handling": "classic",
+      "mode": "gymkhana",
+      "item": "precision-180",
+      "font": "native",
+      "vw": 1366,
+      "vh": 768,
+      "category": "gymkhana",
+      "ovScrollHeight": 768,
+      "ovClientHeight": 768,
+      "scroll": 0,
+      "clearance": 63.05,
+      "ovPadTop": 24,
+      "ovPadBot": 24,
+      "sheetTop": 55.52,
+      "sheetBottom": 712.47,
+      "sheetHeight": 656.95,
+      "sheetPadTop": 30,
+      "sheetPadBot": 28,
+      "titleMarginBot": 8,
+      "headMarginBot": 10,
+      "parts": {
+        "head": {
+          "h": 54.19,
+          "top": 102.52,
+          "bottom": 156.7
+        },
+        "brief": {
+          "h": 78.28,
+          "top": 256.52,
+          "bottom": 334.8
+        },
+        "points": {
+          "h": 102.56,
+          "top": 338.8,
+          "bottom": 441.36
+        },
+        "next": {
+          "h": 20.3,
+          "top": 545.58,
+          "bottom": 565.88
+        },
+        "handling": {
+          "h": 40.59,
+          "top": 575.88,
+          "bottom": 616.47
+        },
+        "actions": {
+          "h": 68,
+          "top": 616.47,
+          "bottom": 684.47
+        },
+        "startBtn": {
+          "h": 50,
+          "top": 634.47,
+          "bottom": 684.47
+        },
+        "backBtn": {
+          "h": 44,
+          "top": 637.47,
+          "bottom": 681.47
+        }
+      },
+      "clipped": []
+    },
+    "chromium|gymkhana|1920x1080|native": {
+      "browser": "chromium",
+      "recState": "bronze",
+      "vehicle": "muscle",
+      "handling": "classic",
+      "mode": "gymkhana",
+      "item": "precision-180",
+      "font": "native",
+      "vw": 1920,
+      "vh": 1080,
+      "category": "gymkhana",
+      "ovScrollHeight": 1080,
+      "ovClientHeight": 1080,
+      "scroll": 0,
+      "clearance": 375.05,
+      "ovPadTop": 24,
+      "ovPadBot": 24,
+      "sheetTop": 211.52,
+      "sheetBottom": 868.47,
+      "sheetHeight": 656.95,
+      "sheetPadTop": 30,
+      "sheetPadBot": 28,
+      "titleMarginBot": 8,
+      "headMarginBot": 10,
+      "parts": {
+        "head": {
+          "h": 54.19,
+          "top": 258.52,
+          "bottom": 312.7
+        },
+        "brief": {
+          "h": 78.28,
+          "top": 412.52,
+          "bottom": 490.8
+        },
+        "points": {
+          "h": 102.56,
+          "top": 494.8,
+          "bottom": 597.36
+        },
+        "next": {
+          "h": 20.3,
+          "top": 701.58,
+          "bottom": 721.88
+        },
+        "handling": {
+          "h": 40.59,
+          "top": 731.88,
+          "bottom": 772.47
+        },
+        "actions": {
+          "h": 68,
+          "top": 772.47,
+          "bottom": 840.47
+        },
+        "startBtn": {
+          "h": 50,
+          "top": 790.47,
+          "bottom": 840.47
+        },
+        "backBtn": {
+          "h": 44,
+          "top": 793.47,
+          "bottom": 837.47
+        }
+      },
+      "clipped": []
+    },
+    "chromium|gymkhana|1024x600|fallback-arial": {
+      "browser": "chromium",
+      "recState": "bronze",
+      "vehicle": "muscle",
+      "handling": "classic",
+      "mode": "gymkhana",
+      "item": "precision-180",
+      "font": "fallback-arial",
+      "vw": 1024,
+      "vh": 600,
+      "category": "gymkhana",
+      "ovScrollHeight": 600,
+      "ovClientHeight": 600,
+      "scroll": 0,
+      "clearance": 8.41,
+      "ovPadTop": 24,
+      "ovPadBot": 24,
+      "sheetTop": 28.2,
+      "sheetBottom": 571.8,
+      "sheetHeight": 543.59,
+      "sheetPadTop": 22,
+      "sheetPadBot": 18,
+      "titleMarginBot": 8,
+      "headMarginBot": 6,
+      "parts": {
+        "head": {
+          "h": 45.8,
+          "top": 67.2,
+          "bottom": 113
+        },
+        "brief": {
+          "h": 52.19,
+          "top": 206.81,
+          "bottom": 259
+        },
+        "points": {
+          "h": 95.69,
+          "top": 263,
+          "bottom": 358.69
+        },
+        "next": {
+          "h": 20.3,
+          "top": 423.91,
+          "bottom": 444.2
+        },
+        "handling": {
+          "h": 40.59,
+          "top": 446.2,
+          "bottom": 486.8
+        },
+        "actions": {
+          "h": 67,
+          "top": 486.8,
+          "bottom": 553.8
+        },
+        "startBtn": {
+          "h": 49,
+          "top": 504.8,
+          "bottom": 553.8
+        },
+        "backBtn": {
+          "h": 43,
+          "top": 507.8,
+          "bottom": 550.8
+        }
+      },
+      "clipped": []
+    },
+    "chromium|gymkhana|1280x720|fallback-arial": {
+      "browser": "chromium",
+      "recState": "bronze",
+      "vehicle": "roadster",
+      "handling": "classic",
+      "mode": "gymkhana",
+      "item": "precision-180",
+      "font": "fallback-arial",
+      "vw": 1280,
+      "vh": 720,
+      "category": "gymkhana",
+      "ovScrollHeight": 751,
+      "ovClientHeight": 720,
+      "scroll": 31,
+      "clearance": -30.95,
+      "ovPadTop": 24,
+      "ovPadBot": 24,
+      "sheetTop": 24,
+      "sheetBottom": 726.95,
+      "sheetHeight": 702.95,
+      "sheetPadTop": 30,
+      "sheetPadBot": 28,
+      "titleMarginBot": 8,
+      "headMarginBot": 10,
+      "parts": {
+        "head": {
+          "h": 54.19,
+          "top": 71,
+          "bottom": 125.19
+        },
+        "brief": {
+          "h": 78.28,
+          "top": 225,
+          "bottom": 303.28
+        },
+        "points": {
+          "h": 102.56,
+          "top": 307.28,
+          "bottom": 409.84
+        },
+        "next": {
+          "h": 20.3,
+          "top": 561.06,
+          "bottom": 581.36
+        },
+        "handling": {
+          "h": 40.59,
+          "top": 591.36,
+          "bottom": 631.95
+        },
+        "actions": {
+          "h": 67,
+          "top": 631.95,
+          "bottom": 698.95
+        },
+        "startBtn": {
+          "h": 49,
+          "top": 649.95,
+          "bottom": 698.95
+        },
+        "backBtn": {
+          "h": 43,
+          "top": 652.95,
+          "bottom": 695.95
+        }
+      },
+      "clipped": []
+    },
+    "chromium|gymkhana|1366x768|fallback-arial": {
+      "browser": "chromium",
+      "recState": "bronze",
+      "vehicle": "roadster",
+      "handling": "classic",
+      "mode": "gymkhana",
+      "item": "precision-180",
+      "font": "fallback-arial",
+      "vw": 1366,
+      "vh": 768,
+      "category": "gymkhana",
+      "ovScrollHeight": 768,
+      "ovClientHeight": 768,
+      "scroll": 0,
+      "clearance": 17.05,
+      "ovPadTop": 24,
+      "ovPadBot": 24,
+      "sheetTop": 32.52,
+      "sheetBottom": 735.47,
+      "sheetHeight": 702.95,
+      "sheetPadTop": 30,
+      "sheetPadBot": 28,
+      "titleMarginBot": 8,
+      "headMarginBot": 10,
+      "parts": {
+        "head": {
+          "h": 54.19,
+          "top": 79.52,
+          "bottom": 133.7
+        },
+        "brief": {
+          "h": 78.28,
+          "top": 233.52,
+          "bottom": 311.8
+        },
+        "points": {
+          "h": 102.56,
+          "top": 315.8,
+          "bottom": 418.36
+        },
+        "next": {
+          "h": 20.3,
+          "top": 569.58,
+          "bottom": 589.88
+        },
+        "handling": {
+          "h": 40.59,
+          "top": 599.88,
+          "bottom": 640.47
+        },
+        "actions": {
+          "h": 67,
+          "top": 640.47,
+          "bottom": 707.47
+        },
+        "startBtn": {
+          "h": 49,
+          "top": 658.47,
+          "bottom": 707.47
+        },
+        "backBtn": {
+          "h": 43,
+          "top": 661.47,
+          "bottom": 704.47
+        }
+      },
+      "clipped": []
+    },
+    "chromium|gymkhana|1920x1080|fallback-arial": {
+      "browser": "chromium",
+      "recState": "bronze",
+      "vehicle": "roadster",
+      "handling": "classic",
+      "mode": "gymkhana",
+      "item": "precision-180",
+      "font": "fallback-arial",
+      "vw": 1920,
+      "vh": 1080,
+      "category": "gymkhana",
+      "ovScrollHeight": 1080,
+      "ovClientHeight": 1080,
+      "scroll": 0,
+      "clearance": 329.05,
+      "ovPadTop": 24,
+      "ovPadBot": 24,
+      "sheetTop": 188.52,
+      "sheetBottom": 891.47,
+      "sheetHeight": 702.95,
+      "sheetPadTop": 30,
+      "sheetPadBot": 28,
+      "titleMarginBot": 8,
+      "headMarginBot": 10,
+      "parts": {
+        "head": {
+          "h": 54.19,
+          "top": 235.52,
+          "bottom": 289.7
+        },
+        "brief": {
+          "h": 78.28,
+          "top": 389.52,
+          "bottom": 467.8
+        },
+        "points": {
+          "h": 102.56,
+          "top": 471.8,
+          "bottom": 574.36
+        },
+        "next": {
+          "h": 20.3,
+          "top": 725.58,
+          "bottom": 745.88
+        },
+        "handling": {
+          "h": 40.59,
+          "top": 755.88,
+          "bottom": 796.47
+        },
+        "actions": {
+          "h": 67,
+          "top": 796.47,
+          "bottom": 863.47
+        },
+        "startBtn": {
+          "h": 49,
+          "top": 814.47,
+          "bottom": 863.47
+        },
+        "backBtn": {
+          "h": 43,
+          "top": 817.47,
+          "bottom": 860.47
+        }
+      },
+      "clipped": []
+    },
+    "chromium|gymkhana|1024x600|fallback-verdana": {
+      "browser": "chromium",
+      "recState": "bronze",
+      "vehicle": "muscle",
+      "handling": "classic",
+      "mode": "gymkhana",
+      "item": "precision-180",
+      "font": "fallback-verdana",
+      "vw": 1024,
+      "vh": 600,
+      "category": "gymkhana",
+      "ovScrollHeight": 622,
+      "ovClientHeight": 600,
+      "scroll": 22,
+      "clearance": -21.69,
+      "ovPadTop": 24,
+      "ovPadBot": 24,
+      "sheetTop": 24,
+      "sheetBottom": 597.69,
+      "sheetHeight": 573.69,
+      "sheetPadTop": 22,
+      "sheetPadBot": 18,
+      "titleMarginBot": 8,
+      "headMarginBot": 6,
+      "parts": {
+        "head": {
+          "h": 45.8,
+          "top": 64,
+          "bottom": 109.8
+        },
+        "brief": {
+          "h": 78.28,
+          "top": 203.61,
+          "bottom": 281.89
+        },
+        "points": {
+          "h": 95.69,
+          "top": 285.89,
+          "bottom": 381.58
+        },
+        "next": {
+          "h": 20.3,
+          "top": 448.8,
+          "bottom": 469.09
+        },
+        "handling": {
+          "h": 40.59,
+          "top": 471.09,
+          "bottom": 511.69
+        },
+        "actions": {
+          "h": 68,
+          "top": 511.69,
+          "bottom": 579.69
+        },
+        "startBtn": {
+          "h": 50,
+          "top": 529.69,
+          "bottom": 579.69
+        },
+        "backBtn": {
+          "h": 44,
+          "top": 532.69,
+          "bottom": 576.69
+        }
+      },
+      "clipped": []
+    },
+    "chromium|gymkhana|1280x720|fallback-verdana": {
+      "browser": "chromium",
+      "recState": "gold",
+      "vehicle": "roadster",
+      "handling": "classic",
+      "mode": "gymkhana",
+      "item": "slalom-sprint",
+      "font": "fallback-verdana",
+      "vw": 1280,
+      "vh": 720,
+      "category": "gymkhana",
+      "ovScrollHeight": 778,
+      "ovClientHeight": 720,
+      "scroll": 58,
+      "clearance": -58.17,
+      "ovPadTop": 24,
+      "ovPadBot": 24,
+      "sheetTop": 24,
+      "sheetBottom": 754.17,
+      "sheetHeight": 730.17,
+      "sheetPadTop": 30,
+      "sheetPadBot": 28,
+      "titleMarginBot": 8,
+      "headMarginBot": 10,
+      "parts": {
+        "head": {
+          "h": 54.19,
+          "top": 72,
+          "bottom": 126.19
+        },
+        "brief": {
+          "h": 78.28,
+          "top": 226,
+          "bottom": 304.28
+        },
+        "points": {
+          "h": 102.56,
+          "top": 308.28,
+          "bottom": 410.84
+        },
+        "next": {
+          "h": 20.3,
+          "top": 587.28,
+          "bottom": 607.58
+        },
+        "handling": {
+          "h": 40.59,
+          "top": 617.58,
+          "bottom": 658.17
+        },
+        "actions": {
+          "h": 68,
+          "top": 658.17,
+          "bottom": 726.17
+        },
+        "startBtn": {
+          "h": 50,
+          "top": 676.17,
+          "bottom": 726.17
+        },
+        "backBtn": {
+          "h": 44,
+          "top": 679.17,
+          "bottom": 723.17
+        }
+      },
+      "clipped": [
+        "gymkhana-start",
+        "gymkhana-back"
+      ]
+    },
+    "chromium|gymkhana|1366x768|fallback-verdana": {
+      "browser": "chromium",
+      "recState": "gold",
+      "vehicle": "roadster",
+      "handling": "classic",
+      "mode": "gymkhana",
+      "item": "slalom-sprint",
+      "font": "fallback-verdana",
+      "vw": 1366,
+      "vh": 768,
+      "category": "gymkhana",
+      "ovScrollHeight": 778,
+      "ovClientHeight": 768,
+      "scroll": 10,
+      "clearance": -10.17,
+      "ovPadTop": 24,
+      "ovPadBot": 24,
+      "sheetTop": 24,
+      "sheetBottom": 754.17,
+      "sheetHeight": 730.17,
+      "sheetPadTop": 30,
+      "sheetPadBot": 28,
+      "titleMarginBot": 8,
+      "headMarginBot": 10,
+      "parts": {
+        "head": {
+          "h": 54.19,
+          "top": 72,
+          "bottom": 126.19
+        },
+        "brief": {
+          "h": 78.28,
+          "top": 226,
+          "bottom": 304.28
+        },
+        "points": {
+          "h": 102.56,
+          "top": 308.28,
+          "bottom": 410.84
+        },
+        "next": {
+          "h": 20.3,
+          "top": 587.28,
+          "bottom": 607.58
+        },
+        "handling": {
+          "h": 40.59,
+          "top": 617.58,
+          "bottom": 658.17
+        },
+        "actions": {
+          "h": 68,
+          "top": 658.17,
+          "bottom": 726.17
+        },
+        "startBtn": {
+          "h": 50,
+          "top": 676.17,
+          "bottom": 726.17
+        },
+        "backBtn": {
+          "h": 44,
+          "top": 679.17,
+          "bottom": 723.17
+        }
+      },
+      "clipped": []
+    },
+    "chromium|gymkhana|1920x1080|fallback-verdana": {
+      "browser": "chromium",
+      "recState": "gold",
+      "vehicle": "roadster",
+      "handling": "classic",
+      "mode": "gymkhana",
+      "item": "slalom-sprint",
+      "font": "fallback-verdana",
+      "vw": 1920,
+      "vh": 1080,
+      "category": "gymkhana",
+      "ovScrollHeight": 1080,
+      "ovClientHeight": 1080,
+      "scroll": 0,
+      "clearance": 301.83,
+      "ovPadTop": 24,
+      "ovPadBot": 24,
+      "sheetTop": 174.91,
+      "sheetBottom": 905.08,
+      "sheetHeight": 730.17,
+      "sheetPadTop": 30,
+      "sheetPadBot": 28,
+      "titleMarginBot": 8,
+      "headMarginBot": 10,
+      "parts": {
+        "head": {
+          "h": 54.19,
+          "top": 222.91,
+          "bottom": 277.09
+        },
+        "brief": {
+          "h": 78.28,
+          "top": 376.91,
+          "bottom": 455.19
+        },
+        "points": {
+          "h": 102.56,
+          "top": 459.19,
+          "bottom": 561.75
+        },
+        "next": {
+          "h": 20.3,
+          "top": 738.19,
+          "bottom": 758.48
+        },
+        "handling": {
+          "h": 40.59,
+          "top": 768.48,
+          "bottom": 809.08
+        },
+        "actions": {
+          "h": 68,
+          "top": 809.08,
+          "bottom": 877.08
+        },
+        "startBtn": {
+          "h": 50,
+          "top": 827.08,
+          "bottom": 877.08
+        },
+        "backBtn": {
+          "h": 44,
+          "top": 830.08,
+          "bottom": 874.08
+        }
+      },
+      "clipped": []
+    },
+    "chromium|getaway-footage|1024x600|native": {
+      "browser": "chromium",
+      "recState": "empty",
+      "vehicle": "roadster",
+      "handling": "classic",
+      "mode": "getaway-footage",
+      "item": "getaway-urban-downtown",
+      "font": "native",
+      "vw": 1024,
+      "vh": 600,
+      "category": "getaway",
+      "ovScrollHeight": 600,
+      "ovClientHeight": 600,
+      "scroll": 0,
+      "clearance": 19.08,
+      "ovPadTop": 8,
+      "ovPadBot": 8,
+      "sheetTop": 17.53,
+      "sheetBottom": 582.45,
+      "sheetHeight": 564.92,
+      "sheetPadTop": 16,
+      "sheetPadBot": 14,
+      "titleMarginBot": 8,
+      "headMarginBot": 6,
+      "parts": {
+        "head": {
+          "h": 45.8,
+          "top": 52.53,
+          "bottom": 98.33
+        },
+        "brief": {
+          "h": 78.28,
+          "top": 145.33,
+          "bottom": 223.61
+        },
+        "points": {
+          "h": 152.5,
+          "top": 227.61,
+          "bottom": 380.11
+        },
+        "next": {
+          "h": 20.3,
+          "top": 445.56,
+          "bottom": 465.86
+        },
+        "handling": {
+          "h": 40.59,
+          "top": 467.86,
+          "bottom": 508.45
+        },
+        "actions": {
+          "h": 60,
+          "top": 508.45,
+          "bottom": 568.45
+        },
+        "startBtn": {
+          "h": 50,
+          "top": 518.45,
+          "bottom": 568.45
+        },
+        "backBtn": {
+          "h": 44,
+          "top": 521.45,
+          "bottom": 565.45
+        }
+      },
+      "clipped": []
+    },
+    "chromium|getaway-footage|1280x720|native": {
+      "browser": "chromium",
+      "recState": "empty",
+      "vehicle": "roadster",
+      "handling": "classic",
+      "mode": "getaway-footage",
+      "item": "getaway-urban-downtown",
+      "font": "native",
+      "vw": 1280,
+      "vh": 720,
+      "category": "getaway",
+      "ovScrollHeight": 737,
+      "ovClientHeight": 720,
+      "scroll": 17,
+      "clearance": -16.63,
+      "ovPadTop": 24,
+      "ovPadBot": 24,
+      "sheetTop": 24,
+      "sheetBottom": 712.63,
+      "sheetHeight": 688.63,
+      "sheetPadTop": 30,
+      "sheetPadBot": 28,
+      "titleMarginBot": 8,
+      "headMarginBot": 10,
+      "parts": {
+        "head": {
+          "h": 54.19,
+          "top": 71,
+          "bottom": 125.19
+        },
+        "brief": {
+          "h": 78.28,
+          "top": 178.19,
+          "bottom": 256.47
+        },
+        "points": {
+          "h": 182.81,
+          "top": 260.47,
+          "bottom": 443.28
+        },
+        "next": {
+          "h": 20.3,
+          "top": 545.73,
+          "bottom": 566.03
+        },
+        "handling": {
+          "h": 40.59,
+          "top": 576.03,
+          "bottom": 616.63
+        },
+        "actions": {
+          "h": 68,
+          "top": 616.63,
+          "bottom": 684.63
+        },
+        "startBtn": {
+          "h": 50,
+          "top": 634.63,
+          "bottom": 684.63
+        },
+        "backBtn": {
+          "h": 44,
+          "top": 637.63,
+          "bottom": 681.63
+        }
+      },
+      "clipped": []
+    },
+    "chromium|getaway-footage|1366x768|native": {
+      "browser": "chromium",
+      "recState": "empty",
+      "vehicle": "roadster",
+      "handling": "classic",
+      "mode": "getaway-footage",
+      "item": "getaway-urban-downtown",
+      "font": "native",
+      "vw": 1366,
+      "vh": 768,
+      "category": "getaway",
+      "ovScrollHeight": 768,
+      "ovClientHeight": 768,
+      "scroll": 0,
+      "clearance": 31.38,
+      "ovPadTop": 24,
+      "ovPadBot": 24,
+      "sheetTop": 39.69,
+      "sheetBottom": 728.31,
+      "sheetHeight": 688.63,
+      "sheetPadTop": 30,
+      "sheetPadBot": 28,
+      "titleMarginBot": 8,
+      "headMarginBot": 10,
+      "parts": {
+        "head": {
+          "h": 54.19,
+          "top": 86.69,
+          "bottom": 140.88
+        },
+        "brief": {
+          "h": 78.28,
+          "top": 193.88,
+          "bottom": 272.16
+        },
+        "points": {
+          "h": 182.81,
+          "top": 276.16,
+          "bottom": 458.97
+        },
+        "next": {
+          "h": 20.3,
+          "top": 561.42,
+          "bottom": 581.72
+        },
+        "handling": {
+          "h": 40.59,
+          "top": 591.72,
+          "bottom": 632.31
+        },
+        "actions": {
+          "h": 68,
+          "top": 632.31,
+          "bottom": 700.31
+        },
+        "startBtn": {
+          "h": 50,
+          "top": 650.31,
+          "bottom": 700.31
+        },
+        "backBtn": {
+          "h": 44,
+          "top": 653.31,
+          "bottom": 697.31
+        }
+      },
+      "clipped": []
+    },
+    "chromium|getaway-footage|1920x1080|native": {
+      "browser": "chromium",
+      "recState": "empty",
+      "vehicle": "roadster",
+      "handling": "classic",
+      "mode": "getaway-footage",
+      "item": "getaway-urban-downtown",
+      "font": "native",
+      "vw": 1920,
+      "vh": 1080,
+      "category": "getaway",
+      "ovScrollHeight": 1080,
+      "ovClientHeight": 1080,
+      "scroll": 0,
+      "clearance": 343.38,
+      "ovPadTop": 24,
+      "ovPadBot": 24,
+      "sheetTop": 195.69,
+      "sheetBottom": 884.31,
+      "sheetHeight": 688.63,
+      "sheetPadTop": 30,
+      "sheetPadBot": 28,
+      "titleMarginBot": 8,
+      "headMarginBot": 10,
+      "parts": {
+        "head": {
+          "h": 54.19,
+          "top": 242.69,
+          "bottom": 296.88
+        },
+        "brief": {
+          "h": 78.28,
+          "top": 349.88,
+          "bottom": 428.16
+        },
+        "points": {
+          "h": 182.81,
+          "top": 432.16,
+          "bottom": 614.97
+        },
+        "next": {
+          "h": 20.3,
+          "top": 717.42,
+          "bottom": 737.72
+        },
+        "handling": {
+          "h": 40.59,
+          "top": 747.72,
+          "bottom": 788.31
+        },
+        "actions": {
+          "h": 68,
+          "top": 788.31,
+          "bottom": 856.31
+        },
+        "startBtn": {
+          "h": 50,
+          "top": 806.31,
+          "bottom": 856.31
+        },
+        "backBtn": {
+          "h": 44,
+          "top": 809.31,
+          "bottom": 853.31
+        }
+      },
+      "clipped": []
+    },
+    "chromium|getaway-footage|1024x600|fallback-arial": {
+      "browser": "chromium",
+      "recState": "empty",
+      "vehicle": "roadster",
+      "handling": "classic",
+      "mode": "getaway-footage",
+      "item": "getaway-urban-downtown",
+      "font": "fallback-arial",
+      "vw": 1024,
+      "vh": 600,
+      "category": "getaway",
+      "ovScrollHeight": 600,
+      "ovClientHeight": 600,
+      "scroll": 0,
+      "clearance": 22.08,
+      "ovPadTop": 8,
+      "ovPadBot": 8,
+      "sheetTop": 19.03,
+      "sheetBottom": 580.95,
+      "sheetHeight": 561.92,
+      "sheetPadTop": 16,
+      "sheetPadBot": 14,
+      "titleMarginBot": 8,
+      "headMarginBot": 6,
+      "parts": {
+        "head": {
+          "h": 45.8,
+          "top": 54.03,
+          "bottom": 99.83
+        },
+        "brief": {
+          "h": 78.28,
+          "top": 146.83,
+          "bottom": 225.11
+        },
+        "points": {
+          "h": 152.5,
+          "top": 229.11,
+          "bottom": 381.61
+        },
+        "next": {
+          "h": 20.3,
+          "top": 445.06,
+          "bottom": 465.36
+        },
+        "handling": {
+          "h": 40.59,
+          "top": 467.36,
+          "bottom": 507.95
+        },
+        "actions": {
+          "h": 59,
+          "top": 507.95,
+          "bottom": 566.95
+        },
+        "startBtn": {
+          "h": 49,
+          "top": 517.95,
+          "bottom": 566.95
+        },
+        "backBtn": {
+          "h": 43,
+          "top": 520.95,
+          "bottom": 563.95
+        }
+      },
+      "clipped": []
+    },
+    "chromium|getaway-footage|1280x720|fallback-arial": {
+      "browser": "chromium",
+      "recState": "empty",
+      "vehicle": "roadster",
+      "handling": "classic",
+      "mode": "getaway-footage",
+      "item": "getaway-urban-downtown",
+      "font": "fallback-arial",
+      "vw": 1280,
+      "vh": 720,
+      "category": "getaway",
+      "ovScrollHeight": 770,
+      "ovClientHeight": 720,
+      "scroll": 50,
+      "clearance": -50.22,
+      "ovPadTop": 24,
+      "ovPadBot": 24,
+      "sheetTop": 24,
+      "sheetBottom": 746.22,
+      "sheetHeight": 722.22,
+      "sheetPadTop": 30,
+      "sheetPadBot": 28,
+      "titleMarginBot": 8,
+      "headMarginBot": 10,
+      "parts": {
+        "head": {
+          "h": 91.78,
+          "top": 71,
+          "bottom": 162.78
+        },
+        "brief": {
+          "h": 78.28,
+          "top": 215.78,
+          "bottom": 294.06
+        },
+        "points": {
+          "h": 182.81,
+          "top": 298.06,
+          "bottom": 480.88
+        },
+        "next": {
+          "h": 20.3,
+          "top": 580.33,
+          "bottom": 600.63
+        },
+        "handling": {
+          "h": 40.59,
+          "top": 610.63,
+          "bottom": 651.22
+        },
+        "actions": {
+          "h": 67,
+          "top": 651.22,
+          "bottom": 718.22
+        },
+        "startBtn": {
+          "h": 49,
+          "top": 669.22,
+          "bottom": 718.22
+        },
+        "backBtn": {
+          "h": 43,
+          "top": 672.22,
+          "bottom": 715.22
+        }
+      },
+      "clipped": []
+    },
+    "chromium|getaway-footage|1366x768|fallback-arial": {
+      "browser": "chromium",
+      "recState": "empty",
+      "vehicle": "roadster",
+      "handling": "classic",
+      "mode": "getaway-footage",
+      "item": "getaway-urban-downtown",
+      "font": "fallback-arial",
+      "vw": 1366,
+      "vh": 768,
+      "category": "getaway",
+      "ovScrollHeight": 770,
+      "ovClientHeight": 768,
+      "scroll": 2,
+      "clearance": -2.22,
+      "ovPadTop": 24,
+      "ovPadBot": 24,
+      "sheetTop": 24,
+      "sheetBottom": 746.22,
+      "sheetHeight": 722.22,
+      "sheetPadTop": 30,
+      "sheetPadBot": 28,
+      "titleMarginBot": 8,
+      "headMarginBot": 10,
+      "parts": {
+        "head": {
+          "h": 91.78,
+          "top": 71,
+          "bottom": 162.78
+        },
+        "brief": {
+          "h": 78.28,
+          "top": 215.78,
+          "bottom": 294.06
+        },
+        "points": {
+          "h": 182.81,
+          "top": 298.06,
+          "bottom": 480.88
+        },
+        "next": {
+          "h": 20.3,
+          "top": 580.33,
+          "bottom": 600.63
+        },
+        "handling": {
+          "h": 40.59,
+          "top": 610.63,
+          "bottom": 651.22
+        },
+        "actions": {
+          "h": 67,
+          "top": 651.22,
+          "bottom": 718.22
+        },
+        "startBtn": {
+          "h": 49,
+          "top": 669.22,
+          "bottom": 718.22
+        },
+        "backBtn": {
+          "h": 43,
+          "top": 672.22,
+          "bottom": 715.22
+        }
+      },
+      "clipped": []
+    },
+    "chromium|getaway-footage|1920x1080|fallback-arial": {
+      "browser": "chromium",
+      "recState": "empty",
+      "vehicle": "roadster",
+      "handling": "classic",
+      "mode": "getaway-footage",
+      "item": "getaway-urban-downtown",
+      "font": "fallback-arial",
+      "vw": 1920,
+      "vh": 1080,
+      "category": "getaway",
+      "ovScrollHeight": 1080,
+      "ovClientHeight": 1080,
+      "scroll": 0,
+      "clearance": 309.78,
+      "ovPadTop": 24,
+      "ovPadBot": 24,
+      "sheetTop": 178.89,
+      "sheetBottom": 901.11,
+      "sheetHeight": 722.22,
+      "sheetPadTop": 30,
+      "sheetPadBot": 28,
+      "titleMarginBot": 8,
+      "headMarginBot": 10,
+      "parts": {
+        "head": {
+          "h": 91.78,
+          "top": 225.89,
+          "bottom": 317.67
+        },
+        "brief": {
+          "h": 78.28,
+          "top": 370.67,
+          "bottom": 448.95
+        },
+        "points": {
+          "h": 182.81,
+          "top": 452.95,
+          "bottom": 635.77
+        },
+        "next": {
+          "h": 20.3,
+          "top": 735.22,
+          "bottom": 755.52
+        },
+        "handling": {
+          "h": 40.59,
+          "top": 765.52,
+          "bottom": 806.11
+        },
+        "actions": {
+          "h": 67,
+          "top": 806.11,
+          "bottom": 873.11
+        },
+        "startBtn": {
+          "h": 49,
+          "top": 824.11,
+          "bottom": 873.11
+        },
+        "backBtn": {
+          "h": 43,
+          "top": 827.11,
+          "bottom": 870.11
+        }
+      },
+      "clipped": []
+    },
+    "chromium|getaway-footage|1024x600|fallback-verdana": {
+      "browser": "chromium",
+      "recState": "empty",
+      "vehicle": "muscle",
+      "handling": "classic",
+      "mode": "getaway-footage",
+      "item": "getaway-urban-downtown",
+      "font": "fallback-verdana",
+      "vw": 1024,
+      "vh": 600,
+      "category": "getaway",
+      "ovScrollHeight": 602,
+      "ovClientHeight": 600,
+      "scroll": 2,
+      "clearance": -1.63,
+      "ovPadTop": 8,
+      "ovPadBot": 8,
+      "sheetTop": 8,
+      "sheetBottom": 593.63,
+      "sheetHeight": 585.63,
+      "sheetPadTop": 16,
+      "sheetPadBot": 14,
+      "titleMarginBot": 8,
+      "headMarginBot": 6,
+      "parts": {
+        "head": {
+          "h": 45.8,
+          "top": 44,
+          "bottom": 89.8
+        },
+        "brief": {
+          "h": 78.28,
+          "top": 137.8,
+          "bottom": 216.08
+        },
+        "points": {
+          "h": 170.44,
+          "top": 220.08,
+          "bottom": 390.52
+        },
+        "next": {
+          "h": 20.3,
+          "top": 456.73,
+          "bottom": 477.03
+        },
+        "handling": {
+          "h": 40.59,
+          "top": 479.03,
+          "bottom": 519.63
+        },
+        "actions": {
+          "h": 60,
+          "top": 519.63,
+          "bottom": 579.63
+        },
+        "startBtn": {
+          "h": 50,
+          "top": 529.63,
+          "bottom": 579.63
+        },
+        "backBtn": {
+          "h": 44,
+          "top": 532.63,
+          "bottom": 576.63
+        }
+      },
+      "clipped": []
+    },
+    "chromium|getaway-footage|1280x720|fallback-verdana": {
+      "browser": "chromium",
+      "recState": "empty",
+      "vehicle": "muscle",
+      "handling": "classic",
+      "mode": "getaway-footage",
+      "item": "getaway-urban-downtown",
+      "font": "fallback-verdana",
+      "vw": 1280,
+      "vh": 720,
+      "category": "getaway",
+      "ovScrollHeight": 777,
+      "ovClientHeight": 720,
+      "scroll": 57,
+      "clearance": -56.98,
+      "ovPadTop": 24,
+      "ovPadBot": 24,
+      "sheetTop": 24,
+      "sheetBottom": 752.98,
+      "sheetHeight": 728.98,
+      "sheetPadTop": 30,
+      "sheetPadBot": 28,
+      "titleMarginBot": 8,
+      "headMarginBot": 10,
+      "parts": {
+        "head": {
+          "h": 91.78,
+          "top": 72,
+          "bottom": 163.78
+        },
+        "brief": {
+          "h": 78.28,
+          "top": 217.78,
+          "bottom": 296.06
+        },
+        "points": {
+          "h": 182.81,
+          "top": 300.06,
+          "bottom": 482.88
+        },
+        "next": {
+          "h": 20.3,
+          "top": 586.09,
+          "bottom": 606.39
+        },
+        "handling": {
+          "h": 40.59,
+          "top": 616.39,
+          "bottom": 656.98
+        },
+        "actions": {
+          "h": 68,
+          "top": 656.98,
+          "bottom": 724.98
+        },
+        "startBtn": {
+          "h": 50,
+          "top": 674.98,
+          "bottom": 724.98
+        },
+        "backBtn": {
+          "h": 44,
+          "top": 677.98,
+          "bottom": 721.98
+        }
+      },
+      "clipped": [
+        "gymkhana-start",
+        "gymkhana-back"
+      ]
+    },
+    "chromium|getaway-footage|1366x768|fallback-verdana": {
+      "browser": "chromium",
+      "recState": "empty",
+      "vehicle": "muscle",
+      "handling": "classic",
+      "mode": "getaway-footage",
+      "item": "getaway-urban-downtown",
+      "font": "fallback-verdana",
+      "vw": 1366,
+      "vh": 768,
+      "category": "getaway",
+      "ovScrollHeight": 777,
+      "ovClientHeight": 768,
+      "scroll": 9,
+      "clearance": -8.98,
+      "ovPadTop": 24,
+      "ovPadBot": 24,
+      "sheetTop": 24,
+      "sheetBottom": 752.98,
+      "sheetHeight": 728.98,
+      "sheetPadTop": 30,
+      "sheetPadBot": 28,
+      "titleMarginBot": 8,
+      "headMarginBot": 10,
+      "parts": {
+        "head": {
+          "h": 91.78,
+          "top": 72,
+          "bottom": 163.78
+        },
+        "brief": {
+          "h": 78.28,
+          "top": 217.78,
+          "bottom": 296.06
+        },
+        "points": {
+          "h": 182.81,
+          "top": 300.06,
+          "bottom": 482.88
+        },
+        "next": {
+          "h": 20.3,
+          "top": 586.09,
+          "bottom": 606.39
+        },
+        "handling": {
+          "h": 40.59,
+          "top": 616.39,
+          "bottom": 656.98
+        },
+        "actions": {
+          "h": 68,
+          "top": 656.98,
+          "bottom": 724.98
+        },
+        "startBtn": {
+          "h": 50,
+          "top": 674.98,
+          "bottom": 724.98
+        },
+        "backBtn": {
+          "h": 44,
+          "top": 677.98,
+          "bottom": 721.98
+        }
+      },
+      "clipped": []
+    },
+    "chromium|getaway-footage|1920x1080|fallback-verdana": {
+      "browser": "chromium",
+      "recState": "empty",
+      "vehicle": "muscle",
+      "handling": "classic",
+      "mode": "getaway-footage",
+      "item": "getaway-urban-downtown",
+      "font": "fallback-verdana",
+      "vw": 1920,
+      "vh": 1080,
+      "category": "getaway",
+      "ovScrollHeight": 1080,
+      "ovClientHeight": 1080,
+      "scroll": 0,
+      "clearance": 303.02,
+      "ovPadTop": 24,
+      "ovPadBot": 24,
+      "sheetTop": 175.5,
+      "sheetBottom": 904.48,
+      "sheetHeight": 728.98,
+      "sheetPadTop": 30,
+      "sheetPadBot": 28,
+      "titleMarginBot": 8,
+      "headMarginBot": 10,
+      "parts": {
+        "head": {
+          "h": 91.78,
+          "top": 223.5,
+          "bottom": 315.28
+        },
+        "brief": {
+          "h": 78.28,
+          "top": 369.28,
+          "bottom": 447.56
+        },
+        "points": {
+          "h": 182.81,
+          "top": 451.56,
+          "bottom": 634.38
+        },
+        "next": {
+          "h": 20.3,
+          "top": 737.59,
+          "bottom": 757.89
+        },
+        "handling": {
+          "h": 40.59,
+          "top": 767.89,
+          "bottom": 808.48
+        },
+        "actions": {
+          "h": 68,
+          "top": 808.48,
+          "bottom": 876.48
+        },
+        "startBtn": {
+          "h": 50,
+          "top": 826.48,
+          "bottom": 876.48
+        },
+        "backBtn": {
+          "h": 44,
+          "top": 829.48,
+          "bottom": 873.48
+        }
+      },
+      "clipped": []
+    },
+    "chromium|getaway-driver|1024x600|native": {
+      "browser": "chromium",
+      "recState": "empty",
+      "vehicle": "roadster",
+      "handling": "classic",
+      "mode": "getaway-driver",
+      "item": "getaway-driver-downtown",
+      "font": "native",
+      "vw": 1024,
+      "vh": 600,
+      "category": "getaway",
+      "ovScrollHeight": 600,
+      "ovClientHeight": 600,
+      "scroll": 0,
+      "clearance": 13.59,
+      "ovPadTop": 8,
+      "ovPadBot": 8,
+      "sheetTop": 14.8,
+      "sheetBottom": 585.2,
+      "sheetHeight": 570.41,
+      "sheetPadTop": 16,
+      "sheetPadBot": 14,
+      "titleMarginBot": 8,
+      "headMarginBot": 6,
+      "parts": {
+        "head": {
+          "h": 45.8,
+          "top": 49.8,
+          "bottom": 95.59
+        },
+        "brief": {
+          "h": 78.28,
+          "top": 142.59,
+          "bottom": 220.88
+        },
+        "points": {
+          "h": 173.44,
+          "top": 224.88,
+          "bottom": 398.31
+        },
+        "next": {
+          "h": 20.3,
+          "top": 448.31,
+          "bottom": 468.61
+        },
+        "handling": {
+          "h": 40.59,
+          "top": 470.61,
+          "bottom": 511.2
+        },
+        "actions": {
+          "h": 60,
+          "top": 511.2,
+          "bottom": 571.2
+        },
+        "startBtn": {
+          "h": 50,
+          "top": 521.2,
+          "bottom": 571.2
+        },
+        "backBtn": {
+          "h": 44,
+          "top": 524.2,
+          "bottom": 568.2
+        }
+      },
+      "clipped": []
+    },
+    "chromium|getaway-driver|1280x720|native": {
+      "browser": "chromium",
+      "recState": "empty",
+      "vehicle": "roadster",
+      "handling": "classic",
+      "mode": "getaway-driver",
+      "item": "getaway-driver-downtown",
+      "font": "native",
+      "vw": 1280,
+      "vh": 720,
+      "category": "getaway",
+      "ovScrollHeight": 763,
+      "ovClientHeight": 720,
+      "scroll": 43,
+      "clearance": -42.8,
+      "ovPadTop": 24,
+      "ovPadBot": 24,
+      "sheetTop": 24,
+      "sheetBottom": 738.8,
+      "sheetHeight": 714.8,
+      "sheetPadTop": 30,
+      "sheetPadBot": 28,
+      "titleMarginBot": 8,
+      "headMarginBot": 10,
+      "parts": {
+        "head": {
+          "h": 54.19,
+          "top": 71,
+          "bottom": 125.19
+        },
+        "brief": {
+          "h": 78.28,
+          "top": 178.19,
+          "bottom": 256.47
+        },
+        "points": {
+          "h": 224.44,
+          "top": 260.47,
+          "bottom": 484.91
+        },
+        "next": {
+          "h": 20.3,
+          "top": 571.91,
+          "bottom": 592.2
+        },
+        "handling": {
+          "h": 40.59,
+          "top": 602.2,
+          "bottom": 642.8
+        },
+        "actions": {
+          "h": 68,
+          "top": 642.8,
+          "bottom": 710.8
+        },
+        "startBtn": {
+          "h": 50,
+          "top": 660.8,
+          "bottom": 710.8
+        },
+        "backBtn": {
+          "h": 44,
+          "top": 663.8,
+          "bottom": 707.8
+        }
+      },
+      "clipped": []
+    },
+    "chromium|getaway-driver|1366x768|native": {
+      "browser": "chromium",
+      "recState": "empty",
+      "vehicle": "roadster",
+      "handling": "classic",
+      "mode": "getaway-driver",
+      "item": "getaway-driver-downtown",
+      "font": "native",
+      "vw": 1366,
+      "vh": 768,
+      "category": "getaway",
+      "ovScrollHeight": 768,
+      "ovClientHeight": 768,
+      "scroll": 0,
+      "clearance": 5.2,
+      "ovPadTop": 24,
+      "ovPadBot": 24,
+      "sheetTop": 26.59,
+      "sheetBottom": 741.39,
+      "sheetHeight": 714.8,
+      "sheetPadTop": 30,
+      "sheetPadBot": 28,
+      "titleMarginBot": 8,
+      "headMarginBot": 10,
+      "parts": {
+        "head": {
+          "h": 54.19,
+          "top": 73.59,
+          "bottom": 127.78
+        },
+        "brief": {
+          "h": 78.28,
+          "top": 180.78,
+          "bottom": 259.06
+        },
+        "points": {
+          "h": 224.44,
+          "top": 263.06,
+          "bottom": 487.5
+        },
+        "next": {
+          "h": 20.3,
+          "top": 574.5,
+          "bottom": 594.8
+        },
+        "handling": {
+          "h": 40.59,
+          "top": 604.8,
+          "bottom": 645.39
+        },
+        "actions": {
+          "h": 68,
+          "top": 645.39,
+          "bottom": 713.39
+        },
+        "startBtn": {
+          "h": 50,
+          "top": 663.39,
+          "bottom": 713.39
+        },
+        "backBtn": {
+          "h": 44,
+          "top": 666.39,
+          "bottom": 710.39
+        }
+      },
+      "clipped": []
+    },
+    "chromium|getaway-driver|1920x1080|native": {
+      "browser": "chromium",
+      "recState": "empty",
+      "vehicle": "roadster",
+      "handling": "classic",
+      "mode": "getaway-driver",
+      "item": "getaway-driver-downtown",
+      "font": "native",
+      "vw": 1920,
+      "vh": 1080,
+      "category": "getaway",
+      "ovScrollHeight": 1080,
+      "ovClientHeight": 1080,
+      "scroll": 0,
+      "clearance": 317.2,
+      "ovPadTop": 24,
+      "ovPadBot": 24,
+      "sheetTop": 182.59,
+      "sheetBottom": 897.39,
+      "sheetHeight": 714.8,
+      "sheetPadTop": 30,
+      "sheetPadBot": 28,
+      "titleMarginBot": 8,
+      "headMarginBot": 10,
+      "parts": {
+        "head": {
+          "h": 54.19,
+          "top": 229.59,
+          "bottom": 283.78
+        },
+        "brief": {
+          "h": 78.28,
+          "top": 336.78,
+          "bottom": 415.06
+        },
+        "points": {
+          "h": 224.44,
+          "top": 419.06,
+          "bottom": 643.5
+        },
+        "next": {
+          "h": 20.3,
+          "top": 730.5,
+          "bottom": 750.8
+        },
+        "handling": {
+          "h": 40.59,
+          "top": 760.8,
+          "bottom": 801.39
+        },
+        "actions": {
+          "h": 68,
+          "top": 801.39,
+          "bottom": 869.39
+        },
+        "startBtn": {
+          "h": 50,
+          "top": 819.39,
+          "bottom": 869.39
+        },
+        "backBtn": {
+          "h": 44,
+          "top": 822.39,
+          "bottom": 866.39
+        }
+      },
+      "clipped": []
+    },
+    "chromium|getaway-driver|1024x600|fallback-arial": {
+      "browser": "chromium",
+      "recState": "empty",
+      "vehicle": "roadster",
+      "handling": "classic",
+      "mode": "getaway-driver",
+      "item": "getaway-driver-downtown",
+      "font": "fallback-arial",
+      "vw": 1024,
+      "vh": 600,
+      "category": "getaway",
+      "ovScrollHeight": 600,
+      "ovClientHeight": 600,
+      "scroll": 0,
+      "clearance": 16.59,
+      "ovPadTop": 8,
+      "ovPadBot": 8,
+      "sheetTop": 16.3,
+      "sheetBottom": 583.7,
+      "sheetHeight": 567.41,
+      "sheetPadTop": 16,
+      "sheetPadBot": 14,
+      "titleMarginBot": 8,
+      "headMarginBot": 6,
+      "parts": {
+        "head": {
+          "h": 45.8,
+          "top": 51.3,
+          "bottom": 97.09
+        },
+        "brief": {
+          "h": 78.28,
+          "top": 144.09,
+          "bottom": 222.38
+        },
+        "points": {
+          "h": 173.44,
+          "top": 226.38,
+          "bottom": 399.81
+        },
+        "next": {
+          "h": 20.3,
+          "top": 447.81,
+          "bottom": 468.11
+        },
+        "handling": {
+          "h": 40.59,
+          "top": 470.11,
+          "bottom": 510.7
+        },
+        "actions": {
+          "h": 59,
+          "top": 510.7,
+          "bottom": 569.7
+        },
+        "startBtn": {
+          "h": 49,
+          "top": 520.7,
+          "bottom": 569.7
+        },
+        "backBtn": {
+          "h": 43,
+          "top": 523.7,
+          "bottom": 566.7
+        }
+      },
+      "clipped": []
+    },
+    "chromium|getaway-driver|1280x720|fallback-arial": {
+      "browser": "chromium",
+      "recState": "empty",
+      "vehicle": "roadster",
+      "handling": "classic",
+      "mode": "getaway-driver",
+      "item": "getaway-driver-downtown",
+      "font": "fallback-arial",
+      "vw": 1280,
+      "vh": 720,
+      "category": "getaway",
+      "ovScrollHeight": 759,
+      "ovClientHeight": 720,
+      "scroll": 39,
+      "clearance": -38.8,
+      "ovPadTop": 24,
+      "ovPadBot": 24,
+      "sheetTop": 24,
+      "sheetBottom": 734.8,
+      "sheetHeight": 710.8,
+      "sheetPadTop": 30,
+      "sheetPadBot": 28,
+      "titleMarginBot": 8,
+      "headMarginBot": 10,
+      "parts": {
+        "head": {
+          "h": 54.19,
+          "top": 71,
+          "bottom": 125.19
+        },
+        "brief": {
+          "h": 78.28,
+          "top": 178.19,
+          "bottom": 256.47
+        },
+        "points": {
+          "h": 224.44,
+          "top": 260.47,
+          "bottom": 484.91
+        },
+        "next": {
+          "h": 20.3,
+          "top": 568.91,
+          "bottom": 589.2
+        },
+        "handling": {
+          "h": 40.59,
+          "top": 599.2,
+          "bottom": 639.8
+        },
+        "actions": {
+          "h": 67,
+          "top": 639.8,
+          "bottom": 706.8
+        },
+        "startBtn": {
+          "h": 49,
+          "top": 657.8,
+          "bottom": 706.8
+        },
+        "backBtn": {
+          "h": 43,
+          "top": 660.8,
+          "bottom": 703.8
+        }
+      },
+      "clipped": []
+    },
+    "chromium|getaway-driver|1366x768|fallback-arial": {
+      "browser": "chromium",
+      "recState": "empty",
+      "vehicle": "roadster",
+      "handling": "classic",
+      "mode": "getaway-driver",
+      "item": "getaway-driver-downtown",
+      "font": "fallback-arial",
+      "vw": 1366,
+      "vh": 768,
+      "category": "getaway",
+      "ovScrollHeight": 768,
+      "ovClientHeight": 768,
+      "scroll": 0,
+      "clearance": 9.2,
+      "ovPadTop": 24,
+      "ovPadBot": 24,
+      "sheetTop": 28.59,
+      "sheetBottom": 739.39,
+      "sheetHeight": 710.8,
+      "sheetPadTop": 30,
+      "sheetPadBot": 28,
+      "titleMarginBot": 8,
+      "headMarginBot": 10,
+      "parts": {
+        "head": {
+          "h": 54.19,
+          "top": 75.59,
+          "bottom": 129.78
+        },
+        "brief": {
+          "h": 78.28,
+          "top": 182.78,
+          "bottom": 261.06
+        },
+        "points": {
+          "h": 224.44,
+          "top": 265.06,
+          "bottom": 489.5
+        },
+        "next": {
+          "h": 20.3,
+          "top": 573.5,
+          "bottom": 593.8
+        },
+        "handling": {
+          "h": 40.59,
+          "top": 603.8,
+          "bottom": 644.39
+        },
+        "actions": {
+          "h": 67,
+          "top": 644.39,
+          "bottom": 711.39
+        },
+        "startBtn": {
+          "h": 49,
+          "top": 662.39,
+          "bottom": 711.39
+        },
+        "backBtn": {
+          "h": 43,
+          "top": 665.39,
+          "bottom": 708.39
+        }
+      },
+      "clipped": []
+    },
+    "chromium|getaway-driver|1920x1080|fallback-arial": {
+      "browser": "chromium",
+      "recState": "empty",
+      "vehicle": "roadster",
+      "handling": "classic",
+      "mode": "getaway-driver",
+      "item": "getaway-driver-downtown",
+      "font": "fallback-arial",
+      "vw": 1920,
+      "vh": 1080,
+      "category": "getaway",
+      "ovScrollHeight": 1080,
+      "ovClientHeight": 1080,
+      "scroll": 0,
+      "clearance": 321.2,
+      "ovPadTop": 24,
+      "ovPadBot": 24,
+      "sheetTop": 184.59,
+      "sheetBottom": 895.39,
+      "sheetHeight": 710.8,
+      "sheetPadTop": 30,
+      "sheetPadBot": 28,
+      "titleMarginBot": 8,
+      "headMarginBot": 10,
+      "parts": {
+        "head": {
+          "h": 54.19,
+          "top": 231.59,
+          "bottom": 285.78
+        },
+        "brief": {
+          "h": 78.28,
+          "top": 338.78,
+          "bottom": 417.06
+        },
+        "points": {
+          "h": 224.44,
+          "top": 421.06,
+          "bottom": 645.5
+        },
+        "next": {
+          "h": 20.3,
+          "top": 729.5,
+          "bottom": 749.8
+        },
+        "handling": {
+          "h": 40.59,
+          "top": 759.8,
+          "bottom": 800.39
+        },
+        "actions": {
+          "h": 67,
+          "top": 800.39,
+          "bottom": 867.39
+        },
+        "startBtn": {
+          "h": 49,
+          "top": 818.39,
+          "bottom": 867.39
+        },
+        "backBtn": {
+          "h": 43,
+          "top": 821.39,
+          "bottom": 864.39
+        }
+      },
+      "clipped": []
+    },
+    "chromium|getaway-driver|1024x600|fallback-verdana": {
+      "browser": "chromium",
+      "recState": "empty",
+      "vehicle": "muscle",
+      "handling": "classic",
+      "mode": "getaway-driver",
+      "item": "getaway-driver-downtown",
+      "font": "fallback-verdana",
+      "vw": 1024,
+      "vh": 600,
+      "category": "getaway",
+      "ovScrollHeight": 624,
+      "ovClientHeight": 600,
+      "scroll": 24,
+      "clearance": -24.28,
+      "ovPadTop": 8,
+      "ovPadBot": 8,
+      "sheetTop": 8,
+      "sheetBottom": 616.28,
+      "sheetHeight": 608.28,
+      "sheetPadTop": 16,
+      "sheetPadBot": 14,
+      "titleMarginBot": 8,
+      "headMarginBot": 6,
+      "parts": {
+        "head": {
+          "h": 45.8,
+          "top": 44,
+          "bottom": 89.8
+        },
+        "brief": {
+          "h": 78.28,
+          "top": 137.8,
+          "bottom": 216.08
+        },
+        "points": {
+          "h": 209.31,
+          "top": 220.08,
+          "bottom": 429.39
+        },
+        "next": {
+          "h": 20.3,
+          "top": 479.39,
+          "bottom": 499.69
+        },
+        "handling": {
+          "h": 40.59,
+          "top": 501.69,
+          "bottom": 542.28
+        },
+        "actions": {
+          "h": 60,
+          "top": 542.28,
+          "bottom": 602.28
+        },
+        "startBtn": {
+          "h": 50,
+          "top": 552.28,
+          "bottom": 602.28
+        },
+        "backBtn": {
+          "h": 44,
+          "top": 555.28,
+          "bottom": 599.28
+        }
+      },
+      "clipped": [
+        "gymkhana-start"
+      ]
+    },
+    "chromium|getaway-driver|1280x720|fallback-verdana": {
+      "browser": "chromium",
+      "recState": "empty",
+      "vehicle": "roadster",
+      "handling": "classic",
+      "mode": "getaway-driver",
+      "item": "getaway-driver-downtown",
+      "font": "fallback-verdana",
+      "vw": 1280,
+      "vh": 720,
+      "category": "getaway",
+      "ovScrollHeight": 848,
+      "ovClientHeight": 720,
+      "scroll": 128,
+      "clearance": -127.8,
+      "ovPadTop": 24,
+      "ovPadBot": 24,
+      "sheetTop": 24,
+      "sheetBottom": 823.8,
+      "sheetHeight": 799.8,
+      "sheetPadTop": 30,
+      "sheetPadBot": 28,
+      "titleMarginBot": 8,
+      "headMarginBot": 10,
+      "parts": {
+        "head": {
+          "h": 91.78,
+          "top": 72,
+          "bottom": 163.78
+        },
+        "brief": {
+          "h": 104.38,
+          "top": 217.78,
+          "bottom": 322.16
+        },
+        "points": {
+          "h": 243.75,
+          "top": 326.16,
+          "bottom": 569.91
+        },
+        "next": {
+          "h": 20.3,
+          "top": 656.91,
+          "bottom": 677.2
+        },
+        "handling": {
+          "h": 40.59,
+          "top": 687.2,
+          "bottom": 727.8
+        },
+        "actions": {
+          "h": 68,
+          "top": 727.8,
+          "bottom": 795.8
+        },
+        "startBtn": {
+          "h": 50,
+          "top": 745.8,
+          "bottom": 795.8
+        },
+        "backBtn": {
+          "h": 44,
+          "top": 748.8,
+          "bottom": 792.8
+        }
+      },
+      "clipped": [
+        "gymkhana-handling",
+        "gymkhana-start",
+        "gymkhana-back"
+      ]
+    },
+    "chromium|getaway-driver|1366x768|fallback-verdana": {
+      "browser": "chromium",
+      "recState": "empty",
+      "vehicle": "roadster",
+      "handling": "classic",
+      "mode": "getaway-driver",
+      "item": "getaway-driver-downtown",
+      "font": "fallback-verdana",
+      "vw": 1366,
+      "vh": 768,
+      "category": "getaway",
+      "ovScrollHeight": 848,
+      "ovClientHeight": 768,
+      "scroll": 80,
+      "clearance": -79.8,
+      "ovPadTop": 24,
+      "ovPadBot": 24,
+      "sheetTop": 24,
+      "sheetBottom": 823.8,
+      "sheetHeight": 799.8,
+      "sheetPadTop": 30,
+      "sheetPadBot": 28,
+      "titleMarginBot": 8,
+      "headMarginBot": 10,
+      "parts": {
+        "head": {
+          "h": 91.78,
+          "top": 72,
+          "bottom": 163.78
+        },
+        "brief": {
+          "h": 104.38,
+          "top": 217.78,
+          "bottom": 322.16
+        },
+        "points": {
+          "h": 243.75,
+          "top": 326.16,
+          "bottom": 569.91
+        },
+        "next": {
+          "h": 20.3,
+          "top": 656.91,
+          "bottom": 677.2
+        },
+        "handling": {
+          "h": 40.59,
+          "top": 687.2,
+          "bottom": 727.8
+        },
+        "actions": {
+          "h": 68,
+          "top": 727.8,
+          "bottom": 795.8
+        },
+        "startBtn": {
+          "h": 50,
+          "top": 745.8,
+          "bottom": 795.8
+        },
+        "backBtn": {
+          "h": 44,
+          "top": 748.8,
+          "bottom": 792.8
+        }
+      },
+      "clipped": [
+        "gymkhana-start",
+        "gymkhana-back"
+      ]
+    },
+    "chromium|getaway-driver|1920x1080|fallback-verdana": {
+      "browser": "chromium",
+      "recState": "empty",
+      "vehicle": "roadster",
+      "handling": "classic",
+      "mode": "getaway-driver",
+      "item": "getaway-driver-downtown",
+      "font": "fallback-verdana",
+      "vw": 1920,
+      "vh": 1080,
+      "category": "getaway",
+      "ovScrollHeight": 1080,
+      "ovClientHeight": 1080,
+      "scroll": 0,
+      "clearance": 232.2,
+      "ovPadTop": 24,
+      "ovPadBot": 24,
+      "sheetTop": 140.09,
+      "sheetBottom": 939.89,
+      "sheetHeight": 799.8,
+      "sheetPadTop": 30,
+      "sheetPadBot": 28,
+      "titleMarginBot": 8,
+      "headMarginBot": 10,
+      "parts": {
+        "head": {
+          "h": 91.78,
+          "top": 188.09,
+          "bottom": 279.88
+        },
+        "brief": {
+          "h": 104.38,
+          "top": 333.88,
+          "bottom": 438.25
+        },
+        "points": {
+          "h": 243.75,
+          "top": 442.25,
+          "bottom": 686
+        },
+        "next": {
+          "h": 20.3,
+          "top": 773,
+          "bottom": 793.3
+        },
+        "handling": {
+          "h": 40.59,
+          "top": 803.3,
+          "bottom": 843.89
+        },
+        "actions": {
+          "h": 68,
+          "top": 843.89,
+          "bottom": 911.89
+        },
+        "startBtn": {
+          "h": 50,
+          "top": 861.89,
+          "bottom": 911.89
+        },
+        "backBtn": {
+          "h": 44,
+          "top": 864.89,
+          "bottom": 908.89
+        }
+      },
+      "clipped": []
+    },
+    "firefox|gymkhana|1024x600|native": {
+      "browser": "firefox",
+      "recState": "bronze",
+      "vehicle": "muscle",
+      "handling": "classic",
+      "mode": "gymkhana",
+      "item": "precision-180",
+      "font": "native",
+      "vw": 1024,
+      "vh": 600,
+      "category": "gymkhana",
+      "ovScrollHeight": 600,
+      "ovClientHeight": 600,
+      "scroll": 0,
+      "clearance": 5.63,
+      "ovPadTop": 24,
+      "ovPadBot": 24,
+      "sheetTop": 26.82,
+      "sheetBottom": 573.18,
+      "sheetHeight": 546.37,
+      "sheetPadTop": 22,
+      "sheetPadBot": 18,
+      "titleMarginBot": 8,
+      "headMarginBot": 6,
+      "parts": {
+        "head": {
+          "h": 45.8,
+          "top": 65.82,
+          "bottom": 111.62
+        },
+        "brief": {
+          "h": 52.2,
+          "top": 205.42,
+          "bottom": 257.62
+        },
+        "points": {
+          "h": 95.67,
+          "top": 261.62,
+          "bottom": 357.28
+        },
+        "next": {
+          "h": 20.3,
+          "top": 424.28,
+          "bottom": 444.58
+        },
+        "handling": {
+          "h": 40.6,
+          "top": 446.58,
+          "bottom": 487.18
+        },
+        "actions": {
+          "h": 68,
+          "top": 487.18,
+          "bottom": 555.18
+        },
+        "startBtn": {
+          "h": 50,
+          "top": 505.18,
+          "bottom": 555.18
+        },
+        "backBtn": {
+          "h": 44,
+          "top": 508.18,
+          "bottom": 552.18
+        }
+      },
+      "clipped": []
+    },
+    "firefox|gymkhana|1280x720|native": {
+      "browser": "firefox",
+      "recState": "bronze",
+      "vehicle": "muscle",
+      "handling": "classic",
+      "mode": "gymkhana",
+      "item": "precision-180",
+      "font": "native",
+      "vw": 1280,
+      "vh": 720,
+      "category": "gymkhana",
+      "ovScrollHeight": 720,
+      "ovClientHeight": 720,
+      "scroll": 0,
+      "clearance": 15.22,
+      "ovPadTop": 24,
+      "ovPadBot": 24,
+      "sheetTop": 31.6,
+      "sheetBottom": 688.38,
+      "sheetHeight": 656.78,
+      "sheetPadTop": 30,
+      "sheetPadBot": 28,
+      "titleMarginBot": 8,
+      "headMarginBot": 10,
+      "parts": {
+        "head": {
+          "h": 54.2,
+          "top": 78.6,
+          "bottom": 132.8
+        },
+        "brief": {
+          "h": 78.3,
+          "top": 232.6,
+          "bottom": 310.9
+        },
+        "points": {
+          "h": 102.58,
+          "top": 314.9,
+          "bottom": 417.48
+        },
+        "next": {
+          "h": 20.3,
+          "top": 521.48,
+          "bottom": 541.78
+        },
+        "handling": {
+          "h": 40.6,
+          "top": 551.78,
+          "bottom": 592.38
+        },
+        "actions": {
+          "h": 68,
+          "top": 592.38,
+          "bottom": 660.38
+        },
+        "startBtn": {
+          "h": 50,
+          "top": 610.38,
+          "bottom": 660.38
+        },
+        "backBtn": {
+          "h": 44,
+          "top": 613.38,
+          "bottom": 657.38
+        }
+      },
+      "clipped": []
+    },
+    "firefox|gymkhana|1366x768|native": {
+      "browser": "firefox",
+      "recState": "bronze",
+      "vehicle": "muscle",
+      "handling": "classic",
+      "mode": "gymkhana",
+      "item": "precision-180",
+      "font": "native",
+      "vw": 1366,
+      "vh": 768,
+      "category": "gymkhana",
+      "ovScrollHeight": 768,
+      "ovClientHeight": 768,
+      "scroll": 0,
+      "clearance": 63.22,
+      "ovPadTop": 24,
+      "ovPadBot": 24,
+      "sheetTop": 55.6,
+      "sheetBottom": 712.38,
+      "sheetHeight": 656.78,
+      "sheetPadTop": 30,
+      "sheetPadBot": 28,
+      "titleMarginBot": 8,
+      "headMarginBot": 10,
+      "parts": {
+        "head": {
+          "h": 54.2,
+          "top": 102.6,
+          "bottom": 156.8
+        },
+        "brief": {
+          "h": 78.3,
+          "top": 256.6,
+          "bottom": 334.9
+        },
+        "points": {
+          "h": 102.58,
+          "top": 338.9,
+          "bottom": 441.48
+        },
+        "next": {
+          "h": 20.3,
+          "top": 545.48,
+          "bottom": 565.78
+        },
+        "handling": {
+          "h": 40.6,
+          "top": 575.78,
+          "bottom": 616.38
+        },
+        "actions": {
+          "h": 68,
+          "top": 616.38,
+          "bottom": 684.38
+        },
+        "startBtn": {
+          "h": 50,
+          "top": 634.38,
+          "bottom": 684.38
+        },
+        "backBtn": {
+          "h": 44,
+          "top": 637.38,
+          "bottom": 681.38
+        }
+      },
+      "clipped": []
+    },
+    "firefox|gymkhana|1920x1080|native": {
+      "browser": "firefox",
+      "recState": "bronze",
+      "vehicle": "muscle",
+      "handling": "classic",
+      "mode": "gymkhana",
+      "item": "precision-180",
+      "font": "native",
+      "vw": 1920,
+      "vh": 1080,
+      "category": "gymkhana",
+      "ovScrollHeight": 1080,
+      "ovClientHeight": 1080,
+      "scroll": 0,
+      "clearance": 375.22,
+      "ovPadTop": 24,
+      "ovPadBot": 24,
+      "sheetTop": 211.6,
+      "sheetBottom": 868.38,
+      "sheetHeight": 656.78,
+      "sheetPadTop": 30,
+      "sheetPadBot": 28,
+      "titleMarginBot": 8,
+      "headMarginBot": 10,
+      "parts": {
+        "head": {
+          "h": 54.2,
+          "top": 258.6,
+          "bottom": 312.8
+        },
+        "brief": {
+          "h": 78.3,
+          "top": 412.6,
+          "bottom": 490.9
+        },
+        "points": {
+          "h": 102.58,
+          "top": 494.9,
+          "bottom": 597.48
+        },
+        "next": {
+          "h": 20.3,
+          "top": 701.48,
+          "bottom": 721.78
+        },
+        "handling": {
+          "h": 40.6,
+          "top": 731.78,
+          "bottom": 772.38
+        },
+        "actions": {
+          "h": 68,
+          "top": 772.38,
+          "bottom": 840.38
+        },
+        "startBtn": {
+          "h": 50,
+          "top": 790.38,
+          "bottom": 840.38
+        },
+        "backBtn": {
+          "h": 44,
+          "top": 793.38,
+          "bottom": 837.38
+        }
+      },
+      "clipped": []
+    },
+    "firefox|gymkhana|1024x600|fallback-arial": {
+      "browser": "firefox",
+      "recState": "bronze",
+      "vehicle": "muscle",
+      "handling": "classic",
+      "mode": "gymkhana",
+      "item": "precision-180",
+      "font": "fallback-arial",
+      "vw": 1024,
+      "vh": 600,
+      "category": "gymkhana",
+      "ovScrollHeight": 600,
+      "ovClientHeight": 600,
+      "scroll": 0,
+      "clearance": 6.07,
+      "ovPadTop": 24,
+      "ovPadBot": 24,
+      "sheetTop": 27.03,
+      "sheetBottom": 572.97,
+      "sheetHeight": 545.93,
+      "sheetPadTop": 22,
+      "sheetPadBot": 18,
+      "titleMarginBot": 8,
+      "headMarginBot": 6,
+      "parts": {
+        "head": {
+          "h": 45.8,
+          "top": 67.03,
+          "bottom": 112.83
+        },
+        "brief": {
+          "h": 52.2,
+          "top": 206.7,
+          "bottom": 258.9
+        },
+        "points": {
+          "h": 95.67,
+          "top": 262.9,
+          "bottom": 358.57
+        },
+        "next": {
+          "h": 20.3,
+          "top": 425.07,
+          "bottom": 445.37
+        },
+        "handling": {
+          "h": 40.6,
+          "top": 447.37,
+          "bottom": 487.97
+        },
+        "actions": {
+          "h": 67,
+          "top": 487.97,
+          "bottom": 554.97
+        },
+        "startBtn": {
+          "h": 49,
+          "top": 505.97,
+          "bottom": 554.97
+        },
+        "backBtn": {
+          "h": 43,
+          "top": 508.97,
+          "bottom": 551.97
+        }
+      },
+      "clipped": []
+    },
+    "firefox|gymkhana|1280x720|fallback-arial": {
+      "browser": "firefox",
+      "recState": "bronze",
+      "vehicle": "roadster",
+      "handling": "classic",
+      "mode": "gymkhana",
+      "item": "precision-180",
+      "font": "fallback-arial",
+      "vw": 1280,
+      "vh": 720,
+      "category": "gymkhana",
+      "ovScrollHeight": 754,
+      "ovClientHeight": 720,
+      "scroll": 34,
+      "clearance": -34.35,
+      "ovPadTop": 24,
+      "ovPadBot": 24,
+      "sheetTop": 24,
+      "sheetBottom": 730.35,
+      "sheetHeight": 706.35,
+      "sheetPadTop": 30,
+      "sheetPadBot": 28,
+      "titleMarginBot": 8,
+      "headMarginBot": 10,
+      "parts": {
+        "head": {
+          "h": 54.2,
+          "top": 72,
+          "bottom": 126.2
+        },
+        "brief": {
+          "h": 78.3,
+          "top": 226.07,
+          "bottom": 304.37
+        },
+        "points": {
+          "h": 102.58,
+          "top": 308.37,
+          "bottom": 410.95
+        },
+        "next": {
+          "h": 20.3,
+          "top": 564.45,
+          "bottom": 584.75
+        },
+        "handling": {
+          "h": 40.6,
+          "top": 594.75,
+          "bottom": 635.35
+        },
+        "actions": {
+          "h": 67,
+          "top": 635.35,
+          "bottom": 702.35
+        },
+        "startBtn": {
+          "h": 49,
+          "top": 653.35,
+          "bottom": 702.35
+        },
+        "backBtn": {
+          "h": 43,
+          "top": 656.35,
+          "bottom": 699.35
+        }
+      },
+      "clipped": []
+    },
+    "firefox|gymkhana|1366x768|fallback-arial": {
+      "browser": "firefox",
+      "recState": "bronze",
+      "vehicle": "roadster",
+      "handling": "classic",
+      "mode": "gymkhana",
+      "item": "precision-180",
+      "font": "fallback-arial",
+      "vw": 1366,
+      "vh": 768,
+      "category": "gymkhana",
+      "ovScrollHeight": 768,
+      "ovClientHeight": 768,
+      "scroll": 0,
+      "clearance": 13.65,
+      "ovPadTop": 24,
+      "ovPadBot": 24,
+      "sheetTop": 30.82,
+      "sheetBottom": 737.17,
+      "sheetHeight": 706.35,
+      "sheetPadTop": 30,
+      "sheetPadBot": 28,
+      "titleMarginBot": 8,
+      "headMarginBot": 10,
+      "parts": {
+        "head": {
+          "h": 54.2,
+          "top": 78.82,
+          "bottom": 133.02
+        },
+        "brief": {
+          "h": 78.3,
+          "top": 232.88,
+          "bottom": 311.18
+        },
+        "points": {
+          "h": 102.58,
+          "top": 315.18,
+          "bottom": 417.77
+        },
+        "next": {
+          "h": 20.3,
+          "top": 571.27,
+          "bottom": 591.57
+        },
+        "handling": {
+          "h": 40.6,
+          "top": 601.57,
+          "bottom": 642.17
+        },
+        "actions": {
+          "h": 67,
+          "top": 642.17,
+          "bottom": 709.17
+        },
+        "startBtn": {
+          "h": 49,
+          "top": 660.17,
+          "bottom": 709.17
+        },
+        "backBtn": {
+          "h": 43,
+          "top": 663.17,
+          "bottom": 706.17
+        }
+      },
+      "clipped": []
+    },
+    "firefox|gymkhana|1920x1080|fallback-arial": {
+      "browser": "firefox",
+      "recState": "bronze",
+      "vehicle": "roadster",
+      "handling": "classic",
+      "mode": "gymkhana",
+      "item": "precision-180",
+      "font": "fallback-arial",
+      "vw": 1920,
+      "vh": 1080,
+      "category": "gymkhana",
+      "ovScrollHeight": 1080,
+      "ovClientHeight": 1080,
+      "scroll": 0,
+      "clearance": 325.65,
+      "ovPadTop": 24,
+      "ovPadBot": 24,
+      "sheetTop": 186.82,
+      "sheetBottom": 893.17,
+      "sheetHeight": 706.35,
+      "sheetPadTop": 30,
+      "sheetPadBot": 28,
+      "titleMarginBot": 8,
+      "headMarginBot": 10,
+      "parts": {
+        "head": {
+          "h": 54.2,
+          "top": 234.82,
+          "bottom": 289.02
+        },
+        "brief": {
+          "h": 78.3,
+          "top": 388.88,
+          "bottom": 467.18
+        },
+        "points": {
+          "h": 102.58,
+          "top": 471.18,
+          "bottom": 573.77
+        },
+        "next": {
+          "h": 20.3,
+          "top": 727.27,
+          "bottom": 747.57
+        },
+        "handling": {
+          "h": 40.6,
+          "top": 757.57,
+          "bottom": 798.17
+        },
+        "actions": {
+          "h": 67,
+          "top": 798.17,
+          "bottom": 865.17
+        },
+        "startBtn": {
+          "h": 49,
+          "top": 816.17,
+          "bottom": 865.17
+        },
+        "backBtn": {
+          "h": 43,
+          "top": 819.17,
+          "bottom": 862.17
+        }
+      },
+      "clipped": []
+    },
+    "firefox|gymkhana|1024x600|fallback-verdana": {
+      "browser": "firefox",
+      "recState": "bronze",
+      "vehicle": "muscle",
+      "handling": "classic",
+      "mode": "gymkhana",
+      "item": "precision-180",
+      "font": "fallback-verdana",
+      "vw": 1024,
+      "vh": 600,
+      "category": "gymkhana",
+      "ovScrollHeight": 623,
+      "ovClientHeight": 600,
+      "scroll": 23,
+      "clearance": -22.97,
+      "ovPadTop": 24,
+      "ovPadBot": 24,
+      "sheetTop": 24,
+      "sheetBottom": 598.97,
+      "sheetHeight": 574.97,
+      "sheetPadTop": 22,
+      "sheetPadBot": 18,
+      "titleMarginBot": 8,
+      "headMarginBot": 6,
+      "parts": {
+        "head": {
+          "h": 45.8,
+          "top": 64,
+          "bottom": 109.8
+        },
+        "brief": {
+          "h": 78.3,
+          "top": 203.6,
+          "bottom": 281.9
+        },
+        "points": {
+          "h": 97.17,
+          "top": 285.9,
+          "bottom": 383.07
+        },
+        "next": {
+          "h": 20.3,
+          "top": 450.07,
+          "bottom": 470.37
+        },
+        "handling": {
+          "h": 40.6,
+          "top": 472.37,
+          "bottom": 512.97
+        },
+        "actions": {
+          "h": 68,
+          "top": 512.97,
+          "bottom": 580.97
+        },
+        "startBtn": {
+          "h": 50,
+          "top": 530.97,
+          "bottom": 580.97
+        },
+        "backBtn": {
+          "h": 44,
+          "top": 533.97,
+          "bottom": 577.97
+        }
+      },
+      "clipped": []
+    },
+    "firefox|gymkhana|1280x720|fallback-verdana": {
+      "browser": "firefox",
+      "recState": "gold",
+      "vehicle": "roadster",
+      "handling": "classic",
+      "mode": "gymkhana",
+      "item": "slalom-sprint",
+      "font": "fallback-verdana",
+      "vw": 1280,
+      "vh": 720,
+      "category": "gymkhana",
+      "ovScrollHeight": 779,
+      "ovClientHeight": 720,
+      "scroll": 59,
+      "clearance": -59.28,
+      "ovPadTop": 24,
+      "ovPadBot": 24,
+      "sheetTop": 24,
+      "sheetBottom": 755.28,
+      "sheetHeight": 731.28,
+      "sheetPadTop": 30,
+      "sheetPadBot": 28,
+      "titleMarginBot": 8,
+      "headMarginBot": 10,
+      "parts": {
+        "head": {
+          "h": 54.2,
+          "top": 72,
+          "bottom": 126.2
+        },
+        "brief": {
+          "h": 78.3,
+          "top": 226,
+          "bottom": 304.3
+        },
+        "points": {
+          "h": 104.08,
+          "top": 308.3,
+          "bottom": 412.38
+        },
+        "next": {
+          "h": 20.3,
+          "top": 588.38,
+          "bottom": 608.68
+        },
+        "handling": {
+          "h": 40.6,
+          "top": 618.68,
+          "bottom": 659.28
+        },
+        "actions": {
+          "h": 68,
+          "top": 659.28,
+          "bottom": 727.28
+        },
+        "startBtn": {
+          "h": 50,
+          "top": 677.28,
+          "bottom": 727.28
+        },
+        "backBtn": {
+          "h": 44,
+          "top": 680.28,
+          "bottom": 724.28
+        }
+      },
+      "clipped": [
+        "gymkhana-start",
+        "gymkhana-back"
+      ]
+    },
+    "firefox|gymkhana|1366x768|fallback-verdana": {
+      "browser": "firefox",
+      "recState": "gold",
+      "vehicle": "roadster",
+      "handling": "classic",
+      "mode": "gymkhana",
+      "item": "slalom-sprint",
+      "font": "fallback-verdana",
+      "vw": 1366,
+      "vh": 768,
+      "category": "gymkhana",
+      "ovScrollHeight": 779,
+      "ovClientHeight": 768,
+      "scroll": 11,
+      "clearance": -11.28,
+      "ovPadTop": 24,
+      "ovPadBot": 24,
+      "sheetTop": 24,
+      "sheetBottom": 755.28,
+      "sheetHeight": 731.28,
+      "sheetPadTop": 30,
+      "sheetPadBot": 28,
+      "titleMarginBot": 8,
+      "headMarginBot": 10,
+      "parts": {
+        "head": {
+          "h": 54.2,
+          "top": 72,
+          "bottom": 126.2
+        },
+        "brief": {
+          "h": 78.3,
+          "top": 226,
+          "bottom": 304.3
+        },
+        "points": {
+          "h": 104.08,
+          "top": 308.3,
+          "bottom": 412.38
+        },
+        "next": {
+          "h": 20.3,
+          "top": 588.38,
+          "bottom": 608.68
+        },
+        "handling": {
+          "h": 40.6,
+          "top": 618.68,
+          "bottom": 659.28
+        },
+        "actions": {
+          "h": 68,
+          "top": 659.28,
+          "bottom": 727.28
+        },
+        "startBtn": {
+          "h": 50,
+          "top": 677.28,
+          "bottom": 727.28
+        },
+        "backBtn": {
+          "h": 44,
+          "top": 680.28,
+          "bottom": 724.28
+        }
+      },
+      "clipped": []
+    },
+    "firefox|gymkhana|1920x1080|fallback-verdana": {
+      "browser": "firefox",
+      "recState": "gold",
+      "vehicle": "roadster",
+      "handling": "classic",
+      "mode": "gymkhana",
+      "item": "slalom-sprint",
+      "font": "fallback-verdana",
+      "vw": 1920,
+      "vh": 1080,
+      "category": "gymkhana",
+      "ovScrollHeight": 1080,
+      "ovClientHeight": 1080,
+      "scroll": 0,
+      "clearance": 300.72,
+      "ovPadTop": 24,
+      "ovPadBot": 24,
+      "sheetTop": 174.35,
+      "sheetBottom": 905.63,
+      "sheetHeight": 731.28,
+      "sheetPadTop": 30,
+      "sheetPadBot": 28,
+      "titleMarginBot": 8,
+      "headMarginBot": 10,
+      "parts": {
+        "head": {
+          "h": 54.2,
+          "top": 222.35,
+          "bottom": 276.55
+        },
+        "brief": {
+          "h": 78.3,
+          "top": 376.35,
+          "bottom": 454.65
+        },
+        "points": {
+          "h": 104.08,
+          "top": 458.65,
+          "bottom": 562.73
+        },
+        "next": {
+          "h": 20.3,
+          "top": 738.73,
+          "bottom": 759.03
+        },
+        "handling": {
+          "h": 40.6,
+          "top": 769.03,
+          "bottom": 809.63
+        },
+        "actions": {
+          "h": 68,
+          "top": 809.63,
+          "bottom": 877.63
+        },
+        "startBtn": {
+          "h": 50,
+          "top": 827.63,
+          "bottom": 877.63
+        },
+        "backBtn": {
+          "h": 44,
+          "top": 830.63,
+          "bottom": 874.63
+        }
+      },
+      "clipped": []
+    },
+    "firefox|getaway-footage|1024x600|native": {
+      "browser": "firefox",
+      "recState": "empty",
+      "vehicle": "roadster",
+      "handling": "classic",
+      "mode": "getaway-footage",
+      "item": "getaway-urban-downtown",
+      "font": "native",
+      "vw": 1024,
+      "vh": 600,
+      "category": "getaway",
+      "ovScrollHeight": 600,
+      "ovClientHeight": 600,
+      "scroll": 0,
+      "clearance": 18.45,
+      "ovPadTop": 8,
+      "ovPadBot": 8,
+      "sheetTop": 17.22,
+      "sheetBottom": 582.77,
+      "sheetHeight": 565.55,
+      "sheetPadTop": 16,
+      "sheetPadBot": 14,
+      "titleMarginBot": 8,
+      "headMarginBot": 6,
+      "parts": {
+        "head": {
+          "h": 45.8,
+          "top": 52.22,
+          "bottom": 98.02
+        },
+        "brief": {
+          "h": 78.3,
+          "top": 145.02,
+          "bottom": 223.32
+        },
+        "points": {
+          "h": 152.47,
+          "top": 227.32,
+          "bottom": 379.78
+        },
+        "next": {
+          "h": 20.3,
+          "top": 445.87,
+          "bottom": 466.17
+        },
+        "handling": {
+          "h": 40.6,
+          "top": 468.17,
+          "bottom": 508.77
+        },
+        "actions": {
+          "h": 60,
+          "top": 508.77,
+          "bottom": 568.77
+        },
+        "startBtn": {
+          "h": 50,
+          "top": 518.77,
+          "bottom": 568.77
+        },
+        "backBtn": {
+          "h": 44,
+          "top": 521.77,
+          "bottom": 565.77
+        }
+      },
+      "clipped": []
+    },
+    "firefox|getaway-footage|1280x720|native": {
+      "browser": "firefox",
+      "recState": "empty",
+      "vehicle": "roadster",
+      "handling": "classic",
+      "mode": "getaway-footage",
+      "item": "getaway-urban-downtown",
+      "font": "native",
+      "vw": 1280,
+      "vh": 720,
+      "category": "getaway",
+      "ovScrollHeight": 737,
+      "ovClientHeight": 720,
+      "scroll": 17,
+      "clearance": -17.33,
+      "ovPadTop": 24,
+      "ovPadBot": 24,
+      "sheetTop": 24,
+      "sheetBottom": 713.33,
+      "sheetHeight": 689.33,
+      "sheetPadTop": 30,
+      "sheetPadBot": 28,
+      "titleMarginBot": 8,
+      "headMarginBot": 10,
+      "parts": {
+        "head": {
+          "h": 54.2,
+          "top": 71,
+          "bottom": 125.2
+        },
+        "brief": {
+          "h": 78.3,
+          "top": 178.2,
+          "bottom": 256.5
+        },
+        "points": {
+          "h": 182.85,
+          "top": 260.5,
+          "bottom": 443.35
+        },
+        "next": {
+          "h": 20.3,
+          "top": 546.43,
+          "bottom": 566.73
+        },
+        "handling": {
+          "h": 40.6,
+          "top": 576.73,
+          "bottom": 617.33
+        },
+        "actions": {
+          "h": 68,
+          "top": 617.33,
+          "bottom": 685.33
+        },
+        "startBtn": {
+          "h": 50,
+          "top": 635.33,
+          "bottom": 685.33
+        },
+        "backBtn": {
+          "h": 44,
+          "top": 638.33,
+          "bottom": 682.33
+        }
+      },
+      "clipped": []
+    },
+    "firefox|getaway-footage|1366x768|native": {
+      "browser": "firefox",
+      "recState": "empty",
+      "vehicle": "roadster",
+      "handling": "classic",
+      "mode": "getaway-footage",
+      "item": "getaway-urban-downtown",
+      "font": "native",
+      "vw": 1366,
+      "vh": 768,
+      "category": "getaway",
+      "ovScrollHeight": 768,
+      "ovClientHeight": 768,
+      "scroll": 0,
+      "clearance": 30.67,
+      "ovPadTop": 24,
+      "ovPadBot": 24,
+      "sheetTop": 39.33,
+      "sheetBottom": 728.67,
+      "sheetHeight": 689.33,
+      "sheetPadTop": 30,
+      "sheetPadBot": 28,
+      "titleMarginBot": 8,
+      "headMarginBot": 10,
+      "parts": {
+        "head": {
+          "h": 54.2,
+          "top": 86.33,
+          "bottom": 140.53
+        },
+        "brief": {
+          "h": 78.3,
+          "top": 193.53,
+          "bottom": 271.83
+        },
+        "points": {
+          "h": 182.85,
+          "top": 275.83,
+          "bottom": 458.68
+        },
+        "next": {
+          "h": 20.3,
+          "top": 561.77,
+          "bottom": 582.07
+        },
+        "handling": {
+          "h": 40.6,
+          "top": 592.07,
+          "bottom": 632.67
+        },
+        "actions": {
+          "h": 68,
+          "top": 632.67,
+          "bottom": 700.67
+        },
+        "startBtn": {
+          "h": 50,
+          "top": 650.67,
+          "bottom": 700.67
+        },
+        "backBtn": {
+          "h": 44,
+          "top": 653.67,
+          "bottom": 697.67
+        }
+      },
+      "clipped": []
+    },
+    "firefox|getaway-footage|1920x1080|native": {
+      "browser": "firefox",
+      "recState": "empty",
+      "vehicle": "roadster",
+      "handling": "classic",
+      "mode": "getaway-footage",
+      "item": "getaway-urban-downtown",
+      "font": "native",
+      "vw": 1920,
+      "vh": 1080,
+      "category": "getaway",
+      "ovScrollHeight": 1080,
+      "ovClientHeight": 1080,
+      "scroll": 0,
+      "clearance": 342.67,
+      "ovPadTop": 24,
+      "ovPadBot": 24,
+      "sheetTop": 195.33,
+      "sheetBottom": 884.67,
+      "sheetHeight": 689.33,
+      "sheetPadTop": 30,
+      "sheetPadBot": 28,
+      "titleMarginBot": 8,
+      "headMarginBot": 10,
+      "parts": {
+        "head": {
+          "h": 54.2,
+          "top": 242.33,
+          "bottom": 296.53
+        },
+        "brief": {
+          "h": 78.3,
+          "top": 349.53,
+          "bottom": 427.83
+        },
+        "points": {
+          "h": 182.85,
+          "top": 431.83,
+          "bottom": 614.68
+        },
+        "next": {
+          "h": 20.3,
+          "top": 717.77,
+          "bottom": 738.07
+        },
+        "handling": {
+          "h": 40.6,
+          "top": 748.07,
+          "bottom": 788.67
+        },
+        "actions": {
+          "h": 68,
+          "top": 788.67,
+          "bottom": 856.67
+        },
+        "startBtn": {
+          "h": 50,
+          "top": 806.67,
+          "bottom": 856.67
+        },
+        "backBtn": {
+          "h": 44,
+          "top": 809.67,
+          "bottom": 853.67
+        }
+      },
+      "clipped": []
+    },
+    "firefox|getaway-footage|1024x600|fallback-arial": {
+      "browser": "firefox",
+      "recState": "empty",
+      "vehicle": "roadster",
+      "handling": "classic",
+      "mode": "getaway-footage",
+      "item": "getaway-urban-downtown",
+      "font": "fallback-arial",
+      "vw": 1024,
+      "vh": 600,
+      "category": "getaway",
+      "ovScrollHeight": 600,
+      "ovClientHeight": 600,
+      "scroll": 0,
+      "clearance": 17.95,
+      "ovPadTop": 8,
+      "ovPadBot": 8,
+      "sheetTop": 16.97,
+      "sheetBottom": 583.02,
+      "sheetHeight": 566.05,
+      "sheetPadTop": 16,
+      "sheetPadBot": 14,
+      "titleMarginBot": 8,
+      "headMarginBot": 6,
+      "parts": {
+        "head": {
+          "h": 45.8,
+          "top": 52.97,
+          "bottom": 98.77
+        },
+        "brief": {
+          "h": 78.3,
+          "top": 146.77,
+          "bottom": 225.07
+        },
+        "points": {
+          "h": 152.47,
+          "top": 229.07,
+          "bottom": 381.53
+        },
+        "next": {
+          "h": 20.3,
+          "top": 447.12,
+          "bottom": 467.42
+        },
+        "handling": {
+          "h": 40.6,
+          "top": 469.42,
+          "bottom": 510.02
+        },
+        "actions": {
+          "h": 59,
+          "top": 510.02,
+          "bottom": 569.02
+        },
+        "startBtn": {
+          "h": 49,
+          "top": 520.02,
+          "bottom": 569.02
+        },
+        "backBtn": {
+          "h": 43,
+          "top": 523.02,
+          "bottom": 566.02
+        }
+      },
+      "clipped": []
+    },
+    "firefox|getaway-footage|1280x720|fallback-arial": {
+      "browser": "firefox",
+      "recState": "empty",
+      "vehicle": "roadster",
+      "handling": "classic",
+      "mode": "getaway-footage",
+      "item": "getaway-urban-downtown",
+      "font": "fallback-arial",
+      "vw": 1280,
+      "vh": 720,
+      "category": "getaway",
+      "ovScrollHeight": 774,
+      "ovClientHeight": 720,
+      "scroll": 54,
+      "clearance": -54.43,
+      "ovPadTop": 24,
+      "ovPadBot": 24,
+      "sheetTop": 24,
+      "sheetBottom": 750.43,
+      "sheetHeight": 726.43,
+      "sheetPadTop": 30,
+      "sheetPadBot": 28,
+      "titleMarginBot": 8,
+      "headMarginBot": 10,
+      "parts": {
+        "head": {
+          "h": 91.8,
+          "top": 72,
+          "bottom": 163.8
+        },
+        "brief": {
+          "h": 78.3,
+          "top": 217.8,
+          "bottom": 296.1
+        },
+        "points": {
+          "h": 182.85,
+          "top": 300.1,
+          "bottom": 482.95
+        },
+        "next": {
+          "h": 20.3,
+          "top": 584.53,
+          "bottom": 604.83
+        },
+        "handling": {
+          "h": 40.6,
+          "top": 614.83,
+          "bottom": 655.43
+        },
+        "actions": {
+          "h": 67,
+          "top": 655.43,
+          "bottom": 722.43
+        },
+        "startBtn": {
+          "h": 49,
+          "top": 673.43,
+          "bottom": 722.43
+        },
+        "backBtn": {
+          "h": 43,
+          "top": 676.43,
+          "bottom": 719.43
+        }
+      },
+      "clipped": [
+        "gymkhana-start"
+      ]
+    },
+    "firefox|getaway-footage|1366x768|fallback-arial": {
+      "browser": "firefox",
+      "recState": "empty",
+      "vehicle": "roadster",
+      "handling": "classic",
+      "mode": "getaway-footage",
+      "item": "getaway-urban-downtown",
+      "font": "fallback-arial",
+      "vw": 1366,
+      "vh": 768,
+      "category": "getaway",
+      "ovScrollHeight": 774,
+      "ovClientHeight": 768,
+      "scroll": 6,
+      "clearance": -6.43,
+      "ovPadTop": 24,
+      "ovPadBot": 24,
+      "sheetTop": 24,
+      "sheetBottom": 750.43,
+      "sheetHeight": 726.43,
+      "sheetPadTop": 30,
+      "sheetPadBot": 28,
+      "titleMarginBot": 8,
+      "headMarginBot": 10,
+      "parts": {
+        "head": {
+          "h": 91.8,
+          "top": 72,
+          "bottom": 163.8
+        },
+        "brief": {
+          "h": 78.3,
+          "top": 217.8,
+          "bottom": 296.1
+        },
+        "points": {
+          "h": 182.85,
+          "top": 300.1,
+          "bottom": 482.95
+        },
+        "next": {
+          "h": 20.3,
+          "top": 584.53,
+          "bottom": 604.83
+        },
+        "handling": {
+          "h": 40.6,
+          "top": 614.83,
+          "bottom": 655.43
+        },
+        "actions": {
+          "h": 67,
+          "top": 655.43,
+          "bottom": 722.43
+        },
+        "startBtn": {
+          "h": 49,
+          "top": 673.43,
+          "bottom": 722.43
+        },
+        "backBtn": {
+          "h": 43,
+          "top": 676.43,
+          "bottom": 719.43
+        }
+      },
+      "clipped": []
+    },
+    "firefox|getaway-footage|1920x1080|fallback-arial": {
+      "browser": "firefox",
+      "recState": "empty",
+      "vehicle": "roadster",
+      "handling": "classic",
+      "mode": "getaway-footage",
+      "item": "getaway-urban-downtown",
+      "font": "fallback-arial",
+      "vw": 1920,
+      "vh": 1080,
+      "category": "getaway",
+      "ovScrollHeight": 1080,
+      "ovClientHeight": 1080,
+      "scroll": 0,
+      "clearance": 305.57,
+      "ovPadTop": 24,
+      "ovPadBot": 24,
+      "sheetTop": 176.78,
+      "sheetBottom": 903.22,
+      "sheetHeight": 726.43,
+      "sheetPadTop": 30,
+      "sheetPadBot": 28,
+      "titleMarginBot": 8,
+      "headMarginBot": 10,
+      "parts": {
+        "head": {
+          "h": 91.8,
+          "top": 224.78,
+          "bottom": 316.58
+        },
+        "brief": {
+          "h": 78.3,
+          "top": 370.58,
+          "bottom": 448.88
+        },
+        "points": {
+          "h": 182.85,
+          "top": 452.88,
+          "bottom": 635.73
+        },
+        "next": {
+          "h": 20.3,
+          "top": 737.32,
+          "bottom": 757.62
+        },
+        "handling": {
+          "h": 40.6,
+          "top": 767.62,
+          "bottom": 808.22
+        },
+        "actions": {
+          "h": 67,
+          "top": 808.22,
+          "bottom": 875.22
+        },
+        "startBtn": {
+          "h": 49,
+          "top": 826.22,
+          "bottom": 875.22
+        },
+        "backBtn": {
+          "h": 43,
+          "top": 829.22,
+          "bottom": 872.22
+        }
+      },
+      "clipped": []
+    },
+    "firefox|getaway-footage|1024x600|fallback-verdana": {
+      "browser": "firefox",
+      "recState": "empty",
+      "vehicle": "muscle",
+      "handling": "classic",
+      "mode": "getaway-footage",
+      "item": "getaway-urban-downtown",
+      "font": "fallback-verdana",
+      "vw": 1024,
+      "vh": 600,
+      "category": "getaway",
+      "ovScrollHeight": 603,
+      "ovClientHeight": 600,
+      "scroll": 3,
+      "clearance": -3.48,
+      "ovPadTop": 8,
+      "ovPadBot": 8,
+      "sheetTop": 8,
+      "sheetBottom": 595.48,
+      "sheetHeight": 587.48,
+      "sheetPadTop": 16,
+      "sheetPadBot": 14,
+      "titleMarginBot": 8,
+      "headMarginBot": 6,
+      "parts": {
+        "head": {
+          "h": 45.8,
+          "top": 44,
+          "bottom": 89.8
+        },
+        "brief": {
+          "h": 78.3,
+          "top": 137.8,
+          "bottom": 216.1
+        },
+        "points": {
+          "h": 172.4,
+          "top": 220.1,
+          "bottom": 392.5
+        },
+        "next": {
+          "h": 20.3,
+          "top": 458.58,
+          "bottom": 478.88
+        },
+        "handling": {
+          "h": 40.6,
+          "top": 480.88,
+          "bottom": 521.48
+        },
+        "actions": {
+          "h": 60,
+          "top": 521.48,
+          "bottom": 581.48
+        },
+        "startBtn": {
+          "h": 50,
+          "top": 531.48,
+          "bottom": 581.48
+        },
+        "backBtn": {
+          "h": 44,
+          "top": 534.48,
+          "bottom": 578.48
+        }
+      },
+      "clipped": []
+    },
+    "firefox|getaway-footage|1280x720|fallback-verdana": {
+      "browser": "firefox",
+      "recState": "empty",
+      "vehicle": "muscle",
+      "handling": "classic",
+      "mode": "getaway-footage",
+      "item": "getaway-urban-downtown",
+      "font": "fallback-verdana",
+      "vw": 1280,
+      "vh": 720,
+      "category": "getaway",
+      "ovScrollHeight": 779,
+      "ovClientHeight": 720,
+      "scroll": 59,
+      "clearance": -58.93,
+      "ovPadTop": 24,
+      "ovPadBot": 24,
+      "sheetTop": 24,
+      "sheetBottom": 754.93,
+      "sheetHeight": 730.93,
+      "sheetPadTop": 30,
+      "sheetPadBot": 28,
+      "titleMarginBot": 8,
+      "headMarginBot": 10,
+      "parts": {
+        "head": {
+          "h": 91.8,
+          "top": 72,
+          "bottom": 163.8
+        },
+        "brief": {
+          "h": 78.3,
+          "top": 217.8,
+          "bottom": 296.1
+        },
+        "points": {
+          "h": 184.85,
+          "top": 300.1,
+          "bottom": 484.95
+        },
+        "next": {
+          "h": 20.3,
+          "top": 588.03,
+          "bottom": 608.33
+        },
+        "handling": {
+          "h": 40.6,
+          "top": 618.33,
+          "bottom": 658.93
+        },
+        "actions": {
+          "h": 68,
+          "top": 658.93,
+          "bottom": 726.93
+        },
+        "startBtn": {
+          "h": 50,
+          "top": 676.93,
+          "bottom": 726.93
+        },
+        "backBtn": {
+          "h": 44,
+          "top": 679.93,
+          "bottom": 723.93
+        }
+      },
+      "clipped": [
+        "gymkhana-start",
+        "gymkhana-back"
+      ]
+    },
+    "firefox|getaway-footage|1366x768|fallback-verdana": {
+      "browser": "firefox",
+      "recState": "empty",
+      "vehicle": "muscle",
+      "handling": "classic",
+      "mode": "getaway-footage",
+      "item": "getaway-urban-downtown",
+      "font": "fallback-verdana",
+      "vw": 1366,
+      "vh": 768,
+      "category": "getaway",
+      "ovScrollHeight": 779,
+      "ovClientHeight": 768,
+      "scroll": 11,
+      "clearance": -10.93,
+      "ovPadTop": 24,
+      "ovPadBot": 24,
+      "sheetTop": 24,
+      "sheetBottom": 754.93,
+      "sheetHeight": 730.93,
+      "sheetPadTop": 30,
+      "sheetPadBot": 28,
+      "titleMarginBot": 8,
+      "headMarginBot": 10,
+      "parts": {
+        "head": {
+          "h": 91.8,
+          "top": 72,
+          "bottom": 163.8
+        },
+        "brief": {
+          "h": 78.3,
+          "top": 217.8,
+          "bottom": 296.1
+        },
+        "points": {
+          "h": 184.85,
+          "top": 300.1,
+          "bottom": 484.95
+        },
+        "next": {
+          "h": 20.3,
+          "top": 588.03,
+          "bottom": 608.33
+        },
+        "handling": {
+          "h": 40.6,
+          "top": 618.33,
+          "bottom": 658.93
+        },
+        "actions": {
+          "h": 68,
+          "top": 658.93,
+          "bottom": 726.93
+        },
+        "startBtn": {
+          "h": 50,
+          "top": 676.93,
+          "bottom": 726.93
+        },
+        "backBtn": {
+          "h": 44,
+          "top": 679.93,
+          "bottom": 723.93
+        }
+      },
+      "clipped": []
+    },
+    "firefox|getaway-footage|1920x1080|fallback-verdana": {
+      "browser": "firefox",
+      "recState": "empty",
+      "vehicle": "muscle",
+      "handling": "classic",
+      "mode": "getaway-footage",
+      "item": "getaway-urban-downtown",
+      "font": "fallback-verdana",
+      "vw": 1920,
+      "vh": 1080,
+      "category": "getaway",
+      "ovScrollHeight": 1080,
+      "ovClientHeight": 1080,
+      "scroll": 0,
+      "clearance": 301.07,
+      "ovPadTop": 24,
+      "ovPadBot": 24,
+      "sheetTop": 174.53,
+      "sheetBottom": 905.47,
+      "sheetHeight": 730.93,
+      "sheetPadTop": 30,
+      "sheetPadBot": 28,
+      "titleMarginBot": 8,
+      "headMarginBot": 10,
+      "parts": {
+        "head": {
+          "h": 91.8,
+          "top": 222.53,
+          "bottom": 314.33
+        },
+        "brief": {
+          "h": 78.3,
+          "top": 368.33,
+          "bottom": 446.63
+        },
+        "points": {
+          "h": 184.85,
+          "top": 450.63,
+          "bottom": 635.48
+        },
+        "next": {
+          "h": 20.3,
+          "top": 738.57,
+          "bottom": 758.87
+        },
+        "handling": {
+          "h": 40.6,
+          "top": 768.87,
+          "bottom": 809.47
+        },
+        "actions": {
+          "h": 68,
+          "top": 809.47,
+          "bottom": 877.47
+        },
+        "startBtn": {
+          "h": 50,
+          "top": 827.47,
+          "bottom": 877.47
+        },
+        "backBtn": {
+          "h": 44,
+          "top": 830.47,
+          "bottom": 874.47
+        }
+      },
+      "clipped": []
+    },
+    "firefox|getaway-driver|1024x600|native": {
+      "browser": "firefox",
+      "recState": "empty",
+      "vehicle": "roadster",
+      "handling": "classic",
+      "mode": "getaway-driver",
+      "item": "getaway-driver-downtown",
+      "font": "native",
+      "vw": 1024,
+      "vh": 600,
+      "category": "getaway",
+      "ovScrollHeight": 600,
+      "ovClientHeight": 600,
+      "scroll": 0,
+      "clearance": 13.6,
+      "ovPadTop": 8,
+      "ovPadBot": 8,
+      "sheetTop": 14.8,
+      "sheetBottom": 585.2,
+      "sheetHeight": 570.4,
+      "sheetPadTop": 16,
+      "sheetPadBot": 14,
+      "titleMarginBot": 8,
+      "headMarginBot": 6,
+      "parts": {
+        "head": {
+          "h": 45.8,
+          "top": 49.8,
+          "bottom": 95.6
+        },
+        "brief": {
+          "h": 78.3,
+          "top": 142.6,
+          "bottom": 220.9
+        },
+        "points": {
+          "h": 173.4,
+          "top": 224.9,
+          "bottom": 398.3
+        },
+        "next": {
+          "h": 20.3,
+          "top": 448.3,
+          "bottom": 468.6
+        },
+        "handling": {
+          "h": 40.6,
+          "top": 470.6,
+          "bottom": 511.2
+        },
+        "actions": {
+          "h": 60,
+          "top": 511.2,
+          "bottom": 571.2
+        },
+        "startBtn": {
+          "h": 50,
+          "top": 521.2,
+          "bottom": 571.2
+        },
+        "backBtn": {
+          "h": 44,
+          "top": 524.2,
+          "bottom": 568.2
+        }
+      },
+      "clipped": []
+    },
+    "firefox|getaway-driver|1280x720|native": {
+      "browser": "firefox",
+      "recState": "empty",
+      "vehicle": "roadster",
+      "handling": "classic",
+      "mode": "getaway-driver",
+      "item": "getaway-driver-downtown",
+      "font": "native",
+      "vw": 1280,
+      "vh": 720,
+      "category": "getaway",
+      "ovScrollHeight": 763,
+      "ovClientHeight": 720,
+      "scroll": 43,
+      "clearance": -42.88,
+      "ovPadTop": 24,
+      "ovPadBot": 24,
+      "sheetTop": 24,
+      "sheetBottom": 738.88,
+      "sheetHeight": 714.88,
+      "sheetPadTop": 30,
+      "sheetPadBot": 28,
+      "titleMarginBot": 8,
+      "headMarginBot": 10,
+      "parts": {
+        "head": {
+          "h": 54.2,
+          "top": 71,
+          "bottom": 125.2
+        },
+        "brief": {
+          "h": 78.3,
+          "top": 178.2,
+          "bottom": 256.5
+        },
+        "points": {
+          "h": 224.48,
+          "top": 260.5,
+          "bottom": 484.98
+        },
+        "next": {
+          "h": 20.3,
+          "top": 571.98,
+          "bottom": 592.28
+        },
+        "handling": {
+          "h": 40.6,
+          "top": 602.28,
+          "bottom": 642.88
+        },
+        "actions": {
+          "h": 68,
+          "top": 642.88,
+          "bottom": 710.88
+        },
+        "startBtn": {
+          "h": 50,
+          "top": 660.88,
+          "bottom": 710.88
+        },
+        "backBtn": {
+          "h": 44,
+          "top": 663.88,
+          "bottom": 707.88
+        }
+      },
+      "clipped": []
+    },
+    "firefox|getaway-driver|1366x768|native": {
+      "browser": "firefox",
+      "recState": "empty",
+      "vehicle": "roadster",
+      "handling": "classic",
+      "mode": "getaway-driver",
+      "item": "getaway-driver-downtown",
+      "font": "native",
+      "vw": 1366,
+      "vh": 768,
+      "category": "getaway",
+      "ovScrollHeight": 768,
+      "ovClientHeight": 768,
+      "scroll": 0,
+      "clearance": 5.12,
+      "ovPadTop": 24,
+      "ovPadBot": 24,
+      "sheetTop": 26.55,
+      "sheetBottom": 741.43,
+      "sheetHeight": 714.88,
+      "sheetPadTop": 30,
+      "sheetPadBot": 28,
+      "titleMarginBot": 8,
+      "headMarginBot": 10,
+      "parts": {
+        "head": {
+          "h": 54.2,
+          "top": 73.55,
+          "bottom": 127.75
+        },
+        "brief": {
+          "h": 78.3,
+          "top": 180.75,
+          "bottom": 259.05
+        },
+        "points": {
+          "h": 224.48,
+          "top": 263.05,
+          "bottom": 487.53
+        },
+        "next": {
+          "h": 20.3,
+          "top": 574.53,
+          "bottom": 594.83
+        },
+        "handling": {
+          "h": 40.6,
+          "top": 604.83,
+          "bottom": 645.43
+        },
+        "actions": {
+          "h": 68,
+          "top": 645.43,
+          "bottom": 713.43
+        },
+        "startBtn": {
+          "h": 50,
+          "top": 663.43,
+          "bottom": 713.43
+        },
+        "backBtn": {
+          "h": 44,
+          "top": 666.43,
+          "bottom": 710.43
+        }
+      },
+      "clipped": []
+    },
+    "firefox|getaway-driver|1920x1080|native": {
+      "browser": "firefox",
+      "recState": "empty",
+      "vehicle": "roadster",
+      "handling": "classic",
+      "mode": "getaway-driver",
+      "item": "getaway-driver-downtown",
+      "font": "native",
+      "vw": 1920,
+      "vh": 1080,
+      "category": "getaway",
+      "ovScrollHeight": 1080,
+      "ovClientHeight": 1080,
+      "scroll": 0,
+      "clearance": 317.12,
+      "ovPadTop": 24,
+      "ovPadBot": 24,
+      "sheetTop": 182.55,
+      "sheetBottom": 897.43,
+      "sheetHeight": 714.88,
+      "sheetPadTop": 30,
+      "sheetPadBot": 28,
+      "titleMarginBot": 8,
+      "headMarginBot": 10,
+      "parts": {
+        "head": {
+          "h": 54.2,
+          "top": 229.55,
+          "bottom": 283.75
+        },
+        "brief": {
+          "h": 78.3,
+          "top": 336.75,
+          "bottom": 415.05
+        },
+        "points": {
+          "h": 224.48,
+          "top": 419.05,
+          "bottom": 643.53
+        },
+        "next": {
+          "h": 20.3,
+          "top": 730.53,
+          "bottom": 750.83
+        },
+        "handling": {
+          "h": 40.6,
+          "top": 760.83,
+          "bottom": 801.43
+        },
+        "actions": {
+          "h": 68,
+          "top": 801.43,
+          "bottom": 869.43
+        },
+        "startBtn": {
+          "h": 50,
+          "top": 819.43,
+          "bottom": 869.43
+        },
+        "backBtn": {
+          "h": 44,
+          "top": 822.43,
+          "bottom": 866.43
+        }
+      },
+      "clipped": []
+    },
+    "firefox|getaway-driver|1024x600|fallback-arial": {
+      "browser": "firefox",
+      "recState": "empty",
+      "vehicle": "roadster",
+      "handling": "classic",
+      "mode": "getaway-driver",
+      "item": "getaway-driver-downtown",
+      "font": "fallback-arial",
+      "vw": 1024,
+      "vh": 600,
+      "category": "getaway",
+      "ovScrollHeight": 600,
+      "ovClientHeight": 600,
+      "scroll": 0,
+      "clearance": 13.6,
+      "ovPadTop": 8,
+      "ovPadBot": 8,
+      "sheetTop": 14.8,
+      "sheetBottom": 585.2,
+      "sheetHeight": 570.4,
+      "sheetPadTop": 16,
+      "sheetPadBot": 14,
+      "titleMarginBot": 8,
+      "headMarginBot": 6,
+      "parts": {
+        "head": {
+          "h": 45.8,
+          "top": 50.8,
+          "bottom": 96.6
+        },
+        "brief": {
+          "h": 78.3,
+          "top": 144.6,
+          "bottom": 222.9
+        },
+        "points": {
+          "h": 173.4,
+          "top": 226.9,
+          "bottom": 400.3
+        },
+        "next": {
+          "h": 20.3,
+          "top": 449.3,
+          "bottom": 469.6
+        },
+        "handling": {
+          "h": 40.6,
+          "top": 471.6,
+          "bottom": 512.2
+        },
+        "actions": {
+          "h": 59,
+          "top": 512.2,
+          "bottom": 571.2
+        },
+        "startBtn": {
+          "h": 49,
+          "top": 522.2,
+          "bottom": 571.2
+        },
+        "backBtn": {
+          "h": 43,
+          "top": 525.2,
+          "bottom": 568.2
+        }
+      },
+      "clipped": []
+    },
+    "firefox|getaway-driver|1280x720|fallback-arial": {
+      "browser": "firefox",
+      "recState": "empty",
+      "vehicle": "roadster",
+      "handling": "classic",
+      "mode": "getaway-driver",
+      "item": "getaway-driver-downtown",
+      "font": "fallback-arial",
+      "vw": 1280,
+      "vh": 720,
+      "category": "getaway",
+      "ovScrollHeight": 762,
+      "ovClientHeight": 720,
+      "scroll": 42,
+      "clearance": -41.88,
+      "ovPadTop": 24,
+      "ovPadBot": 24,
+      "sheetTop": 24,
+      "sheetBottom": 737.88,
+      "sheetHeight": 713.88,
+      "sheetPadTop": 30,
+      "sheetPadBot": 28,
+      "titleMarginBot": 8,
+      "headMarginBot": 10,
+      "parts": {
+        "head": {
+          "h": 54.2,
+          "top": 72,
+          "bottom": 126.2
+        },
+        "brief": {
+          "h": 78.3,
+          "top": 180.2,
+          "bottom": 258.5
+        },
+        "points": {
+          "h": 224.48,
+          "top": 262.5,
+          "bottom": 486.98
+        },
+        "next": {
+          "h": 20.3,
+          "top": 571.98,
+          "bottom": 592.28
+        },
+        "handling": {
+          "h": 40.6,
+          "top": 602.28,
+          "bottom": 642.88
+        },
+        "actions": {
+          "h": 67,
+          "top": 642.88,
+          "bottom": 709.88
+        },
+        "startBtn": {
+          "h": 49,
+          "top": 660.88,
+          "bottom": 709.88
+        },
+        "backBtn": {
+          "h": 43,
+          "top": 663.88,
+          "bottom": 706.88
+        }
+      },
+      "clipped": []
+    },
+    "firefox|getaway-driver|1366x768|fallback-arial": {
+      "browser": "firefox",
+      "recState": "empty",
+      "vehicle": "roadster",
+      "handling": "classic",
+      "mode": "getaway-driver",
+      "item": "getaway-driver-downtown",
+      "font": "fallback-arial",
+      "vw": 1366,
+      "vh": 768,
+      "category": "getaway",
+      "ovScrollHeight": 768,
+      "ovClientHeight": 768,
+      "scroll": 0,
+      "clearance": 6.12,
+      "ovPadTop": 24,
+      "ovPadBot": 24,
+      "sheetTop": 27.05,
+      "sheetBottom": 740.93,
+      "sheetHeight": 713.88,
+      "sheetPadTop": 30,
+      "sheetPadBot": 28,
+      "titleMarginBot": 8,
+      "headMarginBot": 10,
+      "parts": {
+        "head": {
+          "h": 54.2,
+          "top": 75.05,
+          "bottom": 129.25
+        },
+        "brief": {
+          "h": 78.3,
+          "top": 183.25,
+          "bottom": 261.55
+        },
+        "points": {
+          "h": 224.48,
+          "top": 265.55,
+          "bottom": 490.03
+        },
+        "next": {
+          "h": 20.3,
+          "top": 575.03,
+          "bottom": 595.33
+        },
+        "handling": {
+          "h": 40.6,
+          "top": 605.33,
+          "bottom": 645.93
+        },
+        "actions": {
+          "h": 67,
+          "top": 645.93,
+          "bottom": 712.93
+        },
+        "startBtn": {
+          "h": 49,
+          "top": 663.93,
+          "bottom": 712.93
+        },
+        "backBtn": {
+          "h": 43,
+          "top": 666.93,
+          "bottom": 709.93
+        }
+      },
+      "clipped": []
+    },
+    "firefox|getaway-driver|1920x1080|fallback-arial": {
+      "browser": "firefox",
+      "recState": "empty",
+      "vehicle": "roadster",
+      "handling": "classic",
+      "mode": "getaway-driver",
+      "item": "getaway-driver-downtown",
+      "font": "fallback-arial",
+      "vw": 1920,
+      "vh": 1080,
+      "category": "getaway",
+      "ovScrollHeight": 1080,
+      "ovClientHeight": 1080,
+      "scroll": 0,
+      "clearance": 318.12,
+      "ovPadTop": 24,
+      "ovPadBot": 24,
+      "sheetTop": 183.05,
+      "sheetBottom": 896.93,
+      "sheetHeight": 713.88,
+      "sheetPadTop": 30,
+      "sheetPadBot": 28,
+      "titleMarginBot": 8,
+      "headMarginBot": 10,
+      "parts": {
+        "head": {
+          "h": 54.2,
+          "top": 231.05,
+          "bottom": 285.25
+        },
+        "brief": {
+          "h": 78.3,
+          "top": 339.25,
+          "bottom": 417.55
+        },
+        "points": {
+          "h": 224.48,
+          "top": 421.55,
+          "bottom": 646.03
+        },
+        "next": {
+          "h": 20.3,
+          "top": 731.03,
+          "bottom": 751.33
+        },
+        "handling": {
+          "h": 40.6,
+          "top": 761.33,
+          "bottom": 801.93
+        },
+        "actions": {
+          "h": 67,
+          "top": 801.93,
+          "bottom": 868.93
+        },
+        "startBtn": {
+          "h": 49,
+          "top": 819.93,
+          "bottom": 868.93
+        },
+        "backBtn": {
+          "h": 43,
+          "top": 822.93,
+          "bottom": 865.93
+        }
+      },
+      "clipped": []
+    },
+    "firefox|getaway-driver|1024x600|fallback-verdana": {
+      "browser": "firefox",
+      "recState": "empty",
+      "vehicle": "muscle",
+      "handling": "classic",
+      "mode": "getaway-driver",
+      "item": "getaway-driver-downtown",
+      "font": "fallback-verdana",
+      "vw": 1024,
+      "vh": 600,
+      "category": "getaway",
+      "ovScrollHeight": 627,
+      "ovClientHeight": 600,
+      "scroll": 27,
+      "clearance": -26.77,
+      "ovPadTop": 8,
+      "ovPadBot": 8,
+      "sheetTop": 8,
+      "sheetBottom": 618.77,
+      "sheetHeight": 610.77,
+      "sheetPadTop": 16,
+      "sheetPadBot": 14,
+      "titleMarginBot": 8,
+      "headMarginBot": 6,
+      "parts": {
+        "head": {
+          "h": 45.8,
+          "top": 44,
+          "bottom": 89.8
+        },
+        "brief": {
+          "h": 78.3,
+          "top": 137.8,
+          "bottom": 216.1
+        },
+        "points": {
+          "h": 211.77,
+          "top": 220.1,
+          "bottom": 431.87
+        },
+        "next": {
+          "h": 20.3,
+          "top": 481.87,
+          "bottom": 502.17
+        },
+        "handling": {
+          "h": 40.6,
+          "top": 504.17,
+          "bottom": 544.77
+        },
+        "actions": {
+          "h": 60,
+          "top": 544.77,
+          "bottom": 604.77
+        },
+        "startBtn": {
+          "h": 50,
+          "top": 554.77,
+          "bottom": 604.77
+        },
+        "backBtn": {
+          "h": 44,
+          "top": 557.77,
+          "bottom": 601.77
+        }
+      },
+      "clipped": [
+        "gymkhana-start",
+        "gymkhana-back"
+      ]
+    },
+    "firefox|getaway-driver|1280x720|fallback-verdana": {
+      "browser": "firefox",
+      "recState": "empty",
+      "vehicle": "roadster",
+      "handling": "classic",
+      "mode": "getaway-driver",
+      "item": "getaway-driver-downtown",
+      "font": "fallback-verdana",
+      "vw": 1280,
+      "vh": 720,
+      "category": "getaway",
+      "ovScrollHeight": 850,
+      "ovClientHeight": 720,
+      "scroll": 130,
+      "clearance": -130.4,
+      "ovPadTop": 24,
+      "ovPadBot": 24,
+      "sheetTop": 24,
+      "sheetBottom": 826.4,
+      "sheetHeight": 802.4,
+      "sheetPadTop": 30,
+      "sheetPadBot": 28,
+      "titleMarginBot": 8,
+      "headMarginBot": 10,
+      "parts": {
+        "head": {
+          "h": 91.8,
+          "top": 72,
+          "bottom": 163.8
+        },
+        "brief": {
+          "h": 104.4,
+          "top": 217.8,
+          "bottom": 322.2
+        },
+        "points": {
+          "h": 246.3,
+          "top": 326.2,
+          "bottom": 572.5
+        },
+        "next": {
+          "h": 20.3,
+          "top": 659.5,
+          "bottom": 679.8
+        },
+        "handling": {
+          "h": 40.6,
+          "top": 689.8,
+          "bottom": 730.4
+        },
+        "actions": {
+          "h": 68,
+          "top": 730.4,
+          "bottom": 798.4
+        },
+        "startBtn": {
+          "h": 50,
+          "top": 748.4,
+          "bottom": 798.4
+        },
+        "backBtn": {
+          "h": 44,
+          "top": 751.4,
+          "bottom": 795.4
+        }
+      },
+      "clipped": [
+        "gymkhana-handling",
+        "gymkhana-start",
+        "gymkhana-back"
+      ]
+    },
+    "firefox|getaway-driver|1366x768|fallback-verdana": {
+      "browser": "firefox",
+      "recState": "empty",
+      "vehicle": "roadster",
+      "handling": "classic",
+      "mode": "getaway-driver",
+      "item": "getaway-driver-downtown",
+      "font": "fallback-verdana",
+      "vw": 1366,
+      "vh": 768,
+      "category": "getaway",
+      "ovScrollHeight": 850,
+      "ovClientHeight": 768,
+      "scroll": 82,
+      "clearance": -82.4,
+      "ovPadTop": 24,
+      "ovPadBot": 24,
+      "sheetTop": 24,
+      "sheetBottom": 826.4,
+      "sheetHeight": 802.4,
+      "sheetPadTop": 30,
+      "sheetPadBot": 28,
+      "titleMarginBot": 8,
+      "headMarginBot": 10,
+      "parts": {
+        "head": {
+          "h": 91.8,
+          "top": 72,
+          "bottom": 163.8
+        },
+        "brief": {
+          "h": 104.4,
+          "top": 217.8,
+          "bottom": 322.2
+        },
+        "points": {
+          "h": 246.3,
+          "top": 326.2,
+          "bottom": 572.5
+        },
+        "next": {
+          "h": 20.3,
+          "top": 659.5,
+          "bottom": 679.8
+        },
+        "handling": {
+          "h": 40.6,
+          "top": 689.8,
+          "bottom": 730.4
+        },
+        "actions": {
+          "h": 68,
+          "top": 730.4,
+          "bottom": 798.4
+        },
+        "startBtn": {
+          "h": 50,
+          "top": 748.4,
+          "bottom": 798.4
+        },
+        "backBtn": {
+          "h": 44,
+          "top": 751.4,
+          "bottom": 795.4
+        }
+      },
+      "clipped": [
+        "gymkhana-start",
+        "gymkhana-back"
+      ]
+    },
+    "firefox|getaway-driver|1920x1080|fallback-verdana": {
+      "browser": "firefox",
+      "recState": "empty",
+      "vehicle": "roadster",
+      "handling": "classic",
+      "mode": "getaway-driver",
+      "item": "getaway-driver-downtown",
+      "font": "fallback-verdana",
+      "vw": 1920,
+      "vh": 1080,
+      "category": "getaway",
+      "ovScrollHeight": 1080,
+      "ovClientHeight": 1080,
+      "scroll": 0,
+      "clearance": 229.6,
+      "ovPadTop": 24,
+      "ovPadBot": 24,
+      "sheetTop": 138.8,
+      "sheetBottom": 941.2,
+      "sheetHeight": 802.4,
+      "sheetPadTop": 30,
+      "sheetPadBot": 28,
+      "titleMarginBot": 8,
+      "headMarginBot": 10,
+      "parts": {
+        "head": {
+          "h": 91.8,
+          "top": 186.8,
+          "bottom": 278.6
+        },
+        "brief": {
+          "h": 104.4,
+          "top": 332.6,
+          "bottom": 437
+        },
+        "points": {
+          "h": 246.3,
+          "top": 441,
+          "bottom": 687.3
+        },
+        "next": {
+          "h": 20.3,
+          "top": 774.3,
+          "bottom": 794.6
+        },
+        "handling": {
+          "h": 40.6,
+          "top": 804.6,
+          "bottom": 845.2
+        },
+        "actions": {
+          "h": 68,
+          "top": 845.2,
+          "bottom": 913.2
+        },
+        "startBtn": {
+          "h": 50,
+          "top": 863.2,
+          "bottom": 913.2
+        },
+        "backBtn": {
+          "h": 44,
+          "top": 866.2,
+          "bottom": 910.2
+        }
+      },
+      "clipped": []
+    }
+  },
+  "sampleOverflows": [
+    {
+      "browser": "chromium",
+      "recState": "empty",
+      "vehicle": "muscle",
+      "handling": "classic",
+      "mode": "gymkhana",
+      "item": "precision-180",
+      "font": "fallback-verdana",
+      "vw": 1024,
+      "vh": 600,
+      "category": "gymkhana",
+      "ovScrollHeight": 617,
+      "ovClientHeight": 600,
+      "scroll": 17,
+      "clearance": -16.88,
+      "ovPadTop": 24,
+      "ovPadBot": 24,
+      "sheetTop": 24,
+      "sheetBottom": 592.88,
+      "sheetHeight": 568.88,
+      "sheetPadTop": 22,
+      "sheetPadBot": 18,
+      "titleMarginBot": 8,
+      "headMarginBot": 6,
+      "parts": {
+        "head": {
+          "h": 45.8,
+          "top": 64,
+          "bottom": 109.8
+        },
+        "brief": {
+          "h": 78.28,
+          "top": 199.8,
+          "bottom": 278.08
+        },
+        "points": {
+          "h": 95.69,
+          "top": 282.08,
+          "bottom": 377.77
+        },
+        "next": {
+          "h": 20.3,
+          "top": 443.98,
+          "bottom": 464.28
+        },
+        "handling": {
+          "h": 40.59,
+          "top": 466.28,
+          "bottom": 506.88
+        },
+        "actions": {
+          "h": 68,
+          "top": 506.88,
+          "bottom": 574.88
+        },
+        "startBtn": {
+          "h": 50,
+          "top": 524.88,
+          "bottom": 574.88
+        },
+        "backBtn": {
+          "h": 44,
+          "top": 527.88,
+          "bottom": 571.88
+        }
+      },
+      "clipped": []
+    },
+    {
+      "browser": "chromium",
+      "recState": "empty",
+      "vehicle": "muscle",
+      "handling": "classic",
+      "mode": "getaway-footage",
+      "item": "getaway-urban-downtown",
+      "font": "fallback-verdana",
+      "vw": 1024,
+      "vh": 600,
+      "category": "getaway",
+      "ovScrollHeight": 602,
+      "ovClientHeight": 600,
+      "scroll": 2,
+      "clearance": -1.63,
+      "ovPadTop": 8,
+      "ovPadBot": 8,
+      "sheetTop": 8,
+      "sheetBottom": 593.63,
+      "sheetHeight": 585.63,
+      "sheetPadTop": 16,
+      "sheetPadBot": 14,
+      "titleMarginBot": 8,
+      "headMarginBot": 6,
+      "parts": {
+        "head": {
+          "h": 45.8,
+          "top": 44,
+          "bottom": 89.8
+        },
+        "brief": {
+          "h": 78.28,
+          "top": 137.8,
+          "bottom": 216.08
+        },
+        "points": {
+          "h": 170.44,
+          "top": 220.08,
+          "bottom": 390.52
+        },
+        "next": {
+          "h": 20.3,
+          "top": 456.73,
+          "bottom": 477.03
+        },
+        "handling": {
+          "h": 40.59,
+          "top": 479.03,
+          "bottom": 519.63
+        },
+        "actions": {
+          "h": 60,
+          "top": 519.63,
+          "bottom": 579.63
+        },
+        "startBtn": {
+          "h": 50,
+          "top": 529.63,
+          "bottom": 579.63
+        },
+        "backBtn": {
+          "h": 44,
+          "top": 532.63,
+          "bottom": 576.63
+        }
+      },
+      "clipped": []
+    },
+    {
+      "browser": "chromium",
+      "recState": "empty",
+      "vehicle": "muscle",
+      "handling": "classic",
+      "mode": "getaway-footage",
+      "item": "getaway-urban-downtown",
+      "font": "fallback-verdana",
+      "vw": 1280,
+      "vh": 720,
+      "category": "getaway",
+      "ovScrollHeight": 777,
+      "ovClientHeight": 720,
+      "scroll": 57,
+      "clearance": -56.98,
+      "ovPadTop": 24,
+      "ovPadBot": 24,
+      "sheetTop": 24,
+      "sheetBottom": 752.98,
+      "sheetHeight": 728.98,
+      "sheetPadTop": 30,
+      "sheetPadBot": 28,
+      "titleMarginBot": 8,
+      "headMarginBot": 10,
+      "parts": {
+        "head": {
+          "h": 91.78,
+          "top": 72,
+          "bottom": 163.78
+        },
+        "brief": {
+          "h": 78.28,
+          "top": 217.78,
+          "bottom": 296.06
+        },
+        "points": {
+          "h": 182.81,
+          "top": 300.06,
+          "bottom": 482.88
+        },
+        "next": {
+          "h": 20.3,
+          "top": 586.09,
+          "bottom": 606.39
+        },
+        "handling": {
+          "h": 40.59,
+          "top": 616.39,
+          "bottom": 656.98
+        },
+        "actions": {
+          "h": 68,
+          "top": 656.98,
+          "bottom": 724.98
+        },
+        "startBtn": {
+          "h": 50,
+          "top": 674.98,
+          "bottom": 724.98
+        },
+        "backBtn": {
+          "h": 44,
+          "top": 677.98,
+          "bottom": 721.98
+        }
+      },
+      "clipped": [
+        "gymkhana-start",
+        "gymkhana-back"
+      ]
+    },
+    {
+      "browser": "chromium",
+      "recState": "empty",
+      "vehicle": "muscle",
+      "handling": "classic",
+      "mode": "getaway-footage",
+      "item": "getaway-urban-downtown",
+      "font": "fallback-verdana",
+      "vw": 1366,
+      "vh": 768,
+      "category": "getaway",
+      "ovScrollHeight": 777,
+      "ovClientHeight": 768,
+      "scroll": 9,
+      "clearance": -8.98,
+      "ovPadTop": 24,
+      "ovPadBot": 24,
+      "sheetTop": 24,
+      "sheetBottom": 752.98,
+      "sheetHeight": 728.98,
+      "sheetPadTop": 30,
+      "sheetPadBot": 28,
+      "titleMarginBot": 8,
+      "headMarginBot": 10,
+      "parts": {
+        "head": {
+          "h": 91.78,
+          "top": 72,
+          "bottom": 163.78
+        },
+        "brief": {
+          "h": 78.28,
+          "top": 217.78,
+          "bottom": 296.06
+        },
+        "points": {
+          "h": 182.81,
+          "top": 300.06,
+          "bottom": 482.88
+        },
+        "next": {
+          "h": 20.3,
+          "top": 586.09,
+          "bottom": 606.39
+        },
+        "handling": {
+          "h": 40.59,
+          "top": 616.39,
+          "bottom": 656.98
+        },
+        "actions": {
+          "h": 68,
+          "top": 656.98,
+          "bottom": 724.98
+        },
+        "startBtn": {
+          "h": 50,
+          "top": 674.98,
+          "bottom": 724.98
+        },
+        "backBtn": {
+          "h": 44,
+          "top": 677.98,
+          "bottom": 721.98
+        }
+      },
+      "clipped": []
+    },
+    {
+      "browser": "chromium",
+      "recState": "empty",
+      "vehicle": "muscle",
+      "handling": "classic",
+      "mode": "getaway-footage",
+      "item": "getaway-urban-industrial",
+      "font": "fallback-verdana",
+      "vw": 1024,
+      "vh": 600,
+      "category": "getaway",
+      "ovScrollHeight": 602,
+      "ovClientHeight": 600,
+      "scroll": 2,
+      "clearance": -1.63,
+      "ovPadTop": 8,
+      "ovPadBot": 8,
+      "sheetTop": 8,
+      "sheetBottom": 593.63,
+      "sheetHeight": 585.63,
+      "sheetPadTop": 16,
+      "sheetPadBot": 14,
+      "titleMarginBot": 8,
+      "headMarginBot": 6,
+      "parts": {
+        "head": {
+          "h": 45.8,
+          "top": 44,
+          "bottom": 89.8
+        },
+        "brief": {
+          "h": 78.28,
+          "top": 137.8,
+          "bottom": 216.08
+        },
+        "points": {
+          "h": 170.44,
+          "top": 220.08,
+          "bottom": 390.52
+        },
+        "next": {
+          "h": 20.3,
+          "top": 456.73,
+          "bottom": 477.03
+        },
+        "handling": {
+          "h": 40.59,
+          "top": 479.03,
+          "bottom": 519.63
+        },
+        "actions": {
+          "h": 60,
+          "top": 519.63,
+          "bottom": 579.63
+        },
+        "startBtn": {
+          "h": 50,
+          "top": 529.63,
+          "bottom": 579.63
+        },
+        "backBtn": {
+          "h": 44,
+          "top": 532.63,
+          "bottom": 576.63
+        }
+      },
+      "clipped": []
+    },
+    {
+      "browser": "chromium",
+      "recState": "empty",
+      "vehicle": "muscle",
+      "handling": "classic",
+      "mode": "getaway-footage",
+      "item": "getaway-urban-industrial",
+      "font": "fallback-verdana",
+      "vw": 1280,
+      "vh": 720,
+      "category": "getaway",
+      "ovScrollHeight": 777,
+      "ovClientHeight": 720,
+      "scroll": 57,
+      "clearance": -56.98,
+      "ovPadTop": 24,
+      "ovPadBot": 24,
+      "sheetTop": 24,
+      "sheetBottom": 752.98,
+      "sheetHeight": 728.98,
+      "sheetPadTop": 30,
+      "sheetPadBot": 28,
+      "titleMarginBot": 8,
+      "headMarginBot": 10,
+      "parts": {
+        "head": {
+          "h": 91.78,
+          "top": 72,
+          "bottom": 163.78
+        },
+        "brief": {
+          "h": 78.28,
+          "top": 217.78,
+          "bottom": 296.06
+        },
+        "points": {
+          "h": 182.81,
+          "top": 300.06,
+          "bottom": 482.88
+        },
+        "next": {
+          "h": 20.3,
+          "top": 586.09,
+          "bottom": 606.39
+        },
+        "handling": {
+          "h": 40.59,
+          "top": 616.39,
+          "bottom": 656.98
+        },
+        "actions": {
+          "h": 68,
+          "top": 656.98,
+          "bottom": 724.98
+        },
+        "startBtn": {
+          "h": 50,
+          "top": 674.98,
+          "bottom": 724.98
+        },
+        "backBtn": {
+          "h": 44,
+          "top": 677.98,
+          "bottom": 721.98
+        }
+      },
+      "clipped": [
+        "gymkhana-start",
+        "gymkhana-back"
+      ]
+    },
+    {
+      "browser": "chromium",
+      "recState": "empty",
+      "vehicle": "muscle",
+      "handling": "classic",
+      "mode": "getaway-footage",
+      "item": "getaway-urban-industrial",
+      "font": "fallback-verdana",
+      "vw": 1366,
+      "vh": 768,
+      "category": "getaway",
+      "ovScrollHeight": 777,
+      "ovClientHeight": 768,
+      "scroll": 9,
+      "clearance": -8.98,
+      "ovPadTop": 24,
+      "ovPadBot": 24,
+      "sheetTop": 24,
+      "sheetBottom": 752.98,
+      "sheetHeight": 728.98,
+      "sheetPadTop": 30,
+      "sheetPadBot": 28,
+      "titleMarginBot": 8,
+      "headMarginBot": 10,
+      "parts": {
+        "head": {
+          "h": 91.78,
+          "top": 72,
+          "bottom": 163.78
+        },
+        "brief": {
+          "h": 78.28,
+          "top": 217.78,
+          "bottom": 296.06
+        },
+        "points": {
+          "h": 182.81,
+          "top": 300.06,
+          "bottom": 482.88
+        },
+        "next": {
+          "h": 20.3,
+          "top": 586.09,
+          "bottom": 606.39
+        },
+        "handling": {
+          "h": 40.59,
+          "top": 616.39,
+          "bottom": 656.98
+        },
+        "actions": {
+          "h": 68,
+          "top": 656.98,
+          "bottom": 724.98
+        },
+        "startBtn": {
+          "h": 50,
+          "top": 674.98,
+          "bottom": 724.98
+        },
+        "backBtn": {
+          "h": 44,
+          "top": 677.98,
+          "bottom": 721.98
+        }
+      },
+      "clipped": []
+    },
+    {
+      "browser": "chromium",
+      "recState": "empty",
+      "vehicle": "muscle",
+      "handling": "classic",
+      "mode": "getaway-driver",
+      "item": "getaway-driver-downtown",
+      "font": "native",
+      "vw": 1280,
+      "vh": 720,
+      "category": "getaway",
+      "ovScrollHeight": 743,
+      "ovClientHeight": 720,
+      "scroll": 23,
+      "clearance": -22.5,
+      "ovPadTop": 24,
+      "ovPadBot": 24,
+      "sheetTop": 24,
+      "sheetBottom": 718.5,
+      "sheetHeight": 694.5,
+      "sheetPadTop": 30,
+      "sheetPadBot": 28,
+      "titleMarginBot": 8,
+      "headMarginBot": 10,
+      "parts": {
+        "head": {
+          "h": 54.19,
+          "top": 71,
+          "bottom": 125.19
+        },
+        "brief": {
+          "h": 78.28,
+          "top": 178.19,
+          "bottom": 256.47
+        },
+        "points": {
+          "h": 224.44,
+          "top": 260.47,
+          "bottom": 484.91
+        },
+        "next": {
+          "h": 20.3,
+          "top": 571.91,
+          "bottom": 592.2
+        },
+        "handling": {
+          "h": 20.3,
+          "top": 602.2,
+          "bottom": 622.5
+        },
+        "actions": {
+          "h": 68,
+          "top": 622.5,
+          "bottom": 690.5
+        },
+        "startBtn": {
+          "h": 50,
+          "top": 640.5,
+          "bottom": 690.5
+        },
+        "backBtn": {
+          "h": 44,
+          "top": 643.5,
+          "bottom": 687.5
+        }
+      },
+      "clipped": []
+    },
+    {
+      "browser": "chromium",
+      "recState": "empty",
+      "vehicle": "muscle",
+      "handling": "classic",
+      "mode": "getaway-driver",
+      "item": "getaway-driver-downtown",
+      "font": "fallback-arial",
+      "vw": 1280,
+      "vh": 720,
+      "category": "getaway",
+      "ovScrollHeight": 739,
+      "ovClientHeight": 720,
+      "scroll": 19,
+      "clearance": -18.5,
+      "ovPadTop": 24,
+      "ovPadBot": 24,
+      "sheetTop": 24,
+      "sheetBottom": 714.5,
+      "sheetHeight": 690.5,
+      "sheetPadTop": 30,
+      "sheetPadBot": 28,
+      "titleMarginBot": 8,
+      "headMarginBot": 10,
+      "parts": {
+        "head": {
+          "h": 54.19,
+          "top": 71,
+          "bottom": 125.19
+        },
+        "brief": {
+          "h": 78.28,
+          "top": 178.19,
+          "bottom": 256.47
+        },
+        "points": {
+          "h": 224.44,
+          "top": 260.47,
+          "bottom": 484.91
+        },
+        "next": {
+          "h": 20.3,
+          "top": 568.91,
+          "bottom": 589.2
+        },
+        "handling": {
+          "h": 20.3,
+          "top": 599.2,
+          "bottom": 619.5
+        },
+        "actions": {
+          "h": 67,
+          "top": 619.5,
+          "bottom": 686.5
+        },
+        "startBtn": {
+          "h": 49,
+          "top": 637.5,
+          "bottom": 686.5
+        },
+        "backBtn": {
+          "h": 43,
+          "top": 640.5,
+          "bottom": 683.5
+        }
+      },
+      "clipped": []
+    },
+    {
+      "browser": "chromium",
+      "recState": "empty",
+      "vehicle": "muscle",
+      "handling": "classic",
+      "mode": "getaway-driver",
+      "item": "getaway-driver-downtown",
+      "font": "fallback-verdana",
+      "vw": 1024,
+      "vh": 600,
+      "category": "getaway",
+      "ovScrollHeight": 624,
+      "ovClientHeight": 600,
+      "scroll": 24,
+      "clearance": -24.28,
+      "ovPadTop": 8,
+      "ovPadBot": 8,
+      "sheetTop": 8,
+      "sheetBottom": 616.28,
+      "sheetHeight": 608.28,
+      "sheetPadTop": 16,
+      "sheetPadBot": 14,
+      "titleMarginBot": 8,
+      "headMarginBot": 6,
+      "parts": {
+        "head": {
+          "h": 45.8,
+          "top": 44,
+          "bottom": 89.8
+        },
+        "brief": {
+          "h": 78.28,
+          "top": 137.8,
+          "bottom": 216.08
+        },
+        "points": {
+          "h": 209.31,
+          "top": 220.08,
+          "bottom": 429.39
+        },
+        "next": {
+          "h": 20.3,
+          "top": 479.39,
+          "bottom": 499.69
+        },
+        "handling": {
+          "h": 40.59,
+          "top": 501.69,
+          "bottom": 542.28
+        },
+        "actions": {
+          "h": 60,
+          "top": 542.28,
+          "bottom": 602.28
+        },
+        "startBtn": {
+          "h": 50,
+          "top": 552.28,
+          "bottom": 602.28
+        },
+        "backBtn": {
+          "h": 44,
+          "top": 555.28,
+          "bottom": 599.28
+        }
+      },
+      "clipped": [
+        "gymkhana-start"
+      ]
+    },
+    {
+      "browser": "chromium",
+      "recState": "empty",
+      "vehicle": "muscle",
+      "handling": "classic",
+      "mode": "getaway-driver",
+      "item": "getaway-driver-downtown",
+      "font": "fallback-verdana",
+      "vw": 1280,
+      "vh": 720,
+      "category": "getaway",
+      "ovScrollHeight": 810,
+      "ovClientHeight": 720,
+      "scroll": 90,
+      "clearance": -90.2,
+      "ovPadTop": 24,
+      "ovPadBot": 24,
+      "sheetTop": 24,
+      "sheetBottom": 786.2,
+      "sheetHeight": 762.2,
+      "sheetPadTop": 30,
+      "sheetPadBot": 28,
+      "titleMarginBot": 8,
+      "headMarginBot": 10,
+      "parts": {
+        "head": {
+          "h": 54.19,
+          "top": 72,
+          "bottom": 126.19
+        },
+        "brief": {
+          "h": 104.38,
+          "top": 180.19,
+          "bottom": 284.56
+        },
+        "points": {
+          "h": 243.75,
+          "top": 288.56,
+          "bottom": 532.31
+        },
+        "next": {
+          "h": 20.3,
+          "top": 619.31,
+          "bottom": 639.61
+        },
+        "handling": {
+          "h": 40.59,
+          "top": 649.61,
+          "bottom": 690.2
+        },
+        "actions": {
+          "h": 68,
+          "top": 690.2,
+          "bottom": 758.2
+        },
+        "startBtn": {
+          "h": 50,
+          "top": 708.2,
+          "bottom": 758.2
+        },
+        "backBtn": {
+          "h": 44,
+          "top": 711.2,
+          "bottom": 755.2
+        }
+      },
+      "clipped": [
+        "gymkhana-start",
+        "gymkhana-back"
+      ]
+    },
+    {
+      "browser": "chromium",
+      "recState": "empty",
+      "vehicle": "muscle",
+      "handling": "classic",
+      "mode": "getaway-driver",
+      "item": "getaway-driver-downtown",
+      "font": "fallback-verdana",
+      "vw": 1366,
+      "vh": 768,
+      "category": "getaway",
+      "ovScrollHeight": 810,
+      "ovClientHeight": 768,
+      "scroll": 42,
+      "clearance": -42.2,
+      "ovPadTop": 24,
+      "ovPadBot": 24,
+      "sheetTop": 24,
+      "sheetBottom": 786.2,
+      "sheetHeight": 762.2,
+      "sheetPadTop": 30,
+      "sheetPadBot": 28,
+      "titleMarginBot": 8,
+      "headMarginBot": 10,
+      "parts": {
+        "head": {
+          "h": 54.19,
+          "top": 72,
+          "bottom": 126.19
+        },
+        "brief": {
+          "h": 104.38,
+          "top": 180.19,
+          "bottom": 284.56
+        },
+        "points": {
+          "h": 243.75,
+          "top": 288.56,
+          "bottom": 532.31
+        },
+        "next": {
+          "h": 20.3,
+          "top": 619.31,
+          "bottom": 639.61
+        },
+        "handling": {
+          "h": 40.59,
+          "top": 649.61,
+          "bottom": 690.2
+        },
+        "actions": {
+          "h": 68,
+          "top": 690.2,
+          "bottom": 758.2
+        },
+        "startBtn": {
+          "h": 50,
+          "top": 708.2,
+          "bottom": 758.2
+        },
+        "backBtn": {
+          "h": 44,
+          "top": 711.2,
+          "bottom": 755.2
+        }
+      },
+      "clipped": []
+    },
+    {
+      "browser": "chromium",
+      "recState": "empty",
+      "vehicle": "muscle",
+      "handling": "revised",
+      "mode": "gymkhana",
+      "item": "precision-180",
+      "font": "fallback-verdana",
+      "vw": 1024,
+      "vh": 600,
+      "category": "gymkhana",
+      "ovScrollHeight": 617,
+      "ovClientHeight": 600,
+      "scroll": 17,
+      "clearance": -16.88,
+      "ovPadTop": 24,
+      "ovPadBot": 24,
+      "sheetTop": 24,
+      "sheetBottom": 592.88,
+      "sheetHeight": 568.88,
+      "sheetPadTop": 22,
+      "sheetPadBot": 18,
+      "titleMarginBot": 8,
+      "headMarginBot": 6,
+      "parts": {
+        "head": {
+          "h": 45.8,
+          "top": 64,
+          "bottom": 109.8
+        },
+        "brief": {
+          "h": 78.28,
+          "top": 199.8,
+          "bottom": 278.08
+        },
+        "points": {
+          "h": 95.69,
+          "top": 282.08,
+          "bottom": 377.77
+        },
+        "next": {
+          "h": 20.3,
+          "top": 443.98,
+          "bottom": 464.28
+        },
+        "handling": {
+          "h": 40.59,
+          "top": 466.28,
+          "bottom": 506.88
+        },
+        "actions": {
+          "h": 68,
+          "top": 506.88,
+          "bottom": 574.88
+        },
+        "startBtn": {
+          "h": 50,
+          "top": 524.88,
+          "bottom": 574.88
+        },
+        "backBtn": {
+          "h": 44,
+          "top": 527.88,
+          "bottom": 571.88
+        }
+      },
+      "clipped": []
+    },
+    {
+      "browser": "chromium",
+      "recState": "empty",
+      "vehicle": "muscle",
+      "handling": "revised",
+      "mode": "getaway-footage",
+      "item": "getaway-urban-downtown",
+      "font": "fallback-verdana",
+      "vw": 1280,
+      "vh": 720,
+      "category": "getaway",
+      "ovScrollHeight": 777,
+      "ovClientHeight": 720,
+      "scroll": 57,
+      "clearance": -56.98,
+      "ovPadTop": 24,
+      "ovPadBot": 24,
+      "sheetTop": 24,
+      "sheetBottom": 752.98,
+      "sheetHeight": 728.98,
+      "sheetPadTop": 30,
+      "sheetPadBot": 28,
+      "titleMarginBot": 8,
+      "headMarginBot": 10,
+      "parts": {
+        "head": {
+          "h": 91.78,
+          "top": 72,
+          "bottom": 163.78
+        },
+        "brief": {
+          "h": 78.28,
+          "top": 217.78,
+          "bottom": 296.06
+        },
+        "points": {
+          "h": 182.81,
+          "top": 300.06,
+          "bottom": 482.88
+        },
+        "next": {
+          "h": 20.3,
+          "top": 586.09,
+          "bottom": 606.39
+        },
+        "handling": {
+          "h": 40.59,
+          "top": 616.39,
+          "bottom": 656.98
+        },
+        "actions": {
+          "h": 68,
+          "top": 656.98,
+          "bottom": 724.98
+        },
+        "startBtn": {
+          "h": 50,
+          "top": 674.98,
+          "bottom": 724.98
+        },
+        "backBtn": {
+          "h": 44,
+          "top": 677.98,
+          "bottom": 721.98
+        }
+      },
+      "clipped": [
+        "gymkhana-start",
+        "gymkhana-back"
+      ]
+    },
+    {
+      "browser": "chromium",
+      "recState": "empty",
+      "vehicle": "muscle",
+      "handling": "revised",
+      "mode": "getaway-footage",
+      "item": "getaway-urban-downtown",
+      "font": "fallback-verdana",
+      "vw": 1366,
+      "vh": 768,
+      "category": "getaway",
+      "ovScrollHeight": 777,
+      "ovClientHeight": 768,
+      "scroll": 9,
+      "clearance": -8.98,
+      "ovPadTop": 24,
+      "ovPadBot": 24,
+      "sheetTop": 24,
+      "sheetBottom": 752.98,
+      "sheetHeight": 728.98,
+      "sheetPadTop": 30,
+      "sheetPadBot": 28,
+      "titleMarginBot": 8,
+      "headMarginBot": 10,
+      "parts": {
+        "head": {
+          "h": 91.78,
+          "top": 72,
+          "bottom": 163.78
+        },
+        "brief": {
+          "h": 78.28,
+          "top": 217.78,
+          "bottom": 296.06
+        },
+        "points": {
+          "h": 182.81,
+          "top": 300.06,
+          "bottom": 482.88
+        },
+        "next": {
+          "h": 20.3,
+          "top": 586.09,
+          "bottom": 606.39
+        },
+        "handling": {
+          "h": 40.59,
+          "top": 616.39,
+          "bottom": 656.98
+        },
+        "actions": {
+          "h": 68,
+          "top": 656.98,
+          "bottom": 724.98
+        },
+        "startBtn": {
+          "h": 50,
+          "top": 674.98,
+          "bottom": 724.98
+        },
+        "backBtn": {
+          "h": 44,
+          "top": 677.98,
+          "bottom": 721.98
+        }
+      },
+      "clipped": []
+    },
+    {
+      "browser": "chromium",
+      "recState": "empty",
+      "vehicle": "muscle",
+      "handling": "revised",
+      "mode": "getaway-footage",
+      "item": "getaway-urban-industrial",
+      "font": "fallback-verdana",
+      "vw": 1280,
+      "vh": 720,
+      "category": "getaway",
+      "ovScrollHeight": 777,
+      "ovClientHeight": 720,
+      "scroll": 57,
+      "clearance": -56.98,
+      "ovPadTop": 24,
+      "ovPadBot": 24,
+      "sheetTop": 24,
+      "sheetBottom": 752.98,
+      "sheetHeight": 728.98,
+      "sheetPadTop": 30,
+      "sheetPadBot": 28,
+      "titleMarginBot": 8,
+      "headMarginBot": 10,
+      "parts": {
+        "head": {
+          "h": 91.78,
+          "top": 72,
+          "bottom": 163.78
+        },
+        "brief": {
+          "h": 78.28,
+          "top": 217.78,
+          "bottom": 296.06
+        },
+        "points": {
+          "h": 182.81,
+          "top": 300.06,
+          "bottom": 482.88
+        },
+        "next": {
+          "h": 20.3,
+          "top": 586.09,
+          "bottom": 606.39
+        },
+        "handling": {
+          "h": 40.59,
+          "top": 616.39,
+          "bottom": 656.98
+        },
+        "actions": {
+          "h": 68,
+          "top": 656.98,
+          "bottom": 724.98
+        },
+        "startBtn": {
+          "h": 50,
+          "top": 674.98,
+          "bottom": 724.98
+        },
+        "backBtn": {
+          "h": 44,
+          "top": 677.98,
+          "bottom": 721.98
+        }
+      },
+      "clipped": [
+        "gymkhana-start",
+        "gymkhana-back"
+      ]
+    },
+    {
+      "browser": "chromium",
+      "recState": "empty",
+      "vehicle": "muscle",
+      "handling": "revised",
+      "mode": "getaway-footage",
+      "item": "getaway-urban-industrial",
+      "font": "fallback-verdana",
+      "vw": 1366,
+      "vh": 768,
+      "category": "getaway",
+      "ovScrollHeight": 777,
+      "ovClientHeight": 768,
+      "scroll": 9,
+      "clearance": -8.98,
+      "ovPadTop": 24,
+      "ovPadBot": 24,
+      "sheetTop": 24,
+      "sheetBottom": 752.98,
+      "sheetHeight": 728.98,
+      "sheetPadTop": 30,
+      "sheetPadBot": 28,
+      "titleMarginBot": 8,
+      "headMarginBot": 10,
+      "parts": {
+        "head": {
+          "h": 91.78,
+          "top": 72,
+          "bottom": 163.78
+        },
+        "brief": {
+          "h": 78.28,
+          "top": 217.78,
+          "bottom": 296.06
+        },
+        "points": {
+          "h": 182.81,
+          "top": 300.06,
+          "bottom": 482.88
+        },
+        "next": {
+          "h": 20.3,
+          "top": 586.09,
+          "bottom": 606.39
+        },
+        "handling": {
+          "h": 40.59,
+          "top": 616.39,
+          "bottom": 656.98
+        },
+        "actions": {
+          "h": 68,
+          "top": 656.98,
+          "bottom": 724.98
+        },
+        "startBtn": {
+          "h": 50,
+          "top": 674.98,
+          "bottom": 724.98
+        },
+        "backBtn": {
+          "h": 44,
+          "top": 677.98,
+          "bottom": 721.98
+        }
+      },
+      "clipped": []
+    },
+    {
+      "browser": "chromium",
+      "recState": "empty",
+      "vehicle": "muscle",
+      "handling": "revised",
+      "mode": "getaway-driver",
+      "item": "getaway-driver-downtown",
+      "font": "native",
+      "vw": 1280,
+      "vh": 720,
+      "category": "getaway",
+      "ovScrollHeight": 743,
+      "ovClientHeight": 720,
+      "scroll": 23,
+      "clearance": -22.5,
+      "ovPadTop": 24,
+      "ovPadBot": 24,
+      "sheetTop": 24,
+      "sheetBottom": 718.5,
+      "sheetHeight": 694.5,
+      "sheetPadTop": 30,
+      "sheetPadBot": 28,
+      "titleMarginBot": 8,
+      "headMarginBot": 10,
+      "parts": {
+        "head": {
+          "h": 54.19,
+          "top": 71,
+          "bottom": 125.19
+        },
+        "brief": {
+          "h": 78.28,
+          "top": 178.19,
+          "bottom": 256.47
+        },
+        "points": {
+          "h": 224.44,
+          "top": 260.47,
+          "bottom": 484.91
+        },
+        "next": {
+          "h": 20.3,
+          "top": 571.91,
+          "bottom": 592.2
+        },
+        "handling": {
+          "h": 20.3,
+          "top": 602.2,
+          "bottom": 622.5
+        },
+        "actions": {
+          "h": 68,
+          "top": 622.5,
+          "bottom": 690.5
+        },
+        "startBtn": {
+          "h": 50,
+          "top": 640.5,
+          "bottom": 690.5
+        },
+        "backBtn": {
+          "h": 44,
+          "top": 643.5,
+          "bottom": 687.5
+        }
+      },
+      "clipped": []
+    },
+    {
+      "browser": "chromium",
+      "recState": "empty",
+      "vehicle": "muscle",
+      "handling": "revised",
+      "mode": "getaway-driver",
+      "item": "getaway-driver-downtown",
+      "font": "fallback-arial",
+      "vw": 1280,
+      "vh": 720,
+      "category": "getaway",
+      "ovScrollHeight": 739,
+      "ovClientHeight": 720,
+      "scroll": 19,
+      "clearance": -18.5,
+      "ovPadTop": 24,
+      "ovPadBot": 24,
+      "sheetTop": 24,
+      "sheetBottom": 714.5,
+      "sheetHeight": 690.5,
+      "sheetPadTop": 30,
+      "sheetPadBot": 28,
+      "titleMarginBot": 8,
+      "headMarginBot": 10,
+      "parts": {
+        "head": {
+          "h": 54.19,
+          "top": 71,
+          "bottom": 125.19
+        },
+        "brief": {
+          "h": 78.28,
+          "top": 178.19,
+          "bottom": 256.47
+        },
+        "points": {
+          "h": 224.44,
+          "top": 260.47,
+          "bottom": 484.91
+        },
+        "next": {
+          "h": 20.3,
+          "top": 568.91,
+          "bottom": 589.2
+        },
+        "handling": {
+          "h": 20.3,
+          "top": 599.2,
+          "bottom": 619.5
+        },
+        "actions": {
+          "h": 67,
+          "top": 619.5,
+          "bottom": 686.5
+        },
+        "startBtn": {
+          "h": 49,
+          "top": 637.5,
+          "bottom": 686.5
+        },
+        "backBtn": {
+          "h": 43,
+          "top": 640.5,
+          "bottom": 683.5
+        }
+      },
+      "clipped": []
+    },
+    {
+      "browser": "chromium",
+      "recState": "empty",
+      "vehicle": "muscle",
+      "handling": "revised",
+      "mode": "getaway-driver",
+      "item": "getaway-driver-downtown",
+      "font": "fallback-verdana",
+      "vw": 1024,
+      "vh": 600,
+      "category": "getaway",
+      "ovScrollHeight": 624,
+      "ovClientHeight": 600,
+      "scroll": 24,
+      "clearance": -24.28,
+      "ovPadTop": 8,
+      "ovPadBot": 8,
+      "sheetTop": 8,
+      "sheetBottom": 616.28,
+      "sheetHeight": 608.28,
+      "sheetPadTop": 16,
+      "sheetPadBot": 14,
+      "titleMarginBot": 8,
+      "headMarginBot": 6,
+      "parts": {
+        "head": {
+          "h": 45.8,
+          "top": 44,
+          "bottom": 89.8
+        },
+        "brief": {
+          "h": 78.28,
+          "top": 137.8,
+          "bottom": 216.08
+        },
+        "points": {
+          "h": 209.31,
+          "top": 220.08,
+          "bottom": 429.39
+        },
+        "next": {
+          "h": 20.3,
+          "top": 479.39,
+          "bottom": 499.69
+        },
+        "handling": {
+          "h": 40.59,
+          "top": 501.69,
+          "bottom": 542.28
+        },
+        "actions": {
+          "h": 60,
+          "top": 542.28,
+          "bottom": 602.28
+        },
+        "startBtn": {
+          "h": 50,
+          "top": 552.28,
+          "bottom": 602.28
+        },
+        "backBtn": {
+          "h": 44,
+          "top": 555.28,
+          "bottom": 599.28
+        }
+      },
+      "clipped": [
+        "gymkhana-start"
+      ]
+    }
+  ]
+}

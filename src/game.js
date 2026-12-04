@@ -2,24 +2,30 @@
 // timestep. Contains no browser code, so the tests can run it directly.
 import { TUNING } from './tuning.js';
 import { drivingCommands } from './controls.js';
-import { createCar, stepCar, updateDerived } from './physics.js';
+import { stepCar, updateDerived } from './physics.js';
 import { DEFAULT_TRACK_ID, trackById, projectOnTrack, surfaceFromDistance, isOnCourse, trackDelta } from './track.js';
-import { obstaclesFor, resolveObstacles } from './obstacles.js';
+import { obstaclesFor } from './obstacles.js';
 import { createLaps, updateLaps } from './laps.js';
 import { createScoring, updateScoring, bankCombo, loseCombo, currentMultiplier } from './scoring.js';
 import { createGhost, beginGhostRecording, recordGhostTick } from './ghost.js';
 import { DEFAULT_HANDLING } from './handling.js';
+import { DEFAULT_VEHICLE, resolveVehicle, resolveVehicleTuning } from './vehicles.js';
+import { createVehicleCar, stepVehicleCar, resolveVehicleBarrier, resolveVehicleObstacles } from './vehicle-physics.js';
+import { createSpinoutPolicyState, resolveSpinoutPolicy, stepSpinoutPolicyScoring } from './spinout-policy.js';
 
 export const NO_INPUT = Object.freeze({ up: false, down: false, left: false, right: false, handbrake: false });
 
-// `handling` is the mode the car is driven with (handling.js). A run takes it when it starts and
-// keeps it until the next start: the car's tuning is fixed from it in resetRun, so nothing can
-// change it mid-run. The rules (scoring, barriers, session length) always read TUNING.
-export function createGame(track = trackById(DEFAULT_TRACK_ID), { onRunEvent = null, handling = DEFAULT_HANDLING } = {}) {
+// `handling` is the mode the car is driven with (handling.js), and `vehicle` is the frozen
+// vehicle definition (vehicles.js). A run locks both when it starts and keeps them until the
+// next start: tuning, collision shape and spinout policy are fixed in resetRun, so nothing can
+// mutate them mid-run. The rules (scoring, barriers, session length) always read TUNING.
+export function createGame(track = trackById(DEFAULT_TRACK_ID), { onRunEvent = null, handling = DEFAULT_HANDLING, vehicle = DEFAULT_VEHICLE } = {}) {
+  const resolvedVehicle = resolveVehicle(vehicle);
   // Like ghostVisible, ghostSource ('previous' | 'reference' | 'off') is a display preference,
   // not part of a run. ghostReference is the saved reference lap the browser glue hands this run,
   // cleared whenever a run starts. The simulation reads neither.
-  const game = { onRunEvent, track, handling, mode: 'normal', state: 'menu', paused: false, ghostVisible: true,
+  const game = { onRunEvent, track, handling, vehicle: resolvedVehicle, vehicleId: resolvedVehicle.identity.id,
+    mode: 'normal', state: 'menu', paused: false, ghostVisible: true,
     ghostSource: 'previous', ghostReference: null, challengeDef: null, challenge: null };
   resetRun(game);
   game.state = 'menu';
@@ -27,10 +33,18 @@ export function createGame(track = trackById(DEFAULT_TRACK_ID), { onRunEvent = n
 }
 
 function resetRun(game) {
-  const { track } = game;
-  // The only place the car's tuning is set: a fresh car, driven by the session's mode.
+  const { track, vehicle } = game;
+  // The only place the car's tuning, collision model and spinout policy are bound: a fresh car,
+  // driven by the session's vehicle and handling mode. Muscle preserves exact v0.10.0 execution.
+  game.vehicleId = vehicle.identity.id;
   game.tuning = game.handling.tuning;
-  game.car = createCar(track.start);
+  game.vehicleTuning = game.vehicleId === 'muscle'
+    ? null
+    : resolveVehicleTuning(vehicle, game.handling.id);
+  game.spinoutPolicy = resolveSpinoutPolicy(vehicle, game.handling.id);
+  game.spinoutState = createSpinoutPolicyState();
+  game.lastSteerCmd = 0;
+  game.car = createVehicleCar(track.start, vehicle);
   updateDerived(game.car);
   game.prev = { x: game.car.x, y: game.car.y, heading: game.car.heading };
   game.laps = createLaps();
@@ -69,7 +83,7 @@ function resetRun(game) {
   game.lastContact = null;              // the most recent scenery hit, for the debug view
   game.impactSerial = 0;                // monotonic per-run counter for presentation impact feedback
   game.impactFrame = { barrier: null, obstacle: null }; // bounded per-frame collision summary
-  game.ghost = createGhost(track, game.tuning);
+  game.ghost = game.vehicleTuning ? createGhost(track, game.vehicleTuning, game.vehicleId) : createGhost(track, game.tuning);
   game.ghostReference = null; // a reference belongs to one track and mode, so never carries over
   game.runId = (game.runId ?? 0) + 1;
 }
@@ -86,17 +100,26 @@ function resetRun(game) {
 // and result (game.challenge), judges every step (tick), and ends the session when its run is
 // over (finishChallenge). A restart without { challenge } repeats the same one.
 export function startRun(game, { ghost = true, track = game.track, mode = 'normal', handling = game.handling,
-  challenge = mode === 'gymkhana' ? game.challengeDef : null } = {}) {
+  vehicle = game.vehicle, challenge = mode === 'gymkhana' ? game.challengeDef : null } = {}) {
+  const resolvedVehicle = resolveVehicle(vehicle);
   if (mode === 'gymkhana') track = challenge.track;
   game.track = track;
   game.handling = handling;
+  game.vehicle = resolvedVehicle;
   game.mode = mode;
   resetRun(game);
   game.challengeDef = mode === 'gymkhana' ? challenge : null;
   game.challenge = mode === 'gymkhana' ? challenge.createRun() : null;
   if (!ghost || mode === 'practice' || mode === 'gymkhana') game.ghost = null;
   game.state = 'ready';
-  const event = { type: 'start', trackId: track.id, runId: game.runId, mode, handling: handling.id };
+  const event = {
+    type: 'start',
+    trackId: track.id,
+    runId: game.runId,
+    mode,
+    handling: handling.id,
+    vehicleId: resolvedVehicle.identity.id,
+  };
   if (mode === 'gymkhana') event.challengeId = challenge.id;
   game.onRunEvent?.(event);
 }
@@ -191,6 +214,9 @@ export function toggleGhost(game) {
 function resolveBarrier(game) {
   const { car, track } = game;
   const T = TUNING;
+  if (game.vehicle?.dimensions?.collisionModel === 'capsule') {
+    return resolveVehicleBarrier(car, track, game.vehicle);
+  }
   const { minX, maxX, minY, maxY } = track.bounds;
   const r = T.carRadius;
   let impact = 0;
@@ -258,6 +284,7 @@ function stepTick(game, input = NO_INPUT) {
   game.prev.heading = car.heading;
 
   const commands = drivingCommands(input);
+  game.lastSteerCmd = commands.steer;
   if (game.state === 'ready' && (commands.accelerator > 0 || commands.brake > 0)) {
     game.state = 'racing';
     if (game.ghost) beginGhostRecording(game.ghost, car.x, car.y, car.heading);
@@ -268,11 +295,15 @@ function stepTick(game, input = NO_INPUT) {
   const ay = car.y;
   // The surface decides how the car drives; whether it is on the course is the rules' own question.
   game.onCourse = isOnCourse(track, game.trackInfo.distance);
-  stepCar(car, input, surfaceFromDistance(track, game.trackInfo.distance), dt, game.tuning);
+  if (game.vehicleTuning) {
+    stepVehicleCar(car, input, surfaceFromDistance(track, game.trackInfo.distance), dt, game.vehicleTuning);
+  } else {
+    stepCar(car, input, surfaceFromDistance(track, game.trackInfo.distance), dt, game.tuning);
+  }
   const barrierImpact = resolveBarrier(game);
   let impact = barrierImpact;
   let impactKind = 'wall';
-  const contact = resolveObstacles(car, game.obstacles, ax, ay);
+  const contact = resolveVehicleObstacles(car, game.obstacles, ax, ay, game.vehicle);
   if (contact) {
     if (contact.impact > impact) impactKind = contact.kind;
     impact = Math.max(impact, contact.impact);
@@ -318,26 +349,44 @@ function stepTick(game, input = NO_INPUT) {
     return;
   }
   const scoreBefore = game.scoring.score;
-  updateScoring(game.scoring, {
-    speed: car.speed,
-    forwardSpeed: car.forwardSpeed,
-    slipAngle: car.slipAngle,
-    surface: car.surface,
-    offCourse: !game.onCourse,
-    progressRate: game.progressRate,
-    newGround,
-    handbrake: car.handbrake,
-    impact,
-    impactKind,
-  }, dt, T);
+  if (game.spinoutPolicy) {
+    stepSpinoutPolicyScoring(game.scoring, game.spinoutState, {
+      speed: car.speed,
+      forwardSpeed: car.forwardSpeed,
+      slipAngle: car.slipAngle,
+      yawRate: car.yawRate,
+      steerCmd: commands.steer,
+      surface: car.surface,
+      offCourse: !game.onCourse,
+      progressRate: game.progressRate,
+      newGround,
+      handbrake: car.handbrake,
+      impact,
+      impactKind,
+    }, dt, T, game.spinoutPolicy);
+  } else {
+    updateScoring(game.scoring, {
+      speed: car.speed,
+      forwardSpeed: car.forwardSpeed,
+      slipAngle: car.slipAngle,
+      surface: car.surface,
+      offCourse: !game.onCourse,
+      progressRate: game.progressRate,
+      newGround,
+      handbrake: car.handbrake,
+      impact,
+      impactKind,
+    }, dt, T);
+  }
   noteLapScoring(game, game.scoring.score - scoreBefore);
 
+  const vehicleId = game.vehicle.identity.id;
   const lapResult = updateLaps(game.laps, track, ax, ay, car.x, car.y, dt);
   if (lapResult) {
     settleLap(game, lapResult);
     game.lapEvent = lapResult;
     game.lapEventSerial += 1;
-    game.onRunEvent?.({ type: 'lap', trackId: track.id, runId: game.runId, handling: game.handling.id, valid: lapResult === 'lap', time: game.laps.lastLap });
+    game.onRunEvent?.({ type: 'lap', trackId: track.id, runId: game.runId, handling: game.handling.id, vehicleId, valid: lapResult === 'lap', time: game.laps.lastLap });
   }
   // The ghost gets copies of these numbers and hands nothing back to the simulation.
   const keptLap = game.ghost ? recordGhostTick(game.ghost, car.x, car.y, car.heading, lapResult) : null;
@@ -345,7 +394,7 @@ function stepTick(game, input = NO_INPUT) {
   // have seen this lap. Only a lap timed from the line is a flying lap: a run's first lap starts
   // at rest on the grid, 6 m past it. Nothing is handed back.
   if (keptLap) {
-    game.onRunEvent?.({ type: 'ghost', trackId: track.id, runId: game.runId, handling: game.handling.id,
+    game.onRunEvent?.({ type: 'ghost', trackId: track.id, runId: game.runId, handling: game.handling.id, vehicleId,
       time: game.laps.lastLap, flying: game.laps.completed + game.laps.voided > 1, recording: keptLap });
   }
   if (game.laps.completed >= T.runLaps) finishRun(game);
@@ -408,7 +457,9 @@ function finishRun(game) {
   const bestCombo = Math.max(game.countedBestCombo, scoring.score - before);
   game.state = 'finished';
   const score = countedScore(game);
+  const vehicleId = game.vehicle.identity.id;
   game.results = {
+    vehicleId,
     score,
     bestLap: laps.bestLap,
     runTime: game.runTime,
@@ -419,7 +470,7 @@ function finishRun(game) {
     forfeited: game.forfeited,
     remark: remarkFor(score, scoring.spinouts),
   };
-  game.onRunEvent?.({ type: 'finish', trackId: game.track.id, runId: game.runId, handling: game.handling.id, completed: laps.completed, score: game.results.score, bestCombo: game.results.bestCombo });
+  game.onRunEvent?.({ type: 'finish', trackId: game.track.id, runId: game.runId, handling: game.handling.id, vehicleId, completed: laps.completed, score: game.results.score, bestCombo: game.results.bestCombo });
 }
 
 // A challenge's run is over, completed or failed. The session stops where a circuit run does,
@@ -429,8 +480,10 @@ function finishChallenge(game) {
   const { challenge: run, challengeDef: def } = game;
   game.state = 'finished';
   const completed = run.phase === 'complete';
-  game.onRunEvent?.({ type: 'challenge', challengeId: def.id, runId: game.runId, handling: game.handling.id,
-    completed, value: completed ? run.result.value : null });
+  const event = { type: 'challenge', challengeId: def.id, runId: game.runId, handling: game.handling.id,
+    completed, value: completed ? run.result.value : null };
+  if (game.vehicleId !== 'muscle') event.vehicleId = game.vehicleId;
+  game.onRunEvent?.(event);
 }
 
 // Consume real frame time in fixed steps. Rendering speed never changes the

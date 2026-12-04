@@ -14,11 +14,17 @@ import { createGame, startRun, tick } from '../../src/game.js';
 import { TRACKS, trackById } from '../../src/track.js';
 import { HANDLING_MODES } from '../../src/handling.js';
 import { obstaclesFor } from '../../src/obstacles.js';
+import { VEHICLES, DEFAULT_VEHICLE_ID } from '../../src/vehicles.js';
 import { gripDriver, recklessDriver } from './drivers.mjs';
 
 export const SIMULATION_SOURCES = ['physics.js', 'tuning.js', 'handling.js', 'laps.js', 'track.js', 'obstacles.js',
   'controls.js', 'dockyard-scenery.js', 'scenery.js', 'scenery-original.js', 'scenery-switchback.js',
   'scenery-helpers.js', 'scenery-runway.js', 'scenery-mesa.js', 'scenery-headland.js', 'scenery-nightshift.js'];
+
+// Partitioned v0.11.0 multi-vehicle simulation sources pinned by VEHICLE_GHOST_COMPATIBILITY:
+// includes vehicle definitions, capsule collision physics, and accepted Sport Power S2 policy
+// alongside all shared circuit and simulation modules.
+export const VEHICLE_SIMULATION_SOURCES = [...SIMULATION_SOURCES, 'vehicles.js', 'vehicle-physics.js', 'spinout-policy.js'];
 
 export function driveHash(trackIds = TRACKS.map((t) => t.id)) {
   const hash = createHash('sha256');
@@ -60,6 +66,47 @@ export function sourcesHash() {
   return hash.digest('hex');
 }
 
+export function vehicleDriveHash(
+  vehicleIds = VEHICLES.map((v) => v.identity.id).filter((id) => id !== DEFAULT_VEHICLE_ID),
+  trackIds = TRACKS.map((t) => t.id),
+) {
+  const hash = createHash('sha256');
+  for (const vid of vehicleIds) {
+    const vehicle = VEHICLES.find((v) => v.identity.id === vid);
+    for (const id of trackIds) {
+      for (const handling of HANDLING_MODES) {
+        const game = createGame(trackById(id), { handling, vehicle });
+        startRun(game, { handling, vehicle });
+        const driver = gripDriver();
+        // Two laps (standing + first flying lap) verifies pose, capsule collision, lap timing,
+        // and Sport Power S2 spinout policy tagging deterministically across all 42 non-Muscle slots.
+        while (game.laps.completed < 2 && game.state !== 'finished' && game.ticks < 40000) {
+          tick(game, driver(game));
+          const { car, laps } = game;
+          hash.update(JSON.stringify([car.x, car.y, car.heading, laps.completed, laps.voided, laps.next, laps.lapTime]));
+        }
+        hash.update(`|${vid}/${id}/${handling.id}/${game.spinoutPolicy?.id ?? 'standard'}/${game.ticks}|`);
+      }
+    }
+  }
+  return hash.digest('hex');
+}
+
+export function vehicleSourcesHash() {
+  const hash = createHash('sha256');
+  for (const file of VEHICLE_SIMULATION_SOURCES) {
+    hash.update(`${file}\n`);
+    hash.update(readFileSync(new URL(`../../src/${file}`, import.meta.url), 'utf8').replace(/\r\n/g, '\n'));
+  }
+  return hash.digest('hex');
+}
+
 if (import.meta.url === `file:///${process.argv[1].replace(/\\/g, '/')}` || import.meta.url === `file://${process.argv[1]}`) {
-  console.log(JSON.stringify({ drive: driveHash(), geometry: geometryHash(), sources: sourcesHash() }, null, 2));
+  console.log(JSON.stringify({
+    drive: driveHash(),
+    geometry: geometryHash(),
+    sources: sourcesHash(),
+    vehicleDrive: vehicleDriveHash(),
+    vehicleSources: vehicleSourcesHash(),
+  }, null, 2));
 }

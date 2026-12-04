@@ -1,0 +1,473 @@
+{
+  "generatedAt": "2026-12-04T14:23:02.847Z",
+  "fileCount": 81,
+  "totalBytes": 4214490,
+  "totalMiB": 4.019,
+  "excluded404": [
+    {
+      "path": "research/v0.11.0-r4-gameplay/REPORT.md",
+      "status": 404
+    },
+    {
+      "path": "test/support/v010/MANIFEST.json",
+      "status": 404
+    },
+    {
+      "path": "docs/RELEASE-v0.11.0.md",
+      "status": 404
+    },
+    {
+      "path": "audio-lab/index.html",
+      "status": 404
+    },
+    {
+      "path": "package.json",
+      "status": 404
+    },
+    {
+      "path": "server.mjs",
+      "status": 404
+    }
+  ],
+  "browserChecks": [
+    {
+      "browser": "chromium",
+      "title": "Mini Drifters v0.11.0",
+      "badge": "v0.11.0",
+      "tagline": "FOUR DRIFT CARS. ZERO GOOD IDEAS.",
+      "s2Visible": true,
+      "driven": {
+        "vehicle": "sport",
+        "handling": "revised",
+        "speed": 3.2696107172665627,
+        "state": "racing"
+      },
+      "errors": 0,
+      "failedResponses": 0,
+      "externalRequests": 0
+    },
+    {
+      "browser": "firefox",
+      "title": "Mini Drifters v0.11.0",
+      "badge": "v0.11.0",
+      "tagline": "FOUR DRIFT CARS. ZERO GOOD IDEAS.",
+      "s2Visible": true,
+      "driven": {
+        "vehicle": "sport",
+        "handling": "revised",
+        "speed": 3.538678242267162,
+        "state": "racing"
+      },
+      "errors": 0,
+      "failedResponses": 0,
+      "externalRequests": 0
+    }
+  ],
+  "inventory": [
+    {
+      "path": "audio-lab/assets/ATTRIBUTION.md",
+      "bytes": 6285,
+      "sha256": "39e41febbb37baf1381a693f109bd601cc193051fbf4bf60f72b59df04359b67"
+    },
+    {
+      "path": "audio-lab/assets/busted-voice.wav",
+      "bytes": 42886,
+      "sha256": "4f48470a2dce841a2b3a23394a1e1623c079b24314af79267f06359ddba60fd2"
+    },
+    {
+      "path": "audio-lab/assets/coyote-local/high.wav",
+      "bytes": 48044,
+      "sha256": "abbc4350d64dc79a2df4480260f4e054e731fdab1ab735605d4506e8d40cd221"
+    },
+    {
+      "path": "audio-lab/assets/coyote-local/idle.wav",
+      "bytes": 50564,
+      "sha256": "903d36c6d992972c62ab7f06c858c4532953cc030b28e93455bbb535672ed59e"
+    },
+    {
+      "path": "audio-lab/assets/coyote-local/load.wav",
+      "bytes": 28844,
+      "sha256": "d488c3fe1be366e40abcea48ef2e25aef9f397647809c2880dbfef13aced9a85"
+    },
+    {
+      "path": "audio-lab/assets/coyote-local/mid.wav",
+      "bytes": 52668,
+      "sha256": "c47fd35db8f22cf210c23f9f21cdcf6f5bf68fcda7bb9e68d551554ae32666de"
+    },
+    {
+      "path": "audio-lab/assets/tire-foley.mp3",
+      "bytes": 1188608,
+      "sha256": "af16113a4a279ca8a87b41727684afba2840a7ff00e8e7ba6b3291e8fead01fa"
+    },
+    {
+      "path": "index.html",
+      "bytes": 26578,
+      "sha256": "6d637524f08511b6123d08acfe34a0d6d1cca69d7734bb5801970fb3bf2c511e"
+    },
+    {
+      "path": "radio/ATTRIBUTION.md",
+      "bytes": 1222,
+      "sha256": "9c9c87e8082c256196635677cdbd4dce3f344edef0b453d8b65d73cae6768cd7"
+    },
+    {
+      "path": "radio/test-tracks/garage-rock-test.wav",
+      "bytes": 613610,
+      "sha256": "a01d443ff813465b2ac089f65306769ad3ce097e6a03fb5783f8f05ffbda223a"
+    },
+    {
+      "path": "radio/test-tracks/redline-radio-test.wav",
+      "bytes": 481134,
+      "sha256": "b4f1056530b652061cd4f3c230836764384f28bf1bf7bff490389b658a184715"
+    },
+    {
+      "path": "radio/test-tracks/synth-fm-test.wav",
+      "bytes": 441044,
+      "sha256": "c419bbfaa6abd7bcef0bab8afb6f782a7a28b77f8773274d1c2bf0be1be83eee"
+    },
+    {
+      "path": "src/analytics-tracker.js",
+      "bytes": 4087,
+      "sha256": "1fca5c90ddf3225c35032c6c4434cfc07c075f65f36ab749defd891af7ef0414"
+    },
+    {
+      "path": "src/analytics.js",
+      "bytes": 6471,
+      "sha256": "e5c888628ba435f00db0859a58a6398aa2010275bbdb2650e8f237f2c42660f9"
+    },
+    {
+      "path": "src/audio-preferences.js",
+      "bytes": 1825,
+      "sha256": "6338b19a472f9b40ea5ca3f948655b4658d72276838b019a6f39bc9833b7caaf"
+    },
+    {
+      "path": "src/audio-telemetry.js",
+      "bytes": 15771,
+      "sha256": "f565a2664df4b2418b335c071874512da175bf114693343611ed65a91c27f1e3"
+    },
+    {
+      "path": "src/audio-voices.js",
+      "bytes": 10385,
+      "sha256": "53ce27a2d8c732cc7bd15c4c926059119d26b5835ef88c0b0b18b5eb41ae15d1"
+    },
+    {
+      "path": "src/audio.js",
+      "bytes": 35307,
+      "sha256": "be92115b1a4c6c8706c79e8d2014be25e5ec1763e2cabf02e646e3d54922b3ca"
+    },
+    {
+      "path": "src/controller.js",
+      "bytes": 3398,
+      "sha256": "fdd9833f6c0e896e2f116770262f26466bc1e0e9d25a40d33e54fe221b981d21"
+    },
+    {
+      "path": "src/controls.js",
+      "bytes": 1555,
+      "sha256": "31f5368181a544e1730274772834e63eaf6f12eb021de0c8bf0bde25f144cb3c"
+    },
+    {
+      "path": "src/coyote-model.js",
+      "bytes": 1216,
+      "sha256": "e597da4d68952e0d068a0a76e3152ee8fb368f48ac28f672be26c766d0cacf74"
+    },
+    {
+      "path": "src/coyote.js",
+      "bytes": 2675,
+      "sha256": "46b864d93cb2e006032c67f4c6cc4c94db1a39989e18f9c63d5155fc6f3dc394"
+    },
+    {
+      "path": "src/dockyard-scenery.js",
+      "bytes": 5820,
+      "sha256": "2472cabfc260048f539f14fa65e0e56faa45e465dd10add0d43983b89ac86798"
+    },
+    {
+      "path": "src/game.js",
+      "bytes": 22648,
+      "sha256": "71c606034ab9085a3e7bb8b053c554e7be3d486430260170a2f197e210ef6f96"
+    },
+    {
+      "path": "src/garage-ui.js",
+      "bytes": 14880,
+      "sha256": "bd6a67c6f04c526ebc2ce953635f37faeff8f957091cc9e6a68d1605a2450cf2"
+    },
+    {
+      "path": "src/getaway-city.js",
+      "bytes": 30065,
+      "sha256": "d9a21d099899c03a99c68e8262027f14eb5f7f9fbf49db64342655f69a7d039c"
+    },
+    {
+      "path": "src/getaway-driver-records.js",
+      "bytes": 10097,
+      "sha256": "60d7b4566e546554689165032ea9dd1c0c4bd13d5e0a24449fc73727639985cd"
+    },
+    {
+      "path": "src/getaway-driver-ui.js",
+      "bytes": 14089,
+      "sha256": "c64877104c0e9ae1f20afc50cf2fc3d592d607ac95bdead45a92e12e07893f05"
+    },
+    {
+      "path": "src/getaway-driver.js",
+      "bytes": 36840,
+      "sha256": "df4ede94d5b903c5e705ed250c30583a5e698a2d8da1d6cdbff7d0116c7c5c41"
+    },
+    {
+      "path": "src/getaway-missions.js",
+      "bytes": 811,
+      "sha256": "c7d137ee138e7459730b800ba2e6a58f012bc7398fde1e1cfa18ce841442425c"
+    },
+    {
+      "path": "src/getaway-nav.js",
+      "bytes": 15193,
+      "sha256": "a89d14553748673ec4e24233ff6133f20369a203d119cdec6b14e5daa4a7741b"
+    },
+    {
+      "path": "src/getaway-pursuer.js",
+      "bytes": 2159,
+      "sha256": "e4646f243fd84b1737ba5d90b2a55deceee34a34a263cae0b017b7ba9d3e2caf"
+    },
+    {
+      "path": "src/getaway-records.js",
+      "bytes": 13110,
+      "sha256": "fb359f166156e9f331b9dad004fb5eb5b2fc4dcb401acb587f9aae5c1f8c0cfe"
+    },
+    {
+      "path": "src/getaway-sfx.js",
+      "bytes": 28270,
+      "sha256": "68e19311e9a236157f19a4c85ba362b45c1720171d212b8c6d389faf088ddf96"
+    },
+    {
+      "path": "src/getaway-urban-draw.js",
+      "bytes": 61634,
+      "sha256": "1f3951e95702fa7c22490edc22733b728b13ef46aa296fd564e9a69cde384b19"
+    },
+    {
+      "path": "src/getaway-urban.js",
+      "bytes": 44281,
+      "sha256": "f68d2ce6239a6d7a7dd281794e347660895139213a1e12534b1221a15a17f036"
+    },
+    {
+      "path": "src/ghost-preferences.js",
+      "bytes": 965,
+      "sha256": "afadefa42026ba7646bc87fc9ba29f6b139ac595f9f6bc3b23ba22156acd5e32"
+    },
+    {
+      "path": "src/ghost-store.js",
+      "bytes": 19368,
+      "sha256": "3e62d1d2043a262e1699333385833f8728c48ad06d3b287e37e3d1a5981faab2"
+    },
+    {
+      "path": "src/ghost.js",
+      "bytes": 7060,
+      "sha256": "3ce21b1967a053b6e33ecde7570ef08f9e91470017dabd727ea15afea0eabc13"
+    },
+    {
+      "path": "src/gymkhana-draw.js",
+      "bytes": 21500,
+      "sha256": "c478d40c10a6633c850cf7a4b2935c5e4a960c2d222d5a1972741e7b53c4ed68"
+    },
+    {
+      "path": "src/gymkhana-records.js",
+      "bytes": 11978,
+      "sha256": "7ce497650fcd41908947980c8a2856e52f3633b110af1054e69e445f7c15b755"
+    },
+    {
+      "path": "src/gymkhana-ui.js",
+      "bytes": 33169,
+      "sha256": "3457a9e01b20117b08c454ae85fa4fe79e1c4335fab48955bbb305358cfbcb66"
+    },
+    {
+      "path": "src/gymkhana.js",
+      "bytes": 28713,
+      "sha256": "44a839d6e24e154e6173d2ecdec5f093e8acc8fa651428260da9ac37baff76c8"
+    },
+    {
+      "path": "src/handling-preferences.js",
+      "bytes": 1009,
+      "sha256": "7c43d2a8b397f4b52804d72e22d6c92dcbc04d5e0449be48c4c47b70564e96f9"
+    },
+    {
+      "path": "src/handling.js",
+      "bytes": 3458,
+      "sha256": "09961ed89b1dbeb5220381d7821fd3a0494ebe6397775d4fb0eda5de0b17357a"
+    },
+    {
+      "path": "src/laps.js",
+      "bytes": 1674,
+      "sha256": "fcf147434224e8be7b07f157d536a3ecc0b2e6b98bb97277aa82322726c356bd"
+    },
+    {
+      "path": "src/main.js",
+      "bytes": 116302,
+      "sha256": "38bfd53139d44fff2eadfdf89bbb9d693ed16a5a19bd02d4ac8a22f49c3368bf"
+    },
+    {
+      "path": "src/medals.js",
+      "bytes": 9896,
+      "sha256": "54cb9e649c325e1fecc0062e66bbaeb1a4587adefc2503b3d4fd05f79725bcb0"
+    },
+    {
+      "path": "src/obstacles.js",
+      "bytes": 11781,
+      "sha256": "7e50d982f91703ddf4547a78c01af2003cde4a4d52831971ba60aac598cab8e2"
+    },
+    {
+      "path": "src/physics.js",
+      "bytes": 12243,
+      "sha256": "86912655faca5d5d584e136a1e436f2e9592efa80b42521bc18842067acbdcbf"
+    },
+    {
+      "path": "src/practice-pad.js",
+      "bytes": 9909,
+      "sha256": "5743cc9a343a8e36a5dbf39552800055cfe89bafe156a5cdb07afac05fee8835"
+    },
+    {
+      "path": "src/radio-stations.js",
+      "bytes": 1903,
+      "sha256": "f3a99bd0048cad6455a14ba94dd76585bec33d121344f2c49cdbaa9b35485a2f"
+    },
+    {
+      "path": "src/radio.js",
+      "bytes": 7997,
+      "sha256": "48fa721976a410f6af6de2f4567d6ad8c5e627caeb02d64640f34d27d1984648"
+    },
+    {
+      "path": "src/records.js",
+      "bytes": 20280,
+      "sha256": "55a8831b998fb1c077474021e2d70382c31601202811ab70740921d436c06664"
+    },
+    {
+      "path": "src/reference-ghost.js",
+      "bytes": 5395,
+      "sha256": "38ec5c4e500b9328cf2833757eb2a7cae8dfa6a73cf081c094f50883d2bf3984"
+    },
+    {
+      "path": "src/render.js",
+      "bytes": 84876,
+      "sha256": "e32c9d326da5c65befefda43cfaf861818cfc17ef22d21747e36f5405804cc15"
+    },
+    {
+      "path": "src/scenery-draw.js",
+      "bytes": 69255,
+      "sha256": "b2229ec64fb389ca679b34794d43484c0a7946a3b481d534f466c52c589ec560"
+    },
+    {
+      "path": "src/scenery-headland.js",
+      "bytes": 6815,
+      "sha256": "d37b66c7f4d22c10493c459dde085b746de93ba5968d4c46344adb5b1721968f"
+    },
+    {
+      "path": "src/scenery-helpers.js",
+      "bytes": 9517,
+      "sha256": "c371ce7db5276e42d1bb9f9a08dd3dc7ab9841a6adaad456fbe8b30230b6ce0d"
+    },
+    {
+      "path": "src/scenery-mesa.js",
+      "bytes": 6190,
+      "sha256": "d5414f3d4bf48008f6a27af70bda346428f0372bbcda62b5f37d11e2a9a90a4a"
+    },
+    {
+      "path": "src/scenery-nightshift.js",
+      "bytes": 6748,
+      "sha256": "c96bdf0987a03699d3bdb61358d5da7b23332de61b269f3c669d86222cb84f05"
+    },
+    {
+      "path": "src/scenery-original.js",
+      "bytes": 10526,
+      "sha256": "27b64362b35e823800adadd0b943f7dc757e569102f93b88ff86558193650293"
+    },
+    {
+      "path": "src/scenery-runway.js",
+      "bytes": 6873,
+      "sha256": "c136dc51e72381ea054f30a3843edc5fed7f84e089a47d6bc63f08f8553adb04"
+    },
+    {
+      "path": "src/scenery-switchback.js",
+      "bytes": 11720,
+      "sha256": "fac0d3af0c222604a8c90769c934668aaca8316796391241b9afbf8872d77dee"
+    },
+    {
+      "path": "src/scenery.js",
+      "bytes": 12197,
+      "sha256": "22350b261f401a25b29c55f832aa6c5273fcfa088e782966bae8635fa1c38d42"
+    },
+    {
+      "path": "src/scoring.js",
+      "bytes": 9424,
+      "sha256": "0c987ade12b9f9829b3ba41aeaec2dd9a0a92b6af7beb0f53ef34506d442c7a5"
+    },
+    {
+      "path": "src/session-config.js",
+      "bytes": 5593,
+      "sha256": "77a2960734973f1eba1707b7eafa02dae01285fba34081b8de07ade1e34233cd"
+    },
+    {
+      "path": "src/spinout-policy.js",
+      "bytes": 9803,
+      "sha256": "555ec993d8286d31e9d717e8aa73eecbdb1bd9705313cbc8aed0c8d213c735b0"
+    },
+    {
+      "path": "src/tour-store.js",
+      "bytes": 21732,
+      "sha256": "474a639349b326737e11451d78ceba65a920cd34e53862073813df9ee6e6127d"
+    },
+    {
+      "path": "src/tour-ui.js",
+      "bytes": 19785,
+      "sha256": "e9aa460b7e9f0cc2474393977dc2beec34a976f932a4ae70f8b66b93549c874c"
+    },
+    {
+      "path": "src/tour.js",
+      "bytes": 24334,
+      "sha256": "10f258958fc9cc93887dc02117430d3af30beac0bf59ea72c537019f340065b5"
+    },
+    {
+      "path": "src/track.js",
+      "bytes": 16845,
+      "sha256": "a9d9162c76fd73148369c9f2098d8a5a99db3a82329147877fc636a82adc0368"
+    },
+    {
+      "path": "src/tuning.js",
+      "bytes": 7470,
+      "sha256": "71cfd8afb8ab206e962020d65b2a21a07967bca494c08ad07785a09a609f4896"
+    },
+    {
+      "path": "src/tutorial.js",
+      "bytes": 13731,
+      "sha256": "772cfde91f66ea6b203f3260aa5e09cffb0c7a8a69152888c5cb06f3db85e707"
+    },
+    {
+      "path": "src/tyre-effects.js",
+      "bytes": 5876,
+      "sha256": "6c257f663e68cd7d2f07c8ddbc926d7c4b0865bbc293c1731094aacd82a2b486"
+    },
+    {
+      "path": "src/vehicle-audio.js",
+      "bytes": 20044,
+      "sha256": "c5ec41f4dd77e86eb6d524221cdb382735ed10585201bc4c1ddf816be0878e08"
+    },
+    {
+      "path": "src/vehicle-physics.js",
+      "bytes": 20723,
+      "sha256": "e8f5d289304a5db76163087e5e24218481ab4cf2e1f2638b5712b958ebb8f196"
+    },
+    {
+      "path": "src/vehicle-preferences.js",
+      "bytes": 1065,
+      "sha256": "c682b0cdcb272622d1c622ba951cfb6b348ed4857cbf55ca7dd059a0d62e87e5"
+    },
+    {
+      "path": "src/vehicle-render.js",
+      "bytes": 26867,
+      "sha256": "b119f2f625c52a8ce8b7d5e0bf9bd5b97f31f2d821d0604d0d1876f3897df81e"
+    },
+    {
+      "path": "src/vehicles.js",
+      "bytes": 32021,
+      "sha256": "d80e0128fb88dc1a4bd6fa9b924483a00037d464ee2a6384425fbe10a948f43a"
+    },
+    {
+      "path": "style.css",
+      "bytes": 65786,
+      "sha256": "c211f36f4c0b5fa2c7b27134f9e93250f968bc4cf721e65483efbace78275bb8"
+    }
+  ]
+}

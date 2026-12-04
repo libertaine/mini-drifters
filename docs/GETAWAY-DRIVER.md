@@ -56,16 +56,16 @@ cleaner one takes.
 
 ## Completion counts
 
-The game counts each outcome per environment and handling mode, so Classic and Power each keep
-their own counts. They are shown on the mission sheet and after each run. Only a completed
-run counts. A bust, a timeout, a retry or a run left for the title counts nothing.
+The game counts each outcome per **vehicle**, environment and handling mode, so Muscle, Roadster, Street and Sport each keep their own Classic and Power counts. They are shown on the mission sheet and after each run. Only a completed run counts. A bust, a timeout, a retry or a run left for the title counts nothing.
 
-The counts are saved in this browser under `mini-drifters-getaway-driver-v1`, apart from every
-other record:
+Muscle counts stay in `mini-drifters-getaway-driver-v1` (unchanged from v0.8.0–v0.10.0), and Roadster, Street and Sport counts are kept in `mini-drifters-vehicle-driver-v1`:
 
 ```
+// Muscle (mini-drifters-getaway-driver-v1):
 { "version": 1, "environments": { "downtown": { "classic": { "ghost": 2, "low-profile": 1, "lost-them": 0 } } } }
 ```
+
+In `pursue` mode during a chase, pursuer speed/acceleration caps use the same per-vehicle constant overrides as Get the Footage (`src/getaway-driver.js`); Muscle patrol and stealth runs remain unchanged from v0.10.0.
 
 The storage rules match the Getaway personal bests. The key is re-read before each write, so
 counts from another tab are kept. Nothing is written on load. Damaged data reads as zero and is

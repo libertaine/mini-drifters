@@ -20,7 +20,7 @@ const ORIGIN = new URL(BASE).origin;
 
 const SIZES = [[1920, 1080], [1366, 768], [1024, 600]];
 const NO_KEYS = { up: false, down: false, left: false, right: false, handbrake: false };
-const TITLE_CONTROLS = ['#tracks-open', '#tour-open', '#gymkhana', '#getaway', '#how-to-play', '#menu .options-open'];
+const TITLE_CONTROLS = ['#tracks-open', '#tour-open', '#gymkhana', '#getaway', '#garage-open', '#how-to-play', '#menu .options-open'];
 
 const visible = (page, id) => page.locator(`#${id}`).isVisible();
 const game = (page) => page.evaluate(() => {
@@ -146,9 +146,9 @@ async function check(name, engine) {
     assert.equal(await visible(page, 'hud'), false);
     assert.equal(await visible(page, 'help'), false);
     assert.equal((await page.locator('.title').textContent()).replace(/\s+/g, ' '), 'MINI DRIFTERS');
-    assert.equal(await page.locator('.tagline').textContent(), 'ONE OVERPOWERED CAR. ZERO GOOD IDEAS.');
+    assert.equal(await page.locator('.tagline').textContent(), 'FOUR DRIFT CARS. ZERO GOOD IDEAS.');
     const words = await page.locator('.title-menu button').evaluateAll((buttons) => buttons.map((b) => b.childNodes[0].textContent.trim().toUpperCase()));
-    assert.deepEqual(words, ['TRACKS', 'CIRCUIT TOUR', 'GYMKHANA', 'GETAWAY', 'HOW TO PLAY', 'OPTIONS']); // Circuit Tour: v0.9.0
+    assert.deepEqual(words, ['TRACKS', 'CIRCUIT TOUR', 'GYMKHANA', 'GETAWAY', 'GARAGE', 'HOW TO PLAY', 'OPTIONS']); // Garage: v0.11.0 R2C
     // Personal bests add lap/combo names, not driving instructions. Verify that
     // panel explicitly, then retain the original instruction checks everywhere else.
     assert.deepEqual(await page.locator('.personal-bests dt').allTextContents(), ['Best score', 'Fastest lap', 'Best combo']);
@@ -181,9 +181,9 @@ async function check(name, engine) {
         assert.ok(button.reachable, `${button.selector} is covered at ${width}x${height}`);
         assert.equal(overlaps(button, layout.sound), false, `${button.selector} meets Sound`);
       }
-      // TITLE_CONTROLS order: Tracks, Circuit Tour (v0.9.0), Gymkhana, Getaway, How to Play, Options.
-      assert.equal(overlaps(layout.buttons[4], layout.buttons[5]), false, 'How to Play and Options have separate bounds');
-      assert.ok(Math.abs(layout.buttons[4].top - layout.buttons[5].top) < 1, 'How to Play and Options share a row');
+      // TITLE_CONTROLS order: Tracks, Circuit Tour (v0.9.0), Gymkhana, Getaway, Garage (v0.11.0 R2C), How to Play, Options.
+      assert.equal(overlaps(layout.buttons[5], layout.buttons[6]), false, 'How to Play and Options have separate bounds');
+      assert.ok(Math.abs(layout.buttons[5].top - layout.buttons[6].top) < 1, 'How to Play and Options share a row');
       assert.ok(layout.buttons[0].top >= layout.tagline.bottom, 'the menu sits under the title');
       assert.ok(layout.buttons.every((b) => b.right <= width * 0.5), 'the menu stays on the left');
       // The car is the focal point: whole, clear of the panel and large in the frame. Its
@@ -209,6 +209,8 @@ async function check(name, engine) {
     await page.keyboard.press('ArrowDown');
     assert.equal(await focused(page), 'getaway');
     await page.keyboard.press('ArrowDown');
+    assert.equal(await focused(page), 'garage-open', 'v0.11.0 R2C: Garage sits under Getaway');
+    await page.keyboard.press('ArrowDown');
     assert.equal(await focused(page), 'how-to-play');
     await page.keyboard.press('ArrowDown');
     assert.match(await focused(page), /options-open/);
@@ -227,6 +229,7 @@ async function check(name, engine) {
     await page.keyboard.press('ArrowUp');
     await page.keyboard.press('ArrowUp');
     await page.keyboard.press('ArrowUp');
+    await page.keyboard.press('ArrowUp'); // Garage (v0.11.0 R2C)
     assert.equal(await focused(page), 'tracks-open');
     assert.deepEqual((await game(page)).input, NO_KEYS, 'menu arrows are not pedals');
 
@@ -236,6 +239,8 @@ async function check(name, engine) {
     assert.equal(await focused(page), 'gymkhana');
     await page.keyboard.press('Tab');
     assert.equal(await focused(page), 'getaway');
+    await page.keyboard.press('Tab');
+    assert.equal(await focused(page), 'garage-open');
     await page.keyboard.press('Tab');
     assert.equal(await focused(page), 'how-to-play');
     await page.keyboard.press('Tab');
@@ -249,6 +254,7 @@ async function check(name, engine) {
     await page.keyboard.press('Shift+Tab');
     await page.keyboard.press('Shift+Tab');
     await page.keyboard.press('Shift+Tab'); // Circuit Tour (v0.9.0)
+    await page.keyboard.press('Shift+Tab'); // Garage (v0.11.0 R2C)
     assert.equal(await focused(page), 'tracks-open');
     await page.keyboard.press('Shift+Tab');
     assert.equal(await focusedHandling(page), 'classic', 'Shift+Tab from Start reaches the handling choice');
@@ -268,6 +274,7 @@ async function check(name, engine) {
     await page.keyboard.press('ArrowDown'); // Circuit Tour (v0.9.0)
     await page.keyboard.press('ArrowDown');
     await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('ArrowDown'); // Garage (v0.11.0 R2C)
     await page.keyboard.press('ArrowDown');
     await page.keyboard.press('Enter');
     assert.ok(await visible(page, 'help'));

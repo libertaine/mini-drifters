@@ -1,0 +1,85 @@
+{
+  "generatedAt": "2026-12-03T20:47:03.418Z",
+  "testFiles": [
+    "test/v010-provenance.test.mjs",
+    "test/gameplay-r4.test.mjs",
+    "test/persistence-r3.test.mjs",
+    "test/tour-persistence.test.mjs"
+  ],
+  "baselineBefore": {
+    "status": 0,
+    "passed": true
+  },
+  "mutants": [
+    {
+      "id": "m5_snapshot_ignored",
+      "finding": "F-5",
+      "description": "Ignore expected snapshot comparison inside change() in src/tour-store.js",
+      "file": "src/tour-store.js",
+      "killed": true,
+      "exitCode": 1,
+      "failedCount": 1,
+      "failedTests": [
+        "R5A save-safety (F-5 / m5): stale snapshot guard refuses update and begin even when active Tour identity still matches sameTour (1.5646ms)"
+      ]
+    },
+    {
+      "id": "m8_muscle_key_top_stamp_allowed",
+      "finding": "F-5",
+      "description": "Disable top-level non-Muscle vehicleId rejection in inspectV1() in src/tour-store.js",
+      "file": "src/tour-store.js",
+      "killed": true,
+      "exitCode": 1,
+      "failedCount": 1,
+      "failedTests": [
+        "R5A save-safety (F-5 / m8): Muscle Tour key rejects smuggled non-Muscle top-level vehicleId stamp and preserves exact v0.10.0 write shape (1.6728ms)"
+      ]
+    },
+    {
+      "id": "m8b_muscle_key_writes_top_stamp",
+      "finding": "F-5",
+      "description": "Write top-level vehicleId: \"muscle\" stamp into mini-drifters-tour-v1 envelope",
+      "file": "src/tour-store.js",
+      "killed": true,
+      "exitCode": 1,
+      "failedCount": 1,
+      "failedTests": [
+        "R5A save-safety (F-5 / m8): Muscle Tour key rejects smuggled non-Muscle top-level vehicleId stamp and preserves exact v0.10.0 write shape (5.6117ms)"
+      ]
+    },
+    {
+      "id": "m10_portable_v010_accepts_4part",
+      "finding": "F-1",
+      "description": "Weaken portable v0.10.0 tour-store.js validBest() to accept 4-part keys",
+      "file": "test/support/v010/tour-store.js",
+      "killed": true,
+      "exitCode": 1,
+      "failedCount": 3,
+      "failedTests": [
+        "R4 release gate: downgrade to published v0.10.0 after Roadster/Street/Sport Tours preserves Muscle & restores all vehicles on re-upgrade (121.1036ms)",
+        "downgrade safety: v0.11.0 storage remains 100% readable by v0.10.0 Muscle schemas and preserves non-Muscle keys across downgrade/re-upgrade (86.4682ms)",
+        "F-1 positive: bundled test/support/v010/ modules pass cryptographic provenance verification (85.1421ms)"
+      ]
+    },
+    {
+      "id": "m11_manifest_hash_wrong",
+      "finding": "F-1",
+      "description": "Corrupt tour-store.js originalSha256 checksum in test/support/v010/MANIFEST.json",
+      "file": "test/support/v010/MANIFEST.json",
+      "killed": true,
+      "exitCode": 1,
+      "failedCount": 5,
+      "failedTests": [
+        "R4 release gate: downgrade to published v0.10.0 after Roadster/Street/Sport Tours preserves Muscle & restores all vehicles on re-upgrade (122.8102ms)",
+        "downgrade safety: v0.11.0 storage remains 100% readable by v0.10.0 Muscle schemas and preserves non-Muscle keys across downgrade/re-upgrade (81.9423ms)",
+        "F-1 positive: bundled test/support/v010/ modules pass cryptographic provenance verification (82.8216ms)",
+        "F-1 negative (mutant m10): modified bundled fixture content fails qualification with and without git (155.2866ms)",
+        "F-1 negative: wrong baselineCommit, missing module, unexpected extra file, extra subdir, or tampered header/import all fail (203.2554ms)"
+      ]
+    }
+  ],
+  "baselineAfter": {
+    "status": 0,
+    "passed": true
+  }
+}

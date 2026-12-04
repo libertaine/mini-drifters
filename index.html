@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Mini Drifters v0.10.0</title>
+  <title>Mini Drifters v0.11.0</title>
   <link rel="stylesheet" href="style.css">
   <meta name="mini-drifters-engine" content="coyote-local">
 </head>
@@ -91,10 +91,10 @@
   <div id="prompt" class="prompt" aria-live="polite" hidden></div>
 
   <section id="menu" class="overlay title-screen">
-    <span class="release-version">v0.10.0</span>
+    <span class="release-version">v0.11.0</span>
     <div class="title-panel">
       <h1 class="title"><span>MINI</span> <span>DRIFTERS</span></h1>
-      <p class="tagline">ONE OVERPOWERED CAR. ZERO GOOD IDEAS.</p>
+      <p class="tagline">FOUR DRIFT CARS. ZERO GOOD IDEAS.</p>
       <div class="handling-select">
         <span id="handling-label" class="track-label">Handling <span>H</span></span>
         <div id="handlings" class="tracks" role="radiogroup" aria-labelledby="handling-label"></div>
@@ -105,6 +105,7 @@
         <button id="tour-open" type="button">Circuit Tour</button>
         <button id="gymkhana" type="button">Gymkhana</button>
         <button id="getaway" type="button">Getaway</button>
+        <button id="garage-open" class="garage-entry" type="button">Garage <span id="garage-active-chip">Muscle · V</span></button>
         <div class="menu-pair">
           <button id="how-to-play" class="quiet" type="button">How to play</button>
           <button class="options-open quiet" type="button">Options <span>O</span></button>
@@ -119,7 +120,10 @@
     <div class="sheet small tracks-sheet">
       <div class="tracks-head">
         <h2 id="tracks-title" class="sheet-title">Tracks</h2>
-        <p id="tracks-handling" class="stats-note tracks-handling-pill"></p>
+        <div class="sheet-head-pills">
+          <span id="tracks-vehicle" class="sheet-vehicle-pill" title="Press V to switch cars in the Garage"></span>
+          <p id="tracks-handling" class="stats-note tracks-handling-pill"></p>
+        </div>
       </div>
       <div class="track-select">
         <span id="track-label" class="track-label">Track <span>&larr; &rarr;</span></span>
@@ -155,12 +159,61 @@
     </div>
   </section>
 
+  <section id="garage-menu" class="overlay" role="dialog" aria-labelledby="garage-title" hidden>
+    <div id="garage-sheet" class="sheet garage-sheet">
+      <div class="garage-head">
+        <div>
+          <p class="eyebrow">Paddock · Four-car lineup</p>
+          <h2 id="garage-title" class="sheet-title">Garage</h2>
+        </div>
+        <div class="garage-handling-box">
+          <span class="track-label">Handling <span>H</span></span>
+          <div id="garage-handlings" class="tracks" role="radiogroup" aria-label="Garage handling"></div>
+        </div>
+      </div>
+      <div class="garage-showcase">
+        <div class="garage-bay">
+          <canvas id="garage-stage" width="440" height="214" aria-label="Selected vehicle preview"></canvas>
+          <div class="garage-bay-top">
+            <span id="garage-car-category" class="garage-pill"></span>
+            <span id="garage-car-engine" class="garage-pill muted"></span>
+          </div>
+          <div class="garage-bay-bottom">
+            <span id="garage-car-footprint" class="garage-pill muted"></span>
+            <span id="garage-s2-badge" class="garage-pill s2" hidden>Extended Recovery</span>
+          </div>
+        </div>
+        <div class="garage-specs">
+          <h3 id="garage-car-name"></h3>
+          <p id="garage-car-tagline" class="garage-tagline"></p>
+          <p id="garage-car-desc" class="garage-desc"></p>
+          <dl class="garage-stats" aria-label="Vehicle traits">
+            <div><dt>Power</dt><dd><span class="stat-track"><span id="garage-stat-power" class="stat-fill"></span></span></dd></div>
+            <div><dt>Top speed</dt><dd><span class="stat-track"><span id="garage-stat-speed" class="stat-fill"></span></span></dd></div>
+            <div><dt>Agility</dt><dd><span class="stat-track"><span id="garage-stat-agility" class="stat-fill"></span></span></dd></div>
+            <div><dt>Drift edge</dt><dd><span class="stat-track"><span id="garage-stat-drift" class="stat-fill"></span></span></dd></div>
+          </dl>
+          <p id="garage-handling-note" class="garage-note"></p>
+          <p id="garage-status-note" class="garage-status" role="status"></p>
+        </div>
+      </div>
+      <div id="garage-vehicles" class="garage-vehicles" role="radiogroup" aria-label="Vehicle"></div>
+      <div class="actions garage-actions">
+        <button id="garage-drive" type="button">Drive Tracks <span>Enter</span></button>
+        <button id="garage-back" class="quiet" type="button">Back <span>Esc</span></button>
+      </div>
+    </div>
+  </section>
+
   <section id="tour-menu" class="overlay" role="dialog" aria-labelledby="tour-title" hidden>
     <div class="sheet small tour-sheet">
       <p class="eyebrow">Championship · Five rivals · Seven circuits</p>
       <div class="tracks-head">
         <h2 id="tour-title" class="sheet-title">Circuit Tour</h2>
-        <p id="tour-handling" class="stats-note tracks-handling-pill"></p>
+        <div class="sheet-head-pills">
+          <span id="tour-vehicle" class="sheet-vehicle-pill" title="Press V to switch cars in the Garage"></span>
+          <p id="tour-handling" class="stats-note tracks-handling-pill"></p>
+        </div>
       </div>
       <p class="tour-pitch">A short championship across the circuits. Five rivals post their scores first; you drive last, knowing what it takes.</p>
       <p id="tour-saved-elsewhere" class="stats-note" hidden></p>
@@ -183,6 +236,7 @@
         <p><strong id="tour-joker-rules-headline"></strong> <span id="tour-joker-rules-text"></span></p>
       </div>
       <p id="tour-best" class="stats-note tour-best"></p>
+      <p id="tour-other-active" class="stats-note tour-other-active" hidden></p>
       <p id="tour-notice" class="records-note" role="status"></p>
       <p id="tour-store-note" class="records-note" role="status"></p>
       <div class="actions">
@@ -297,7 +351,7 @@
             <tr><td><kbd>Enter</kbd></td><td>Select, start or drive again</td></tr>
             <tr><td><kbd>R</kbd> / <kbd>P</kbd></td><td>Restart / Pause</td></tr>
             <tr><td><kbd>G</kbd> / <kbd>N</kbd></td><td>Ghost / Next radio station</td></tr>
-            <tr><td><kbd>O</kbd></td><td>Options, from a menu</td></tr>
+            <tr><td><kbd>O</kbd> / <kbd>V</kbd></td><td>Options / Garage, from a menu</td></tr>
             <tr><td><kbd>H</kbd></td><td>Handling, on gameplay menus</td></tr>
             <tr><td><kbd>D</kbd></td><td>Debug display</td></tr>
           </table>
@@ -315,7 +369,10 @@
   <section id="gymkhana-menu" class="overlay" role="dialog" aria-labelledby="gymkhana-title" hidden>
     <div class="sheet small">
       <p id="challenge-category" class="eyebrow">Short challenges on open asphalt</p>
-      <h2 id="gymkhana-title" class="sheet-title">Gymkhana</h2>
+      <div class="tracks-head">
+        <h2 id="gymkhana-title" class="sheet-title">Gymkhana</h2>
+        <span id="gymkhana-vehicle" class="sheet-vehicle-pill" title="Press V to switch cars in the Garage"></span>
+      </div>
       <div id="challenges" class="stations challenges" role="radiogroup" aria-label="Challenge"></div>
       <p id="challenge-brief" class="pitch"></p>
       <ul id="challenge-points" class="howto"></ul>

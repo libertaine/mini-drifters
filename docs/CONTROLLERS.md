@@ -25,7 +25,7 @@ Unmapped devices, wheels and unusual adapters are not supported.
 | Y (top face button) | Next radio station | — |
 | Menu / Start | Pause | Resume from Pause |
 | D-pad Up / Down | — | Move focus (one step per press) |
-| D-pad Left / Right | — | Choose a circuit, Gymkhana challenge or Getaway environment on its sheet; change Classic or Power on the title (D-pad Up from Tracks); change station, volume or ghost (Previous lap / Saved reference / Off) in Options; move between other actions |
+| D-pad Left / Right | — | Choose a vehicle in the Garage, a circuit, Gymkhana challenge or Getaway environment on its sheet; change Classic or Power on the title (D-pad Up from Tracks) or Garage; change station, volume or ghost (Previous lap / Saved reference / Off) in Options; move between other actions |
 
 Restart, Return to Title, lesson Skip, Resume and Sound are reachable through menu
 focus. The five tutorial concepts still require real movement, slides, countersteering

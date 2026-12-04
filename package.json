@@ -1,6 +1,6 @@
 {
   "name": "mini-drifters",
-  "version": "0.10.0",
+  "version": "0.11.0",
   "private": true,
   "type": "module",
   "description": "A tiny browser-based arcade drifting game. Slide through corners, chain drifts, and chase your best score.",
@@ -35,6 +35,11 @@
     "test:getaway-driver:browser": "node test/getaway-driver-browser.mjs",
     "test:r2-polish:browser": "node test/r2-polish-browser.mjs",
     "test:circuits-r1:browser": "node test/circuits-r1-browser.mjs",
-    "test:tour:browser": "node test/tour-browser.mjs"
+    "test:tour:browser": "node test/tour-browser.mjs",
+    "test:vehicles-r2b:browser": "node test/vehicles-r2b-browser.mjs",
+    "test:garage-r2c:browser": "node test/garage-r2c-browser.mjs",
+    "test:persistence-r3:browser": "node test/persistence-r3-browser.mjs",
+    "test:vehicle-identity-r3a:browser": "node test/vehicle-identity-r3a-browser.mjs",
+    "test:gameplay-r4:browser": "node test/gameplay-r4-browser.mjs"
   }
 }

@@ -475,9 +475,9 @@ test('slotFrom reads only known circuits and modes, and a later store as unsuppo
 
 test('the store and its encoding stay out of the simulation', () => {
   const source = readFileSync(new URL('../src/ghost-store.js', import.meta.url), 'utf8');
-  assert.deepEqual([...source.matchAll(/from\s+'([^']+)'/g)].map((m) => m[1]).sort(), ['./ghost.js', './handling.js', './track.js', './tuning.js']);
-  assert.doesNotMatch(source, /RECORDS_KEY|records-v|stepCar|updateLaps|updateScoring/);
-  for (const file of ['physics.js', 'scoring.js', 'laps.js', 'track.js', 'tuning.js', 'records.js']) {
+  assert.deepEqual([...source.matchAll(/from\s+'([^']+)'/g)].map((m) => m[1]).sort(), ['./ghost.js', './handling.js', './track.js', './tuning.js', './vehicles.js']);
+  assert.doesNotMatch(source, /RECORDS_KEY|records-v|stepCar|stepVehicleCar|vehicle-physics|updateLaps|updateScoring|stepSpinoutPolicyScoring/);
+  for (const file of ['physics.js', 'vehicle-physics.js', 'scoring.js', 'laps.js', 'track.js', 'tuning.js', 'records.js']) {
     assert.doesNotMatch(readFileSync(new URL(`../src/${file}`, import.meta.url), 'utf8'), /ghost-store|reference-ghost|ghostReference|ghostSource/, file);
   }
 });

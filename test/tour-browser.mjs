@@ -161,7 +161,7 @@ async function run(engine, name) {
     await frames(3);
     assert.ok(await page.locator('#tour-open').isVisible(), 'Circuit Tour is on the title without ?research=tour');
     assert.deepEqual(await page.locator('.title-menu button').evaluateAll((b) => b.map((x) => x.childNodes[0].textContent.trim())),
-      ['Tracks', 'Circuit Tour', 'Gymkhana', 'Getaway', 'How to play', 'Options']);
+      ['Tracks', 'Circuit Tour', 'Gymkhana', 'Getaway', 'Garage', 'How to play', 'Options']);
     assert.equal(await page.locator('template').count(), 0, 'nothing waits in a template');
     assert.equal(await page.evaluate(() => document.body.dataset.research ?? null), null);
     assert.equal(await stored(), null, 'nothing is written on load');

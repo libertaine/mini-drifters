@@ -695,14 +695,20 @@ test('audio holds a read-only view of the game: any write would throw', () => {
 });
 
 test('audio code does not import the simulation or its tuning', () => {
-  // getaway-sfx.js: Getaway Drift's synthesized smash sounds (experimental, R4C), an audio module.
-  const files = ['audio.js', 'audio-preferences.js', 'audio-telemetry.js', 'audio-voices.js', 'coyote.js', 'coyote-model.js', 'radio.js', 'radio-stations.js', 'getaway-sfx.js'];
-  const banned = /from '\.\/(tuning|physics|scoring|laps|track|game|render|main)\.js'/;
+  // getaway-sfx.js and vehicle-audio.js are audio modules; neither may import simulation or tuning.
+  const files = ['audio.js', 'audio-preferences.js', 'audio-telemetry.js', 'audio-voices.js', 'vehicle-audio.js', 'coyote.js', 'coyote-model.js', 'radio.js', 'radio-stations.js', 'getaway-sfx.js'];
+  const banned = /from '\.\/(tuning|physics|vehicle-physics|spinout-policy|scoring|laps|track|game|render|vehicle-render|main)\.js'/;
   for (const file of files) assert.doesNotMatch(readFileSync(new URL(`../src/${file}`, import.meta.url), 'utf8'), banned, file);
   // The simulation knows nothing about audio, and game.js has no browser audio.
+  // vehicles.js holds static declarative profile metadata only, never Web Audio or audio-module imports.
   for (const file of readdirSync(new URL('../src/', import.meta.url))) {
     if (files.includes(file) || file === 'main.js') continue;
-    assert.doesNotMatch(readFileSync(new URL(`../src/${file}`, import.meta.url), 'utf8'), /audio|AudioContext/i, file);
+    const text = readFileSync(new URL(`../src/${file}`, import.meta.url), 'utf8');
+    if (file === 'vehicles.js') {
+      assert.doesNotMatch(text, /AudioContext|from '\.\/(audio|audio-voices|audio-telemetry|vehicle-audio|coyote|radio|getaway-sfx)[^']*\.js'/i, file);
+      continue;
+    }
+    assert.doesNotMatch(text, /audio|AudioContext/i, file);
   }
 });
 

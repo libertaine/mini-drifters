@@ -16,6 +16,7 @@ import { TUNING } from './tuning.js';
 import { gateCrossing } from './track.js';
 import { padTrack } from './practice-pad.js';
 import { updateScoring, bankCombo, loseCombo } from './scoring.js';
+import { stepSpinoutPolicyScoring } from './spinout-policy.js';
 
 const DEG = Math.PI / 180;
 export const CONE_RADIUS = 0.45;
@@ -45,7 +46,7 @@ const gateCones = (gate) => [{ x: gate.x1, y: gate.y1 }, { x: gate.x2, y: gate.y
 const freshCones = (cones) => cones.map((c) => ({ x: c.x, y: c.y, hit: false, dx: 0, dy: 0 }));
 
 // Marks every standing cone the car's footprint now covers. Returns how many fell this step.
-function knockCones(cones, car) {
+function knockCones(cones, car, halfLength = CAR_HALF_LENGTH, halfWidth = CAR_HALF_WIDTH) {
   const cos = Math.cos(car.heading);
   const sin = Math.sin(car.heading);
   let fallen = 0;
@@ -55,7 +56,7 @@ function knockCones(cones, car) {
     const dy = cone.y - car.y;
     const along = dx * cos + dy * sin;
     const across = -dx * sin + dy * cos;
-    if (Math.abs(along) > CAR_HALF_LENGTH + CONE_RADIUS || Math.abs(across) > CAR_HALF_WIDTH + CONE_RADIUS) continue;
+    if (Math.abs(along) > halfLength + CONE_RADIUS || Math.abs(across) > halfWidth + CONE_RADIUS) continue;
     cone.hit = true;
     // Only for the picture: the cone is drawn knocked a little way along the car's travel.
     const speed = Math.max(car.speed, 0.001);
@@ -144,8 +145,9 @@ function precisionChallenge() {
   function step(run, game, ax, ay) {
     if (run.phase !== 'running') return;
     const { car } = game;
+    const dims = game.vehicle?.dimensions;
     run.time += TUNING.simStep;
-    const fallen = knockCones(run.cones, car);
+    const fallen = knockCones(run.cones, car, dims?.halfLength, dims?.halfWidth);
     if (fallen) {
       run.conesHit += fallen;
       note(run, { type: 'cone', count: fallen, penalty: fallen * P.conePenalty });
@@ -367,24 +369,41 @@ function linkedChallenge({ oneDrift }) {
     run.offCourse = Math.abs(at.offset) > L.corridor;
 
     const comboBefore = scoring.combo;
-    const fallen = knockCones(run.cones, car);
+    const dims = game.vehicle?.dimensions;
+    const fallen = knockCones(run.cones, car, dims?.halfLength, dims?.halfWidth);
     if (fallen) {
       run.conesHit += fallen;
       note(run, { type: 'cone', count: fallen });
       if (scoring.combo) loseCombo(scoring, 'hit a cone');
     }
 
-    updateScoring(scoring, {
-      speed: car.speed,
-      forwardSpeed: car.forwardSpeed,
-      slipAngle: car.slipAngle,
-      // Off the painted course counts as off the road, to the scoring only. The asphalt grips the same.
-      surface: run.offCourse ? 'grass' : 'road',
-      progressRate: run.progressRate,
-      newGround,
-      handbrake: car.handbrake,
-      impact,
-    }, dt, T);
+    if (game.spinoutPolicy) {
+      stepSpinoutPolicyScoring(scoring, game.spinoutState, {
+        speed: car.speed,
+        forwardSpeed: car.forwardSpeed,
+        slipAngle: car.slipAngle,
+        yawRate: car.yawRate,
+        steerCmd: game.lastSteerCmd ?? 0,
+        surface: run.offCourse ? 'grass' : 'road',
+        offCourse: run.offCourse,
+        progressRate: run.progressRate,
+        newGround,
+        handbrake: car.handbrake,
+        impact,
+      }, dt, T, game.spinoutPolicy);
+    } else {
+      updateScoring(scoring, {
+        speed: car.speed,
+        forwardSpeed: car.forwardSpeed,
+        slipAngle: car.slipAngle,
+        // Off the painted course counts as off the road, to the scoring only. The asphalt grips the same.
+        surface: run.offCourse ? 'grass' : 'road',
+        progressRate: run.progressRate,
+        newGround,
+        handbrake: car.handbrake,
+        impact,
+      }, dt, T);
+    }
 
     // A loss still fails One Drift when the same step crosses the finish. Banking is
     // identified by the first combo exhausting its grace, even when its rounded pay is zero
@@ -517,8 +536,9 @@ function slalomChallenge() {
   function step(run, game, ax, ay) {
     if (run.phase !== 'running') return;
     const { car } = game;
+    const dims = game.vehicle?.dimensions;
     run.time += TUNING.simStep;
-    const fallen = knockCones(run.cones, car);
+    const fallen = knockCones(run.cones, car, dims?.halfLength, dims?.halfWidth);
     if (fallen) {
       run.conesHit += fallen;
       note(run, { type: 'cone', count: fallen, penalty: fallen * S.conePenalty });

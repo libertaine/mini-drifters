@@ -188,6 +188,8 @@ async function check(name, engine) {
     await page.keyboard.press('ArrowDown');
     assert.equal(await focused(page), 'getaway');
     await page.keyboard.press('ArrowDown');
+    assert.equal(await focused(page), 'garage-open', 'v0.11.0 R2C: Garage sits under Getaway');
+    await page.keyboard.press('ArrowDown');
     assert.equal(await focused(page), 'how-to-play');
     await page.keyboard.press('Enter');
     assert.ok(await visible(page, 'help'));
@@ -259,6 +261,7 @@ async function check(name, engine) {
     await page.keyboard.press('ArrowDown'); // Circuit Tour (v0.9.0)
     await page.keyboard.press('ArrowDown');
     await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('ArrowDown'); // Garage (v0.11.0 R2C)
     await page.keyboard.press('ArrowDown');
     await page.keyboard.press('Enter');
     assert.equal(await focused(page), 'help-back', 'Back keeps the focus it had');
@@ -370,10 +373,14 @@ async function check(name, engine) {
       await page.keyboard.press('ArrowDown');
       await page.keyboard.press('ArrowDown');
       await page.keyboard.press('ArrowDown');
+      await page.keyboard.press('ArrowDown');
+      await page.keyboard.press('ArrowDown');
       await page.keyboard.press('Enter');
       await assertSheetFits(page, 'help', `How to Play at ${width}x${height}`);
       await page.screenshot({ path: artifact(`${name}-how-to-play-${width}x${height}.png`) });
       await page.keyboard.press('Escape');
+      await page.keyboard.press('ArrowUp');
+      await page.keyboard.press('ArrowUp');
       await page.keyboard.press('ArrowUp');
       await page.keyboard.press('ArrowUp');
       await page.keyboard.press('ArrowUp');

@@ -104,9 +104,15 @@ The reference is a flying lap, so it joins at the first line crossing and restar
 
 ### Storage
 
-One key, `mini-drifters-ghosts-v1`, separate from the records and every preference:
+From v0.11.0, reference ghosts are partitioned into **one key per vehicle** so Muscle stays byte-for-byte compatible with v0.7.0–v0.10.0 and each car keeps its own 14 circuit × handling slots (rendered in that car's own ghost silhouette):
+
+- **Muscle:** `mini-drifters-ghosts-v1` (unchanged format `ENTRY_FORMAT = 1`, `GHOST_COMPATIBILITY = 1`)
+- **Roadster:** `mini-drifters-ghosts-roadster-v1` (`VEHICLE_ENTRY_FORMAT = 2`, `VEHICLE_GHOST_COMPATIBILITY = 1`)
+- **Street:** `mini-drifters-ghosts-street-v1`
+- **Sport:** `mini-drifters-ghosts-sport-v1`
 
 ```js
+// Muscle key shape (mini-drifters-ghosts-v1):
 { version: 1, ghosts: { <trackId>: { <handlingId>: {
   format: 1,                 // this entry layout
   compatibility: 1,          // GHOST_COMPATIBILITY, below
@@ -120,7 +126,7 @@ One key, `mini-drifters-ghosts-v1`, separate from the records and every preferen
 } } } }
 ```
 
-A typical lap is 8–20k characters; the five-minute cap is about 120k. With seven circuits from v0.9.0 there are fourteen slots, about 1.7 million characters at that worst case, so v0.9.0 raised the whole-key cap (`MAX_STORE_CHARS`) from 2,000,000 to 2,500,000 characters. That still sits within the measured 5 MiB-per-origin quota. Laps over five minutes still play as the previous-lap ghost but aren't saved.
+A typical lap is 8–20k characters; the five-minute cap is about 120k. Each vehicle key holds at most 14 slots (`MAX_STORE_CHARS = 2,500,000`), keeping typical 56-slot play well within browser quotas. In the extreme worst case where all 56 vehicle × circuit × handling slots hold maximum 5-minute laps (~9.77 MiB), the browser's ~5 MiB origin quota can be exceeded; quota failures are handled safely (`write failed`) without evicting or corrupting other vehicles or records. Laps over five minutes still play as the previous-lap ghost but aren't saved.
 
 Rules: nothing is written on load; the key is re-read before every write, and every other track, mode and unknown field is kept; a save is only reported once `setItem` returns; an unparseable key, or an entry failing any check (shape, lengths, integer columns, sample count against duration, lap time against duration, positions, headings, speed between samples, checksum), reads as "no reference" and is replaced by the next qualifying lap; a later store version, or an entry from a later compatibility version, is kept and never written. The checksum only catches accidental damage. **A saved lap is a picture, not proof**: anyone can write one by hand.
 

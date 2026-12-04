@@ -512,6 +512,7 @@ async function run(browser, browserName) {
     await page.keyboard.press('Tab'); // Gymkhana
     await page.keyboard.press('Tab'); // Getaway
     assert.equal(await page.evaluate(() => document.activeElement.id), 'getaway');
+    await page.keyboard.press('Tab'); // Garage (v0.11.0 R2C)
     await page.keyboard.press('Tab'); // How to Play
     await page.keyboard.press('Tab'); // Options
     assert.equal(await page.evaluate(() => document.activeElement.classList.contains('options-open')), true);

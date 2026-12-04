@@ -1,0 +1,6779 @@
+{
+  "meta": {
+    "totalRuns": 10472,
+    "standardPerSlot": 144,
+    "adaptedPerSlot": 48,
+    "elapsedS": 94.3
+  },
+  "standard": {
+    "muscle": {
+      "original": {
+        "classic": {
+          "n": 144,
+          "p10": 5298,
+          "p25": 6187,
+          "median": 8162,
+          "p75": 9569,
+          "p90": 11829,
+          "mean": 8241,
+          "cv": 0.315,
+          "finishRate": 1,
+          "bestLapMed": 54.75,
+          "timeMed": 170.6,
+          "spinsAvg": 2.55,
+          "collisionsAvg": 0,
+          "voidedAvg": 0.014,
+          "avgDriftSlipDeg": 30.7,
+          "cleanSavesAvg": 0.07
+        },
+        "revised": {
+          "n": 144,
+          "p10": 5094,
+          "p25": 7340,
+          "median": 9454,
+          "p75": 12603,
+          "p90": 14634,
+          "mean": 9831,
+          "cv": 0.382,
+          "finishRate": 0.993,
+          "bestLapMed": 62.7,
+          "timeMed": 199.9,
+          "spinsAvg": 4.65,
+          "collisionsAvg": 0.08,
+          "voidedAvg": 0.042,
+          "avgDriftSlipDeg": 34.8,
+          "cleanSavesAvg": 0.2
+        }
+      },
+      "switchback": {
+        "classic": {
+          "n": 144,
+          "p10": 4756,
+          "p25": 5493,
+          "median": 7165,
+          "p75": 8698,
+          "p90": 10139,
+          "mean": 7300,
+          "cv": 0.333,
+          "finishRate": 1,
+          "bestLapMed": 58.7,
+          "timeMed": 183.8,
+          "spinsAvg": 3.11,
+          "collisionsAvg": 0.02,
+          "voidedAvg": 0.021,
+          "avgDriftSlipDeg": 29.8,
+          "cleanSavesAvg": 0.06
+        },
+        "revised": {
+          "n": 144,
+          "p10": 4389,
+          "p25": 6323,
+          "median": 8521,
+          "p75": 10957,
+          "p90": 12681,
+          "mean": 8660,
+          "cv": 0.384,
+          "finishRate": 0.979,
+          "bestLapMed": 66.17,
+          "timeMed": 211.4,
+          "spinsAvg": 6.6,
+          "collisionsAvg": 0.19,
+          "voidedAvg": 0.056,
+          "avgDriftSlipDeg": 34.5,
+          "cleanSavesAvg": 0.16
+        }
+      },
+      "dockyard": {
+        "classic": {
+          "n": 144,
+          "p10": 1731,
+          "p25": 2688,
+          "median": 4027,
+          "p75": 5527,
+          "p90": 7364,
+          "mean": 4185,
+          "cv": 0.49,
+          "finishRate": 1,
+          "bestLapMed": 34.35,
+          "timeMed": 107.8,
+          "spinsAvg": 1.3,
+          "collisionsAvg": 0.01,
+          "voidedAvg": 0.014,
+          "avgDriftSlipDeg": 30.5,
+          "cleanSavesAvg": 0.04
+        },
+        "revised": {
+          "n": 144,
+          "p10": 2415,
+          "p25": 3634,
+          "median": 6054,
+          "p75": 8596,
+          "p90": 10858,
+          "mean": 6417,
+          "cv": 0.514,
+          "finishRate": 1,
+          "bestLapMed": 37.23,
+          "timeMed": 120.2,
+          "spinsAvg": 2.55,
+          "collisionsAvg": 0.03,
+          "voidedAvg": 0.028,
+          "avgDriftSlipDeg": 34.4,
+          "cleanSavesAvg": 0.11
+        }
+      },
+      "runway-27": {
+        "classic": {
+          "n": 144,
+          "p10": 4038,
+          "p25": 5454,
+          "median": 7340,
+          "p75": 9110,
+          "p90": 10845,
+          "mean": 7310,
+          "cv": 0.359,
+          "finishRate": 0.993,
+          "bestLapMed": 49.68,
+          "timeMed": 155.4,
+          "spinsAvg": 2.59,
+          "collisionsAvg": 0.01,
+          "voidedAvg": 0.007,
+          "avgDriftSlipDeg": 32.1,
+          "cleanSavesAvg": 0.08
+        },
+        "revised": {
+          "n": 144,
+          "p10": 3325,
+          "p25": 4581,
+          "median": 7744,
+          "p75": 10465,
+          "p90": 13024,
+          "mean": 7930,
+          "cv": 0.47,
+          "finishRate": 1,
+          "bestLapMed": 56.42,
+          "timeMed": 182.4,
+          "spinsAvg": 5.65,
+          "collisionsAvg": 0.04,
+          "voidedAvg": 0.042,
+          "avgDriftSlipDeg": 35.7,
+          "cleanSavesAvg": 0.17
+        }
+      },
+      "redline-mesa": {
+        "classic": {
+          "n": 144,
+          "p10": 2383,
+          "p25": 3163,
+          "median": 3956,
+          "p75": 5205,
+          "p90": 6684,
+          "mean": 4394,
+          "cv": 0.4,
+          "finishRate": 1,
+          "bestLapMed": 46.13,
+          "timeMed": 143.3,
+          "spinsAvg": 1.47,
+          "collisionsAvg": 0,
+          "voidedAvg": 0.014,
+          "avgDriftSlipDeg": 28.9,
+          "cleanSavesAvg": 0.02
+        },
+        "revised": {
+          "n": 144,
+          "p10": 4024,
+          "p25": 5567,
+          "median": 7437,
+          "p75": 10185,
+          "p90": 11457,
+          "mean": 7691,
+          "cv": 0.401,
+          "finishRate": 1,
+          "bestLapMed": 51.78,
+          "timeMed": 167.1,
+          "spinsAvg": 4.13,
+          "collisionsAvg": 0.06,
+          "voidedAvg": 0.021,
+          "avgDriftSlipDeg": 34.4,
+          "cleanSavesAvg": 0.12
+        }
+      },
+      "headland-run": {
+        "classic": {
+          "n": 144,
+          "p10": 3091,
+          "p25": 4190,
+          "median": 5712,
+          "p75": 7574,
+          "p90": 8506,
+          "mean": 5831,
+          "cv": 0.361,
+          "finishRate": 1,
+          "bestLapMed": 46.43,
+          "timeMed": 145.5,
+          "spinsAvg": 1.78,
+          "collisionsAvg": 0.06,
+          "voidedAvg": 0.007,
+          "avgDriftSlipDeg": 30.1,
+          "cleanSavesAvg": 0.03
+        },
+        "revised": {
+          "n": 144,
+          "p10": 3659,
+          "p25": 5479,
+          "median": 7680,
+          "p75": 9897,
+          "p90": 12333,
+          "mean": 7938,
+          "cv": 0.417,
+          "finishRate": 0.972,
+          "bestLapMed": 53.99,
+          "timeMed": 177.8,
+          "spinsAvg": 4.6,
+          "collisionsAvg": 0.16,
+          "voidedAvg": 0.083,
+          "avgDriftSlipDeg": 35.7,
+          "cleanSavesAvg": 0.08
+        }
+      },
+      "nightshift-viaduct": {
+        "classic": {
+          "n": 144,
+          "p10": 3351,
+          "p25": 4402,
+          "median": 5917,
+          "p75": 8001,
+          "p90": 9188,
+          "mean": 6120,
+          "cv": 0.363,
+          "finishRate": 1,
+          "bestLapMed": 43.39,
+          "timeMed": 135.1,
+          "spinsAvg": 1.11,
+          "collisionsAvg": 0.06,
+          "voidedAvg": 0,
+          "avgDriftSlipDeg": 30,
+          "cleanSavesAvg": 0.03
+        },
+        "revised": {
+          "n": 144,
+          "p10": 3443,
+          "p25": 5353,
+          "median": 7216,
+          "p75": 9800,
+          "p90": 12437,
+          "mean": 7568,
+          "cv": 0.442,
+          "finishRate": 0.993,
+          "bestLapMed": 49.79,
+          "timeMed": 163.3,
+          "spinsAvg": 4.88,
+          "collisionsAvg": 0.24,
+          "voidedAvg": 0.042,
+          "avgDriftSlipDeg": 35.1,
+          "cleanSavesAvg": 0.07
+        }
+      }
+    },
+    "roadster": {
+      "original": {
+        "classic": {
+          "n": 144,
+          "p10": 3048,
+          "p25": 3831,
+          "median": 4528,
+          "p75": 5277,
+          "p90": 6195,
+          "mean": 4551,
+          "cv": 0.255,
+          "finishRate": 1,
+          "bestLapMed": 55.38,
+          "timeMed": 169.7,
+          "spinsAvg": 0.42,
+          "collisionsAvg": 0,
+          "voidedAvg": 0,
+          "avgDriftSlipDeg": 26.8,
+          "cleanSavesAvg": 0.03
+        },
+        "revised": {
+          "n": 144,
+          "p10": 3341,
+          "p25": 4040,
+          "median": 5016,
+          "p75": 5755,
+          "p90": 6497,
+          "mean": 4981,
+          "cv": 0.245,
+          "finishRate": 1,
+          "bestLapMed": 56.12,
+          "timeMed": 172.4,
+          "spinsAvg": 0.39,
+          "collisionsAvg": 0,
+          "voidedAvg": 0,
+          "avgDriftSlipDeg": 27.1,
+          "cleanSavesAvg": 0.02
+        }
+      },
+      "switchback": {
+        "classic": {
+          "n": 144,
+          "p10": 2075,
+          "p25": 2720,
+          "median": 3845,
+          "p75": 5126,
+          "p90": 5565,
+          "mean": 3855,
+          "cv": 0.362,
+          "finishRate": 1,
+          "bestLapMed": 59.65,
+          "timeMed": 182.3,
+          "spinsAvg": 0.44,
+          "collisionsAvg": 0,
+          "voidedAvg": 0,
+          "avgDriftSlipDeg": 27.3,
+          "cleanSavesAvg": 0.01
+        },
+        "revised": {
+          "n": 144,
+          "p10": 2526,
+          "p25": 3371,
+          "median": 4325,
+          "p75": 5304,
+          "p90": 5752,
+          "mean": 4286,
+          "cv": 0.293,
+          "finishRate": 1,
+          "bestLapMed": 60.55,
+          "timeMed": 185.7,
+          "spinsAvg": 0.54,
+          "collisionsAvg": 0,
+          "voidedAvg": 0,
+          "avgDriftSlipDeg": 27.6,
+          "cleanSavesAvg": 0.06
+        }
+      },
+      "dockyard": {
+        "classic": {
+          "n": 144,
+          "p10": 1369,
+          "p25": 2039,
+          "median": 2689,
+          "p75": 3440,
+          "p90": 3965,
+          "mean": 2754,
+          "cv": 0.372,
+          "finishRate": 1,
+          "bestLapMed": 35.32,
+          "timeMed": 109.1,
+          "spinsAvg": 0.47,
+          "collisionsAvg": 0,
+          "voidedAvg": 0,
+          "avgDriftSlipDeg": 26.7,
+          "cleanSavesAvg": 0.02
+        },
+        "revised": {
+          "n": 144,
+          "p10": 1527,
+          "p25": 2102,
+          "median": 2855,
+          "p75": 3554,
+          "p90": 4412,
+          "mean": 2909,
+          "cv": 0.368,
+          "finishRate": 1,
+          "bestLapMed": 35.67,
+          "timeMed": 110.5,
+          "spinsAvg": 0.42,
+          "collisionsAvg": 0,
+          "voidedAvg": 0,
+          "avgDriftSlipDeg": 26.9,
+          "cleanSavesAvg": 0.03
+        }
+      },
+      "runway-27": {
+        "classic": {
+          "n": 144,
+          "p10": 2762,
+          "p25": 3855,
+          "median": 4679,
+          "p75": 5889,
+          "p90": 7103,
+          "mean": 4845,
+          "cv": 0.314,
+          "finishRate": 1,
+          "bestLapMed": 50.82,
+          "timeMed": 155.8,
+          "spinsAvg": 0.87,
+          "collisionsAvg": 0,
+          "voidedAvg": 0,
+          "avgDriftSlipDeg": 27.7,
+          "cleanSavesAvg": 0.08
+        },
+        "revised": {
+          "n": 144,
+          "p10": 3396,
+          "p25": 4444,
+          "median": 5365,
+          "p75": 6185,
+          "p90": 6856,
+          "mean": 5244,
+          "cv": 0.273,
+          "finishRate": 1,
+          "bestLapMed": 51.38,
+          "timeMed": 157.8,
+          "spinsAvg": 0.91,
+          "collisionsAvg": 0,
+          "voidedAvg": 0,
+          "avgDriftSlipDeg": 27.7,
+          "cleanSavesAvg": 0.1
+        }
+      },
+      "redline-mesa": {
+        "classic": {
+          "n": 144,
+          "p10": 1628,
+          "p25": 1989,
+          "median": 2640,
+          "p75": 3249,
+          "p90": 3646,
+          "mean": 2635,
+          "cv": 0.31,
+          "finishRate": 1,
+          "bestLapMed": 47.77,
+          "timeMed": 145.9,
+          "spinsAvg": 0.49,
+          "collisionsAvg": 0,
+          "voidedAvg": 0,
+          "avgDriftSlipDeg": 27.3,
+          "cleanSavesAvg": 0.03
+        },
+        "revised": {
+          "n": 144,
+          "p10": 1587,
+          "p25": 2183,
+          "median": 2739,
+          "p75": 3322,
+          "p90": 3893,
+          "mean": 2749,
+          "cv": 0.301,
+          "finishRate": 1,
+          "bestLapMed": 48.09,
+          "timeMed": 147.6,
+          "spinsAvg": 0.49,
+          "collisionsAvg": 0,
+          "voidedAvg": 0,
+          "avgDriftSlipDeg": 27.4,
+          "cleanSavesAvg": 0.06
+        }
+      },
+      "headland-run": {
+        "classic": {
+          "n": 144,
+          "p10": 2034,
+          "p25": 2586,
+          "median": 3093,
+          "p75": 3664,
+          "p90": 4248,
+          "mean": 3136,
+          "cv": 0.303,
+          "finishRate": 1,
+          "bestLapMed": 48.58,
+          "timeMed": 149.1,
+          "spinsAvg": 0.85,
+          "collisionsAvg": 0,
+          "voidedAvg": 0,
+          "avgDriftSlipDeg": 27.3,
+          "cleanSavesAvg": 0.09
+        },
+        "revised": {
+          "n": 144,
+          "p10": 2255,
+          "p25": 2823,
+          "median": 3482,
+          "p75": 3985,
+          "p90": 4480,
+          "mean": 3414,
+          "cv": 0.249,
+          "finishRate": 1,
+          "bestLapMed": 49.28,
+          "timeMed": 151.7,
+          "spinsAvg": 0.97,
+          "collisionsAvg": 0,
+          "voidedAvg": 0,
+          "avgDriftSlipDeg": 28,
+          "cleanSavesAvg": 0.07
+        }
+      },
+      "nightshift-viaduct": {
+        "classic": {
+          "n": 144,
+          "p10": 1851,
+          "p25": 2563,
+          "median": 3328,
+          "p75": 3971,
+          "p90": 4565,
+          "mean": 3256,
+          "cv": 0.314,
+          "finishRate": 1,
+          "bestLapMed": 45.12,
+          "timeMed": 138.5,
+          "spinsAvg": 0.51,
+          "collisionsAvg": 0,
+          "voidedAvg": 0,
+          "avgDriftSlipDeg": 27.9,
+          "cleanSavesAvg": 0.03
+        },
+        "revised": {
+          "n": 144,
+          "p10": 2099,
+          "p25": 2647,
+          "median": 3435,
+          "p75": 4148,
+          "p90": 4532,
+          "mean": 3367,
+          "cv": 0.273,
+          "finishRate": 1,
+          "bestLapMed": 45.36,
+          "timeMed": 139.6,
+          "spinsAvg": 0.41,
+          "collisionsAvg": 0,
+          "voidedAvg": 0,
+          "avgDriftSlipDeg": 27.8,
+          "cleanSavesAvg": 0.01
+        }
+      }
+    },
+    "street": {
+      "original": {
+        "classic": {
+          "n": 144,
+          "p10": 4703,
+          "p25": 5801,
+          "median": 7019,
+          "p75": 8228,
+          "p90": 9161,
+          "mean": 6988,
+          "cv": 0.237,
+          "finishRate": 1,
+          "bestLapMed": 53.5,
+          "timeMed": 167.6,
+          "spinsAvg": 2.33,
+          "collisionsAvg": 0,
+          "voidedAvg": 0,
+          "avgDriftSlipDeg": 32,
+          "cleanSavesAvg": 0.15
+        },
+        "revised": {
+          "n": 144,
+          "p10": 5823,
+          "p25": 6788,
+          "median": 8200,
+          "p75": 9359,
+          "p90": 10414,
+          "mean": 8105,
+          "cv": 0.232,
+          "finishRate": 1,
+          "bestLapMed": 56.24,
+          "timeMed": 177.7,
+          "spinsAvg": 2.29,
+          "collisionsAvg": 0,
+          "voidedAvg": 0,
+          "avgDriftSlipDeg": 33.1,
+          "cleanSavesAvg": 0.11
+        }
+      },
+      "switchback": {
+        "classic": {
+          "n": 144,
+          "p10": 4102,
+          "p25": 5419,
+          "median": 6471,
+          "p75": 7787,
+          "p90": 9148,
+          "mean": 6596,
+          "cv": 0.291,
+          "finishRate": 1,
+          "bestLapMed": 58.28,
+          "timeMed": 180.5,
+          "spinsAvg": 2.28,
+          "collisionsAvg": 0,
+          "voidedAvg": 0,
+          "avgDriftSlipDeg": 32,
+          "cleanSavesAvg": 0.08
+        },
+        "revised": {
+          "n": 144,
+          "p10": 4489,
+          "p25": 5832,
+          "median": 7411,
+          "p75": 8991,
+          "p90": 9975,
+          "mean": 7354,
+          "cv": 0.297,
+          "finishRate": 1,
+          "bestLapMed": 60.83,
+          "timeMed": 191.1,
+          "spinsAvg": 3.44,
+          "collisionsAvg": 0.01,
+          "voidedAvg": 0.007,
+          "avgDriftSlipDeg": 33.2,
+          "cleanSavesAvg": 0.17
+        }
+      },
+      "dockyard": {
+        "classic": {
+          "n": 144,
+          "p10": 2220,
+          "p25": 3172,
+          "median": 4205,
+          "p75": 5432,
+          "p90": 6476,
+          "mean": 4289,
+          "cv": 0.378,
+          "finishRate": 1,
+          "bestLapMed": 34.46,
+          "timeMed": 108.7,
+          "spinsAvg": 1.24,
+          "collisionsAvg": 0,
+          "voidedAvg": 0,
+          "avgDriftSlipDeg": 32.2,
+          "cleanSavesAvg": 0.02
+        },
+        "revised": {
+          "n": 144,
+          "p10": 2696,
+          "p25": 3556,
+          "median": 4902,
+          "p75": 6087,
+          "p90": 7545,
+          "mean": 4918,
+          "cv": 0.378,
+          "finishRate": 1,
+          "bestLapMed": 35.42,
+          "timeMed": 112.1,
+          "spinsAvg": 1.64,
+          "collisionsAvg": 0,
+          "voidedAvg": 0,
+          "avgDriftSlipDeg": 32.7,
+          "cleanSavesAvg": 0.06
+        }
+      },
+      "runway-27": {
+        "classic": {
+          "n": 144,
+          "p10": 4798,
+          "p25": 5896,
+          "median": 7286,
+          "p75": 8747,
+          "p90": 9703,
+          "mean": 7276,
+          "cv": 0.291,
+          "finishRate": 1,
+          "bestLapMed": 48.41,
+          "timeMed": 151,
+          "spinsAvg": 1.75,
+          "collisionsAvg": 0,
+          "voidedAvg": 0,
+          "avgDriftSlipDeg": 32.1,
+          "cleanSavesAvg": 0.16
+        },
+        "revised": {
+          "n": 144,
+          "p10": 4807,
+          "p25": 6233,
+          "median": 7872,
+          "p75": 9234,
+          "p90": 10869,
+          "mean": 7798,
+          "cv": 0.302,
+          "finishRate": 1,
+          "bestLapMed": 50.45,
+          "timeMed": 159.5,
+          "spinsAvg": 2.86,
+          "collisionsAvg": 0.01,
+          "voidedAvg": 0.014,
+          "avgDriftSlipDeg": 32.7,
+          "cleanSavesAvg": 0.14
+        }
+      },
+      "redline-mesa": {
+        "classic": {
+          "n": 144,
+          "p10": 2826,
+          "p25": 3373,
+          "median": 4286,
+          "p75": 5124,
+          "p90": 6085,
+          "mean": 4300,
+          "cv": 0.303,
+          "finishRate": 1,
+          "bestLapMed": 46.33,
+          "timeMed": 145,
+          "spinsAvg": 1.44,
+          "collisionsAvg": 0,
+          "voidedAvg": 0,
+          "avgDriftSlipDeg": 32.5,
+          "cleanSavesAvg": 0.08
+        },
+        "revised": {
+          "n": 144,
+          "p10": 3056,
+          "p25": 3855,
+          "median": 5020,
+          "p75": 6244,
+          "p90": 7682,
+          "mean": 5190,
+          "cv": 0.337,
+          "finishRate": 1,
+          "bestLapMed": 48.1,
+          "timeMed": 153.2,
+          "spinsAvg": 2.1,
+          "collisionsAvg": 0,
+          "voidedAvg": 0,
+          "avgDriftSlipDeg": 33,
+          "cleanSavesAvg": 0.07
+        }
+      },
+      "headland-run": {
+        "classic": {
+          "n": 144,
+          "p10": 3397,
+          "p25": 4312,
+          "median": 5503,
+          "p75": 6373,
+          "p90": 7481,
+          "mean": 5395,
+          "cv": 0.294,
+          "finishRate": 1,
+          "bestLapMed": 46.88,
+          "timeMed": 146.8,
+          "spinsAvg": 1.6,
+          "collisionsAvg": 0,
+          "voidedAvg": 0,
+          "avgDriftSlipDeg": 32.1,
+          "cleanSavesAvg": 0.08
+        },
+        "revised": {
+          "n": 144,
+          "p10": 3728,
+          "p25": 4910,
+          "median": 6319,
+          "p75": 7498,
+          "p90": 8711,
+          "mean": 6289,
+          "cv": 0.308,
+          "finishRate": 1,
+          "bestLapMed": 48.21,
+          "timeMed": 153.8,
+          "spinsAvg": 2.46,
+          "collisionsAvg": 0.03,
+          "voidedAvg": 0,
+          "avgDriftSlipDeg": 32.9,
+          "cleanSavesAvg": 0.08
+        }
+      },
+      "nightshift-viaduct": {
+        "classic": {
+          "n": 144,
+          "p10": 2893,
+          "p25": 3623,
+          "median": 4675,
+          "p75": 6039,
+          "p90": 7107,
+          "mean": 4818,
+          "cv": 0.33,
+          "finishRate": 1,
+          "bestLapMed": 44.31,
+          "timeMed": 138.2,
+          "spinsAvg": 1.26,
+          "collisionsAvg": 0.01,
+          "voidedAvg": 0.007,
+          "avgDriftSlipDeg": 33.8,
+          "cleanSavesAvg": 0.07
+        },
+        "revised": {
+          "n": 144,
+          "p10": 3141,
+          "p25": 4164,
+          "median": 5272,
+          "p75": 6786,
+          "p90": 8249,
+          "mean": 5548,
+          "cv": 0.372,
+          "finishRate": 1,
+          "bestLapMed": 46.08,
+          "timeMed": 147.1,
+          "spinsAvg": 1.96,
+          "collisionsAvg": 0.03,
+          "voidedAvg": 0,
+          "avgDriftSlipDeg": 34.1,
+          "cleanSavesAvg": 0.12
+        }
+      }
+    },
+    "sport": {
+      "original": {
+        "classic": {
+          "n": 144,
+          "p10": 5496,
+          "p25": 7178,
+          "median": 8746,
+          "p75": 10643,
+          "p90": 12174,
+          "mean": 8808,
+          "cv": 0.291,
+          "finishRate": 1,
+          "bestLapMed": 56.57,
+          "timeMed": 177.4,
+          "spinsAvg": 4.71,
+          "collisionsAvg": 0,
+          "voidedAvg": 0,
+          "avgDriftSlipDeg": 33.3,
+          "cleanSavesAvg": 0.12
+        },
+        "revised": {
+          "n": 144,
+          "p10": 6287,
+          "p25": 8547,
+          "median": 11280,
+          "p75": 14125,
+          "p90": 16419,
+          "mean": 11393,
+          "cv": 0.336,
+          "finishRate": 1,
+          "bestLapMed": 59.66,
+          "timeMed": 190.2,
+          "spinsAvg": 2.61,
+          "collisionsAvg": 0.02,
+          "voidedAvg": 0,
+          "avgDriftSlipDeg": 34.9,
+          "cleanSavesAvg": 2.88
+        }
+      },
+      "switchback": {
+        "classic": {
+          "n": 144,
+          "p10": 4409,
+          "p25": 5628,
+          "median": 6917,
+          "p75": 8585,
+          "p90": 10323,
+          "mean": 7209,
+          "cv": 0.317,
+          "finishRate": 1,
+          "bestLapMed": 61.73,
+          "timeMed": 196.7,
+          "spinsAvg": 6.69,
+          "collisionsAvg": 0,
+          "voidedAvg": 0,
+          "avgDriftSlipDeg": 33,
+          "cleanSavesAvg": 0.14
+        },
+        "revised": {
+          "n": 144,
+          "p10": 5995,
+          "p25": 7226,
+          "median": 9346,
+          "p75": 11464,
+          "p90": 13583,
+          "mean": 9526,
+          "cv": 0.3,
+          "finishRate": 1,
+          "bestLapMed": 65.3,
+          "timeMed": 206.9,
+          "spinsAvg": 4.69,
+          "collisionsAvg": 0.02,
+          "voidedAvg": 0.007,
+          "avgDriftSlipDeg": 34.3,
+          "cleanSavesAvg": 3.5
+        }
+      },
+      "dockyard": {
+        "classic": {
+          "n": 144,
+          "p10": 2844,
+          "p25": 3899,
+          "median": 5395,
+          "p75": 6738,
+          "p90": 8210,
+          "mean": 5456,
+          "cv": 0.368,
+          "finishRate": 1,
+          "bestLapMed": 36.27,
+          "timeMed": 117.1,
+          "spinsAvg": 3.15,
+          "collisionsAvg": 0,
+          "voidedAvg": 0,
+          "avgDriftSlipDeg": 33,
+          "cleanSavesAvg": 0.06
+        },
+        "revised": {
+          "n": 144,
+          "p10": 4034,
+          "p25": 5650,
+          "median": 6923,
+          "p75": 9329,
+          "p90": 10433,
+          "mean": 7254,
+          "cv": 0.335,
+          "finishRate": 1,
+          "bestLapMed": 37.83,
+          "timeMed": 121.5,
+          "spinsAvg": 2.08,
+          "collisionsAvg": 0.05,
+          "voidedAvg": 0,
+          "avgDriftSlipDeg": 34.9,
+          "cleanSavesAvg": 1.49
+        }
+      },
+      "runway-27": {
+        "classic": {
+          "n": 144,
+          "p10": 4979,
+          "p25": 6675,
+          "median": 8406,
+          "p75": 10047,
+          "p90": 11526,
+          "mean": 8285,
+          "cv": 0.301,
+          "finishRate": 1,
+          "bestLapMed": 51.72,
+          "timeMed": 164.2,
+          "spinsAvg": 4.74,
+          "collisionsAvg": 0,
+          "voidedAvg": 0,
+          "avgDriftSlipDeg": 33.9,
+          "cleanSavesAvg": 0.17
+        },
+        "revised": {
+          "n": 144,
+          "p10": 5071,
+          "p25": 6762,
+          "median": 9726,
+          "p75": 12241,
+          "p90": 15272,
+          "mean": 9811,
+          "cv": 0.396,
+          "finishRate": 1,
+          "bestLapMed": 55.43,
+          "timeMed": 178,
+          "spinsAvg": 3.36,
+          "collisionsAvg": 0.03,
+          "voidedAvg": 0.021,
+          "avgDriftSlipDeg": 35.2,
+          "cleanSavesAvg": 3.55
+        }
+      },
+      "redline-mesa": {
+        "classic": {
+          "n": 144,
+          "p10": 2966,
+          "p25": 3939,
+          "median": 5386,
+          "p75": 6318,
+          "p90": 7379,
+          "mean": 5266,
+          "cv": 0.324,
+          "finishRate": 1,
+          "bestLapMed": 49.4,
+          "timeMed": 159,
+          "spinsAvg": 4.78,
+          "collisionsAvg": 0,
+          "voidedAvg": 0.007,
+          "avgDriftSlipDeg": 33.5,
+          "cleanSavesAvg": 0.08
+        },
+        "revised": {
+          "n": 144,
+          "p10": 3905,
+          "p25": 4954,
+          "median": 7132,
+          "p75": 8931,
+          "p90": 10040,
+          "mean": 6999,
+          "cv": 0.371,
+          "finishRate": 1,
+          "bestLapMed": 51.95,
+          "timeMed": 166.1,
+          "spinsAvg": 3.92,
+          "collisionsAvg": 0,
+          "voidedAvg": 0,
+          "avgDriftSlipDeg": 34.5,
+          "cleanSavesAvg": 2.41
+        }
+      },
+      "headland-run": {
+        "classic": {
+          "n": 144,
+          "p10": 3975,
+          "p25": 5331,
+          "median": 7264,
+          "p75": 9038,
+          "p90": 10314,
+          "mean": 7283,
+          "cv": 0.342,
+          "finishRate": 1,
+          "bestLapMed": 49.53,
+          "timeMed": 159.5,
+          "spinsAvg": 3.81,
+          "collisionsAvg": 0.01,
+          "voidedAvg": 0,
+          "avgDriftSlipDeg": 33.7,
+          "cleanSavesAvg": 0.14
+        },
+        "revised": {
+          "n": 144,
+          "p10": 5418,
+          "p25": 6823,
+          "median": 9636,
+          "p75": 12062,
+          "p90": 13687,
+          "mean": 9521,
+          "cv": 0.348,
+          "finishRate": 1,
+          "bestLapMed": 53.32,
+          "timeMed": 168.8,
+          "spinsAvg": 3,
+          "collisionsAvg": 0,
+          "voidedAvg": 0.007,
+          "avgDriftSlipDeg": 35,
+          "cleanSavesAvg": 2.64
+        }
+      },
+      "nightshift-viaduct": {
+        "classic": {
+          "n": 144,
+          "p10": 2977,
+          "p25": 4099,
+          "median": 6037,
+          "p75": 7534,
+          "p90": 9358,
+          "mean": 5929,
+          "cv": 0.389,
+          "finishRate": 1,
+          "bestLapMed": 46.32,
+          "timeMed": 150.5,
+          "spinsAvg": 4.88,
+          "collisionsAvg": 0.01,
+          "voidedAvg": 0,
+          "avgDriftSlipDeg": 33.5,
+          "cleanSavesAvg": 0.06
+        },
+        "revised": {
+          "n": 144,
+          "p10": 3730,
+          "p25": 5262,
+          "median": 6927,
+          "p75": 9417,
+          "p90": 11341,
+          "mean": 7354,
+          "cv": 0.395,
+          "finishRate": 1,
+          "bestLapMed": 49.42,
+          "timeMed": 160.4,
+          "spinsAvg": 3.99,
+          "collisionsAvg": 0.01,
+          "voidedAvg": 0,
+          "avgDriftSlipDeg": 34.7,
+          "cleanSavesAvg": 2.44
+        }
+      }
+    }
+  },
+  "adapted": {
+    "muscle": {
+      "original": {},
+      "switchback": {},
+      "dockyard": {},
+      "runway-27": {},
+      "redline-mesa": {},
+      "headland-run": {},
+      "nightshift-viaduct": {}
+    },
+    "roadster": {
+      "original": {
+        "classic": {
+          "n": 48,
+          "p25": 4766,
+          "median": 5757,
+          "p75": 6703,
+          "p90": 7216,
+          "mean": 5691,
+          "cv": 0.224,
+          "finishRate": 1,
+          "spinsAvg": 1.31
+        },
+        "revised": {
+          "n": 48,
+          "p25": 5389,
+          "median": 6127,
+          "p75": 6615,
+          "p90": 7108,
+          "mean": 5944,
+          "cv": 0.196,
+          "finishRate": 1,
+          "spinsAvg": 1.54
+        }
+      },
+      "switchback": {
+        "classic": {
+          "n": 48,
+          "p25": 4205,
+          "median": 4896,
+          "p75": 5672,
+          "p90": 6202,
+          "mean": 4817,
+          "cv": 0.224,
+          "finishRate": 1,
+          "spinsAvg": 1.21
+        },
+        "revised": {
+          "n": 48,
+          "p25": 4613,
+          "median": 5281,
+          "p75": 6110,
+          "p90": 6529,
+          "mean": 5220,
+          "cv": 0.215,
+          "finishRate": 1,
+          "spinsAvg": 1.27
+        }
+      },
+      "dockyard": {
+        "classic": {
+          "n": 48,
+          "p25": 2527,
+          "median": 3477,
+          "p75": 4076,
+          "p90": 4353,
+          "mean": 3282,
+          "cv": 0.289,
+          "finishRate": 1,
+          "spinsAvg": 1.02
+        },
+        "revised": {
+          "n": 48,
+          "p25": 2591,
+          "median": 3619,
+          "p75": 4195,
+          "p90": 4550,
+          "mean": 3327,
+          "cv": 0.338,
+          "finishRate": 1,
+          "spinsAvg": 1
+        }
+      },
+      "runway-27": {
+        "classic": {
+          "n": 48,
+          "p25": 5032,
+          "median": 5772,
+          "p75": 6500,
+          "p90": 7011,
+          "mean": 5577,
+          "cv": 0.239,
+          "finishRate": 1,
+          "spinsAvg": 1.77
+        },
+        "revised": {
+          "n": 48,
+          "p25": 5047,
+          "median": 5746,
+          "p75": 6500,
+          "p90": 6970,
+          "mean": 5620,
+          "cv": 0.231,
+          "finishRate": 1,
+          "spinsAvg": 2.23
+        }
+      },
+      "redline-mesa": {
+        "classic": {
+          "n": 48,
+          "p25": 3415,
+          "median": 3783,
+          "p75": 4555,
+          "p90": 4975,
+          "mean": 3884,
+          "cv": 0.222,
+          "finishRate": 1,
+          "spinsAvg": 1.19
+        },
+        "revised": {
+          "n": 48,
+          "p25": 3531,
+          "median": 3961,
+          "p75": 4574,
+          "p90": 4917,
+          "mean": 3971,
+          "cv": 0.198,
+          "finishRate": 1,
+          "spinsAvg": 1.73
+        }
+      },
+      "headland-run": {
+        "classic": {
+          "n": 48,
+          "p25": 3276,
+          "median": 3958,
+          "p75": 4491,
+          "p90": 4941,
+          "mean": 3870,
+          "cv": 0.241,
+          "finishRate": 1,
+          "spinsAvg": 2.52
+        },
+        "revised": {
+          "n": 48,
+          "p25": 3618,
+          "median": 4353,
+          "p75": 4974,
+          "p90": 5328,
+          "mean": 4235,
+          "cv": 0.236,
+          "finishRate": 1,
+          "spinsAvg": 2.25
+        }
+      },
+      "nightshift-viaduct": {
+        "classic": {
+          "n": 48,
+          "p25": 3365,
+          "median": 3868,
+          "p75": 4378,
+          "p90": 4935,
+          "mean": 3828,
+          "cv": 0.236,
+          "finishRate": 1,
+          "spinsAvg": 1.31
+        },
+        "revised": {
+          "n": 48,
+          "p25": 3328,
+          "median": 3996,
+          "p75": 4780,
+          "p90": 5300,
+          "mean": 4006,
+          "cv": 0.254,
+          "finishRate": 1,
+          "spinsAvg": 1.46
+        }
+      }
+    },
+    "street": {
+      "original": {
+        "classic": {
+          "n": 48,
+          "p25": 6135,
+          "median": 7291,
+          "p75": 8487,
+          "p90": 9785,
+          "mean": 7241,
+          "cv": 0.26,
+          "finishRate": 1,
+          "spinsAvg": 2.63
+        },
+        "revised": {
+          "n": 48,
+          "p25": 5748,
+          "median": 7228,
+          "p75": 9542,
+          "p90": 10391,
+          "mean": 7575,
+          "cv": 0.333,
+          "finishRate": 1,
+          "spinsAvg": 2.5
+        }
+      },
+      "switchback": {
+        "classic": {
+          "n": 48,
+          "p25": 6073,
+          "median": 7227,
+          "p75": 8542,
+          "p90": 9529,
+          "mean": 7291,
+          "cv": 0.258,
+          "finishRate": 1,
+          "spinsAvg": 2.5
+        },
+        "revised": {
+          "n": 48,
+          "p25": 5539,
+          "median": 7096,
+          "p75": 9142,
+          "p90": 10119,
+          "mean": 7282,
+          "cv": 0.311,
+          "finishRate": 1,
+          "spinsAvg": 4.25
+        }
+      },
+      "dockyard": {
+        "classic": {
+          "n": 48,
+          "p25": 3146,
+          "median": 4532,
+          "p75": 6949,
+          "p90": 7781,
+          "mean": 4889,
+          "cv": 0.434,
+          "finishRate": 1,
+          "spinsAvg": 1.13
+        },
+        "revised": {
+          "n": 48,
+          "p25": 3667,
+          "median": 4905,
+          "p75": 6740,
+          "p90": 7389,
+          "mean": 5075,
+          "cv": 0.344,
+          "finishRate": 1,
+          "spinsAvg": 1.94
+        }
+      },
+      "runway-27": {
+        "classic": {
+          "n": 48,
+          "p25": 5611,
+          "median": 7357,
+          "p75": 8497,
+          "p90": 9235,
+          "mean": 7100,
+          "cv": 0.283,
+          "finishRate": 1,
+          "spinsAvg": 2.23
+        },
+        "revised": {
+          "n": 48,
+          "p25": 7123,
+          "median": 8384,
+          "p75": 9888,
+          "p90": 10848,
+          "mean": 8409,
+          "cv": 0.243,
+          "finishRate": 1,
+          "spinsAvg": 3
+        }
+      },
+      "redline-mesa": {
+        "classic": {
+          "n": 48,
+          "p25": 3721,
+          "median": 5033,
+          "p75": 5756,
+          "p90": 6569,
+          "mean": 4784,
+          "cv": 0.335,
+          "finishRate": 1,
+          "spinsAvg": 1.85
+        },
+        "revised": {
+          "n": 48,
+          "p25": 4324,
+          "median": 5830,
+          "p75": 6788,
+          "p90": 7702,
+          "mean": 5673,
+          "cv": 0.334,
+          "finishRate": 1,
+          "spinsAvg": 2.25
+        }
+      },
+      "headland-run": {
+        "classic": {
+          "n": 48,
+          "p25": 5431,
+          "median": 6464,
+          "p75": 7181,
+          "p90": 7666,
+          "mean": 6179,
+          "cv": 0.288,
+          "finishRate": 1,
+          "spinsAvg": 1.65
+        },
+        "revised": {
+          "n": 48,
+          "p25": 5496,
+          "median": 6374,
+          "p75": 7942,
+          "p90": 8961,
+          "mean": 6608,
+          "cv": 0.281,
+          "finishRate": 1,
+          "spinsAvg": 2.46
+        }
+      },
+      "nightshift-viaduct": {
+        "classic": {
+          "n": 48,
+          "p25": 3998,
+          "median": 5285,
+          "p75": 6030,
+          "p90": 6750,
+          "mean": 4991,
+          "cv": 0.337,
+          "finishRate": 1,
+          "spinsAvg": 1.73
+        },
+        "revised": {
+          "n": 48,
+          "p25": 5054,
+          "median": 6551,
+          "p75": 7595,
+          "p90": 9525,
+          "mean": 6401,
+          "cv": 0.348,
+          "finishRate": 1,
+          "spinsAvg": 2.35
+        }
+      }
+    },
+    "sport": {
+      "original": {
+        "classic": {
+          "n": 48,
+          "p25": 7368,
+          "median": 8503,
+          "p75": 10127,
+          "p90": 12373,
+          "mean": 8813,
+          "cv": 0.265,
+          "finishRate": 1,
+          "spinsAvg": 4.73
+        },
+        "revised": {
+          "n": 48,
+          "p25": 8478,
+          "median": 11762,
+          "p75": 14612,
+          "p90": 16811,
+          "mean": 11634,
+          "cv": 0.343,
+          "finishRate": 1,
+          "spinsAvg": 2.42
+        }
+      },
+      "switchback": {
+        "classic": {
+          "n": 48,
+          "p25": 5672,
+          "median": 7025,
+          "p75": 8988,
+          "p90": 11504,
+          "mean": 7610,
+          "cv": 0.34,
+          "finishRate": 1,
+          "spinsAvg": 6.6
+        },
+        "revised": {
+          "n": 48,
+          "p25": 7432,
+          "median": 9370,
+          "p75": 11405,
+          "p90": 13171,
+          "mean": 9367,
+          "cv": 0.377,
+          "finishRate": 1,
+          "spinsAvg": 3.85
+        }
+      },
+      "dockyard": {
+        "classic": {
+          "n": 48,
+          "p25": 4467,
+          "median": 5830,
+          "p75": 7145,
+          "p90": 8101,
+          "mean": 5827,
+          "cv": 0.338,
+          "finishRate": 1,
+          "spinsAvg": 3
+        },
+        "revised": {
+          "n": 48,
+          "p25": 5912,
+          "median": 7915,
+          "p75": 9577,
+          "p90": 11168,
+          "mean": 7699,
+          "cv": 0.353,
+          "finishRate": 1,
+          "spinsAvg": 1.98
+        }
+      },
+      "runway-27": {
+        "classic": {
+          "n": 48,
+          "p25": 6254,
+          "median": 8537,
+          "p75": 11166,
+          "p90": 13571,
+          "mean": 8557,
+          "cv": 0.4,
+          "finishRate": 1,
+          "spinsAvg": 4.79
+        },
+        "revised": {
+          "n": 48,
+          "p25": 7729,
+          "median": 10167,
+          "p75": 13396,
+          "p90": 14913,
+          "mean": 10348,
+          "cv": 0.419,
+          "finishRate": 1,
+          "spinsAvg": 3.23
+        }
+      },
+      "redline-mesa": {
+        "classic": {
+          "n": 48,
+          "p25": 4127,
+          "median": 5458,
+          "p75": 7096,
+          "p90": 7753,
+          "mean": 5524,
+          "cv": 0.352,
+          "finishRate": 1,
+          "spinsAvg": 5.21
+        },
+        "revised": {
+          "n": 48,
+          "p25": 6151,
+          "median": 8452,
+          "p75": 10636,
+          "p90": 12993,
+          "mean": 8502,
+          "cv": 0.404,
+          "finishRate": 1,
+          "spinsAvg": 3.48
+        }
+      },
+      "headland-run": {
+        "classic": {
+          "n": 48,
+          "p25": 6014,
+          "median": 7698,
+          "p75": 9259,
+          "p90": 11746,
+          "mean": 7997,
+          "cv": 0.345,
+          "finishRate": 1,
+          "spinsAvg": 3.71
+        },
+        "revised": {
+          "n": 48,
+          "p25": 6565,
+          "median": 9270,
+          "p75": 11040,
+          "p90": 14592,
+          "mean": 9425,
+          "cv": 0.412,
+          "finishRate": 1,
+          "spinsAvg": 2.9
+        }
+      },
+      "nightshift-viaduct": {
+        "classic": {
+          "n": 48,
+          "p25": 4975,
+          "median": 6567,
+          "p75": 7635,
+          "p90": 8884,
+          "mean": 6256,
+          "cv": 0.373,
+          "finishRate": 1,
+          "spinsAvg": 5.1
+        },
+        "revised": {
+          "n": 48,
+          "p25": 5189,
+          "median": 7635,
+          "p75": 9648,
+          "p90": 11089,
+          "mean": 7621,
+          "cv": 0.401,
+          "finishRate": 1,
+          "spinsAvg": 4.17
+        }
+      }
+    }
+  },
+  "archetypes": {
+    "muscle": {
+      "original": {
+        "classic": {
+          "conservative": {
+            "score": 1710,
+            "finished": true,
+            "bestLap": 50.525,
+            "spins": 0,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "grip": {
+            "score": 0,
+            "finished": true,
+            "bestLap": 45.983,
+            "spins": 0,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "deliberate-drift": {
+            "score": 7281,
+            "finished": true,
+            "bestLap": 53.8,
+            "spins": 2,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "skilled-adapted": {
+            "score": 9646,
+            "finished": true,
+            "bestLap": 52.508,
+            "spins": 4,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "aggressive-skilled": {
+            "score": 840,
+            "finished": true,
+            "bestLap": 63.092,
+            "spins": 13,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "reckless": {
+            "score": 1503,
+            "finished": true,
+            "bestLap": 84.242,
+            "spins": 9,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "exploit-weave": {
+            "score": 10104,
+            "finished": true,
+            "bestLap": 58.95,
+            "spins": 5,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          }
+        },
+        "revised": {
+          "conservative": {
+            "score": 4192,
+            "finished": true,
+            "bestLap": 51.067,
+            "spins": 0,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "grip": {
+            "score": 1929,
+            "finished": true,
+            "bestLap": 47.458,
+            "spins": 0,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "deliberate-drift": {
+            "score": 11270,
+            "finished": true,
+            "bestLap": 61.967,
+            "spins": 4,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "skilled-adapted": {
+            "score": 7262,
+            "finished": true,
+            "bestLap": 58.292,
+            "spins": 9,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "aggressive-skilled": {
+            "score": 3965,
+            "finished": true,
+            "bestLap": 61.925,
+            "spins": 10,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "reckless": {
+            "score": 1458,
+            "finished": true,
+            "bestLap": 85.392,
+            "spins": 14,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 1
+          },
+          "exploit-weave": {
+            "score": 4298,
+            "finished": true,
+            "bestLap": 68.35,
+            "spins": 9,
+            "collisions": 1,
+            "voided": 0,
+            "cleanSaves": 0
+          }
+        }
+      },
+      "switchback": {
+        "classic": {
+          "conservative": {
+            "score": 1073,
+            "finished": true,
+            "bestLap": 56.45,
+            "spins": 0,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "grip": {
+            "score": 0,
+            "finished": true,
+            "bestLap": 49.575,
+            "spins": 0,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "deliberate-drift": {
+            "score": 13584,
+            "finished": true,
+            "bestLap": 55.75,
+            "spins": 1,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 1
+          },
+          "skilled-adapted": {
+            "score": 2103,
+            "finished": true,
+            "bestLap": 63.292,
+            "spins": 14,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "aggressive-skilled": {
+            "score": 3115,
+            "finished": true,
+            "bestLap": 67.083,
+            "spins": 13,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "reckless": {
+            "score": 1816,
+            "finished": true,
+            "bestLap": 91.492,
+            "spins": 12,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "exploit-weave": {
+            "score": 7822,
+            "finished": true,
+            "bestLap": 64.125,
+            "spins": 3,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 1
+          }
+        },
+        "revised": {
+          "conservative": {
+            "score": 12869,
+            "finished": true,
+            "bestLap": 63.492,
+            "spins": 1,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "grip": {
+            "score": 76,
+            "finished": true,
+            "bestLap": 49.758,
+            "spins": 0,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "deliberate-drift": {
+            "score": 10649,
+            "finished": true,
+            "bestLap": 65.142,
+            "spins": 4,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "skilled-adapted": {
+            "score": 5315,
+            "finished": true,
+            "bestLap": 59.208,
+            "spins": 11,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "aggressive-skilled": {
+            "score": 1749,
+            "finished": true,
+            "bestLap": 67.333,
+            "spins": 18,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 1
+          },
+          "reckless": {
+            "score": 2347,
+            "finished": true,
+            "bestLap": 90.275,
+            "spins": 12,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "exploit-weave": {
+            "score": 2934,
+            "finished": true,
+            "bestLap": 73.692,
+            "spins": 11,
+            "collisions": 1,
+            "voided": 0,
+            "cleanSaves": 0
+          }
+        }
+      },
+      "dockyard": {
+        "classic": {
+          "conservative": {
+            "score": 127,
+            "finished": true,
+            "bestLap": 33.092,
+            "spins": 0,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "grip": {
+            "score": 0,
+            "finished": true,
+            "bestLap": 29.508,
+            "spins": 0,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "deliberate-drift": {
+            "score": 4337,
+            "finished": true,
+            "bestLap": 34.633,
+            "spins": 3,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "skilled-adapted": {
+            "score": 2203,
+            "finished": true,
+            "bestLap": 35.283,
+            "spins": 5,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "aggressive-skilled": {
+            "score": 3147,
+            "finished": true,
+            "bestLap": 36.433,
+            "spins": 5,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "reckless": {
+            "score": 1043,
+            "finished": true,
+            "bestLap": 54.517,
+            "spins": 6,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "exploit-weave": {
+            "score": 4567,
+            "finished": true,
+            "bestLap": 36.875,
+            "spins": 5,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          }
+        },
+        "revised": {
+          "conservative": {
+            "score": 1490,
+            "finished": true,
+            "bestLap": 32.867,
+            "spins": 1,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "grip": {
+            "score": 0,
+            "finished": true,
+            "bestLap": 29.775,
+            "spins": 0,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "deliberate-drift": {
+            "score": 11617,
+            "finished": true,
+            "bestLap": 36.608,
+            "spins": 2,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "skilled-adapted": {
+            "score": 5107,
+            "finished": true,
+            "bestLap": 35.617,
+            "spins": 5,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "aggressive-skilled": {
+            "score": 3039,
+            "finished": true,
+            "bestLap": 37.25,
+            "spins": 7,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "reckless": {
+            "score": 1137,
+            "finished": true,
+            "bestLap": 55.692,
+            "spins": 7,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "exploit-weave": {
+            "score": 6175,
+            "finished": true,
+            "bestLap": 36.875,
+            "spins": 6,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 1
+          }
+        }
+      },
+      "runway-27": {
+        "classic": {
+          "conservative": {
+            "score": 203,
+            "finished": true,
+            "bestLap": 47.142,
+            "spins": 0,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "grip": {
+            "score": 17,
+            "finished": true,
+            "bestLap": 41.633,
+            "spins": 0,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "deliberate-drift": {
+            "score": 9627,
+            "finished": true,
+            "bestLap": 48.967,
+            "spins": 2,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "skilled-adapted": {
+            "score": 11527,
+            "finished": true,
+            "bestLap": 44.617,
+            "spins": 2,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "aggressive-skilled": {
+            "score": 1581,
+            "finished": true,
+            "bestLap": 52.4,
+            "spins": 7,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "reckless": {
+            "score": 1648,
+            "finished": true,
+            "bestLap": 76.492,
+            "spins": 8,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "exploit-weave": {
+            "score": 7000,
+            "finished": true,
+            "bestLap": 51.5,
+            "spins": 4,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          }
+        },
+        "revised": {
+          "conservative": {
+            "score": 8936,
+            "finished": true,
+            "bestLap": 49.05,
+            "spins": 0,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "grip": {
+            "score": 9,
+            "finished": true,
+            "bestLap": 41.633,
+            "spins": 0,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "deliberate-drift": {
+            "score": 11046,
+            "finished": true,
+            "bestLap": 55.217,
+            "spins": 5,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "skilled-adapted": {
+            "score": 5600,
+            "finished": true,
+            "bestLap": 56.667,
+            "spins": 7,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "aggressive-skilled": {
+            "score": 4743,
+            "finished": true,
+            "bestLap": 57.5,
+            "spins": 13,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "reckless": {
+            "score": 914,
+            "finished": true,
+            "bestLap": 81.925,
+            "spins": 13,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "exploit-weave": {
+            "score": 4575,
+            "finished": true,
+            "bestLap": 60.192,
+            "spins": 8,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          }
+        }
+      },
+      "redline-mesa": {
+        "classic": {
+          "conservative": {
+            "score": 1065,
+            "finished": true,
+            "bestLap": 45.292,
+            "spins": 0,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "grip": {
+            "score": 0,
+            "finished": true,
+            "bestLap": 40.783,
+            "spins": 0,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "deliberate-drift": {
+            "score": 3893,
+            "finished": true,
+            "bestLap": 45.842,
+            "spins": 1,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "skilled-adapted": {
+            "score": 4355,
+            "finished": true,
+            "bestLap": 44.092,
+            "spins": 3,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "aggressive-skilled": {
+            "score": 5890,
+            "finished": true,
+            "bestLap": 44.458,
+            "spins": 2,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "reckless": {
+            "score": 552,
+            "finished": true,
+            "bestLap": 69.717,
+            "spins": 15,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "exploit-weave": {
+            "score": 3076,
+            "finished": true,
+            "bestLap": 49.333,
+            "spins": 8,
+            "collisions": 1,
+            "voided": 0,
+            "cleanSaves": 0
+          }
+        },
+        "revised": {
+          "conservative": {
+            "score": 10830,
+            "finished": true,
+            "bestLap": 53.692,
+            "spins": 0,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "grip": {
+            "score": 0,
+            "finished": true,
+            "bestLap": 40.933,
+            "spins": 0,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "deliberate-drift": {
+            "score": 16943,
+            "finished": true,
+            "bestLap": 52.042,
+            "spins": 2,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "skilled-adapted": {
+            "score": 1941,
+            "finished": true,
+            "bestLap": 51.292,
+            "spins": 9,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "aggressive-skilled": {
+            "score": 4772,
+            "finished": true,
+            "bestLap": 55.95,
+            "spins": 8,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "reckless": {
+            "score": 1453,
+            "finished": true,
+            "bestLap": 72.2,
+            "spins": 17,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "exploit-weave": {
+            "score": 4209,
+            "finished": true,
+            "bestLap": 60.55,
+            "spins": 12,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          }
+        }
+      },
+      "headland-run": {
+        "classic": {
+          "conservative": {
+            "score": 534,
+            "finished": true,
+            "bestLap": 45.35,
+            "spins": 0,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "grip": {
+            "score": 0,
+            "finished": true,
+            "bestLap": 40.725,
+            "spins": 0,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "deliberate-drift": {
+            "score": 5735,
+            "finished": true,
+            "bestLap": 45.767,
+            "spins": 2,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "skilled-adapted": {
+            "score": 3232,
+            "finished": true,
+            "bestLap": 43.8,
+            "spins": 4,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "aggressive-skilled": {
+            "score": 3990,
+            "finished": true,
+            "bestLap": 49.408,
+            "spins": 7,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "reckless": {
+            "score": 1800,
+            "finished": true,
+            "bestLap": 70.325,
+            "spins": 9,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "exploit-weave": {
+            "score": 4726,
+            "finished": true,
+            "bestLap": 52.508,
+            "spins": 3,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          }
+        },
+        "revised": {
+          "conservative": {
+            "score": 4765,
+            "finished": true,
+            "bestLap": 46.533,
+            "spins": 0,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "grip": {
+            "score": 315,
+            "finished": true,
+            "bestLap": 40.883,
+            "spins": 0,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "deliberate-drift": {
+            "score": 8185,
+            "finished": true,
+            "bestLap": 52.625,
+            "spins": 5,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "skilled-adapted": {
+            "score": 14273,
+            "finished": true,
+            "bestLap": 51.375,
+            "spins": 3,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "aggressive-skilled": {
+            "score": 5053,
+            "finished": true,
+            "bestLap": 50.592,
+            "spins": 8,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 2
+          },
+          "reckless": {
+            "score": 1545,
+            "finished": true,
+            "bestLap": 71.933,
+            "spins": 10,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "exploit-weave": {
+            "score": 2508,
+            "finished": true,
+            "bestLap": 58.275,
+            "spins": 15,
+            "collisions": 2,
+            "voided": 1,
+            "cleanSaves": 0
+          }
+        }
+      },
+      "nightshift-viaduct": {
+        "classic": {
+          "conservative": {
+            "score": 3042,
+            "finished": true,
+            "bestLap": 43.192,
+            "spins": 0,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "grip": {
+            "score": 438,
+            "finished": true,
+            "bestLap": 38.175,
+            "spins": 0,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "deliberate-drift": {
+            "score": 12714,
+            "finished": true,
+            "bestLap": 43.95,
+            "spins": 1,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "skilled-adapted": {
+            "score": 4018,
+            "finished": true,
+            "bestLap": 44.758,
+            "spins": 4,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "aggressive-skilled": {
+            "score": 1688,
+            "finished": true,
+            "bestLap": 43.442,
+            "spins": 5,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "reckless": {
+            "score": 474,
+            "finished": true,
+            "bestLap": 68.233,
+            "spins": 15,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "exploit-weave": {
+            "score": 5892,
+            "finished": true,
+            "bestLap": 47.125,
+            "spins": 6,
+            "collisions": 1,
+            "voided": 1,
+            "cleanSaves": 1
+          }
+        },
+        "revised": {
+          "conservative": {
+            "score": 7743,
+            "finished": true,
+            "bestLap": 44.975,
+            "spins": 0,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "grip": {
+            "score": 420,
+            "finished": true,
+            "bestLap": 38.25,
+            "spins": 0,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "deliberate-drift": {
+            "score": 8634,
+            "finished": true,
+            "bestLap": 48.233,
+            "spins": 5,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "skilled-adapted": {
+            "score": 10000,
+            "finished": true,
+            "bestLap": 42.292,
+            "spins": 2,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "aggressive-skilled": {
+            "score": 10376,
+            "finished": true,
+            "bestLap": 45.533,
+            "spins": 3,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "reckless": {
+            "score": 698,
+            "finished": true,
+            "bestLap": 68.45,
+            "spins": 16,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "exploit-weave": {
+            "score": 2007,
+            "finished": true,
+            "bestLap": 49.458,
+            "spins": 8,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          }
+        }
+      }
+    },
+    "roadster": {
+      "original": {
+        "classic": {
+          "conservative": {
+            "score": 782,
+            "finished": true,
+            "bestLap": 54.092,
+            "spins": 0,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "grip": {
+            "score": 1033,
+            "finished": true,
+            "bestLap": 49.692,
+            "spins": 0,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "deliberate-drift": {
+            "score": 4954,
+            "finished": true,
+            "bestLap": 54.658,
+            "spins": 0,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "skilled-adapted": {
+            "score": 5067,
+            "finished": true,
+            "bestLap": 65.458,
+            "spins": 4,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "aggressive-skilled": {
+            "score": 5537,
+            "finished": true,
+            "bestLap": 61.925,
+            "spins": 2,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 2
+          },
+          "reckless": {
+            "score": 689,
+            "finished": true,
+            "bestLap": 78.567,
+            "spins": 5,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "exploit-weave": {
+            "score": 7147,
+            "finished": true,
+            "bestLap": 66.442,
+            "spins": 1,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          }
+        },
+        "revised": {
+          "conservative": {
+            "score": 1727,
+            "finished": true,
+            "bestLap": 54.425,
+            "spins": 0,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "grip": {
+            "score": 582,
+            "finished": true,
+            "bestLap": 49.908,
+            "spins": 0,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "deliberate-drift": {
+            "score": 5413,
+            "finished": true,
+            "bestLap": 56.092,
+            "spins": 0,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "skilled-adapted": {
+            "score": 5901,
+            "finished": true,
+            "bestLap": 64.658,
+            "spins": 2,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "aggressive-skilled": {
+            "score": 5671,
+            "finished": true,
+            "bestLap": 62.142,
+            "spins": 3,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "reckless": {
+            "score": 292,
+            "finished": true,
+            "bestLap": 79.692,
+            "spins": 6,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "exploit-weave": {
+            "score": 6830,
+            "finished": true,
+            "bestLap": 70.442,
+            "spins": 3,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          }
+        }
+      },
+      "switchback": {
+        "classic": {
+          "conservative": {
+            "score": 920,
+            "finished": true,
+            "bestLap": 59.425,
+            "spins": 0,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "grip": {
+            "score": 451,
+            "finished": true,
+            "bestLap": 52.583,
+            "spins": 0,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "deliberate-drift": {
+            "score": 5151,
+            "finished": true,
+            "bestLap": 60.642,
+            "spins": 0,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "skilled-adapted": {
+            "score": 4103,
+            "finished": true,
+            "bestLap": 70.417,
+            "spins": 1,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "aggressive-skilled": {
+            "score": 5480,
+            "finished": true,
+            "bestLap": 68.458,
+            "spins": 0,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "reckless": {
+            "score": 136,
+            "finished": true,
+            "bestLap": 87.975,
+            "spins": 8,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 1
+          },
+          "exploit-weave": {
+            "score": 5773,
+            "finished": true,
+            "bestLap": 74.067,
+            "spins": 1,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 1
+          }
+        },
+        "revised": {
+          "conservative": {
+            "score": 846,
+            "finished": true,
+            "bestLap": 58.967,
+            "spins": 0,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "grip": {
+            "score": 182,
+            "finished": true,
+            "bestLap": 52.5,
+            "spins": 0,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "deliberate-drift": {
+            "score": 3735,
+            "finished": true,
+            "bestLap": 59.942,
+            "spins": 0,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 1
+          },
+          "skilled-adapted": {
+            "score": 4239,
+            "finished": true,
+            "bestLap": 72.617,
+            "spins": 1,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "aggressive-skilled": {
+            "score": 4266,
+            "finished": true,
+            "bestLap": 66.192,
+            "spins": 0,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "reckless": {
+            "score": 73,
+            "finished": true,
+            "bestLap": 88.367,
+            "spins": 9,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "exploit-weave": {
+            "score": 6014,
+            "finished": true,
+            "bestLap": 76.625,
+            "spins": 2,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          }
+        }
+      },
+      "dockyard": {
+        "classic": {
+          "conservative": {
+            "score": 298,
+            "finished": true,
+            "bestLap": 34.783,
+            "spins": 0,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "grip": {
+            "score": 596,
+            "finished": true,
+            "bestLap": 31.775,
+            "spins": 0,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "deliberate-drift": {
+            "score": 2478,
+            "finished": true,
+            "bestLap": 35.1,
+            "spins": 1,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "skilled-adapted": {
+            "score": 3718,
+            "finished": true,
+            "bestLap": 42.433,
+            "spins": 0,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "aggressive-skilled": {
+            "score": 3538,
+            "finished": true,
+            "bestLap": 40.708,
+            "spins": 0,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "reckless": {
+            "score": 16,
+            "finished": true,
+            "bestLap": 54.8,
+            "spins": 6,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "exploit-weave": {
+            "score": 3488,
+            "finished": true,
+            "bestLap": 48.225,
+            "spins": 1,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 1
+          }
+        },
+        "revised": {
+          "conservative": {
+            "score": 240,
+            "finished": true,
+            "bestLap": 35.108,
+            "spins": 0,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "grip": {
+            "score": 102,
+            "finished": true,
+            "bestLap": 31.467,
+            "spins": 0,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "deliberate-drift": {
+            "score": 2947,
+            "finished": true,
+            "bestLap": 35.175,
+            "spins": 1,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "skilled-adapted": {
+            "score": 2170,
+            "finished": true,
+            "bestLap": 45.667,
+            "spins": 3,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "aggressive-skilled": {
+            "score": 3446,
+            "finished": true,
+            "bestLap": 38.633,
+            "spins": 0,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "reckless": {
+            "score": 11,
+            "finished": true,
+            "bestLap": 53.633,
+            "spins": 6,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "exploit-weave": {
+            "score": 5003,
+            "finished": true,
+            "bestLap": 47.7,
+            "spins": 0,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          }
+        }
+      },
+      "runway-27": {
+        "classic": {
+          "conservative": {
+            "score": 1090,
+            "finished": true,
+            "bestLap": 49.608,
+            "spins": 0,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "grip": {
+            "score": 658,
+            "finished": true,
+            "bestLap": 45.508,
+            "spins": 0,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "deliberate-drift": {
+            "score": 5234,
+            "finished": true,
+            "bestLap": 49.858,
+            "spins": 0,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "skilled-adapted": {
+            "score": 5379,
+            "finished": true,
+            "bestLap": 61.8,
+            "spins": 3,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "aggressive-skilled": {
+            "score": 5010,
+            "finished": true,
+            "bestLap": 52.933,
+            "spins": 3,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "reckless": {
+            "score": 81,
+            "finished": true,
+            "bestLap": 77.15,
+            "spins": 6,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "exploit-weave": {
+            "score": 6503,
+            "finished": true,
+            "bestLap": 67.425,
+            "spins": 2,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          }
+        },
+        "revised": {
+          "conservative": {
+            "score": 1502,
+            "finished": true,
+            "bestLap": 50.875,
+            "spins": 0,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "grip": {
+            "score": 985,
+            "finished": true,
+            "bestLap": 44.575,
+            "spins": 0,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "deliberate-drift": {
+            "score": 4338,
+            "finished": true,
+            "bestLap": 50.8,
+            "spins": 3,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "skilled-adapted": {
+            "score": 5186,
+            "finished": true,
+            "bestLap": 61.517,
+            "spins": 3,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "aggressive-skilled": {
+            "score": 6371,
+            "finished": true,
+            "bestLap": 55.267,
+            "spins": 1,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 1
+          },
+          "reckless": {
+            "score": 121,
+            "finished": true,
+            "bestLap": 76.342,
+            "spins": 6,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "exploit-weave": {
+            "score": 7649,
+            "finished": true,
+            "bestLap": 70.058,
+            "spins": 2,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 1
+          }
+        }
+      },
+      "redline-mesa": {
+        "classic": {
+          "conservative": {
+            "score": 491,
+            "finished": true,
+            "bestLap": 47.55,
+            "spins": 0,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "grip": {
+            "score": 257,
+            "finished": true,
+            "bestLap": 43.067,
+            "spins": 0,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "deliberate-drift": {
+            "score": 2371,
+            "finished": true,
+            "bestLap": 47.125,
+            "spins": 1,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "skilled-adapted": {
+            "score": 4879,
+            "finished": true,
+            "bestLap": 51.075,
+            "spins": 0,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "aggressive-skilled": {
+            "score": 3793,
+            "finished": true,
+            "bestLap": 48.467,
+            "spins": 3,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "reckless": {
+            "score": 369,
+            "finished": true,
+            "bestLap": 64.192,
+            "spins": 8,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "exploit-weave": {
+            "score": 5310,
+            "finished": true,
+            "bestLap": 56.192,
+            "spins": 2,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          }
+        },
+        "revised": {
+          "conservative": {
+            "score": 1316,
+            "finished": true,
+            "bestLap": 47.875,
+            "spins": 0,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "grip": {
+            "score": 63,
+            "finished": true,
+            "bestLap": 42.908,
+            "spins": 0,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "deliberate-drift": {
+            "score": 2716,
+            "finished": true,
+            "bestLap": 47.158,
+            "spins": 1,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "skilled-adapted": {
+            "score": 4313,
+            "finished": true,
+            "bestLap": 52.333,
+            "spins": 2,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "aggressive-skilled": {
+            "score": 4848,
+            "finished": true,
+            "bestLap": 49.35,
+            "spins": 0,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "reckless": {
+            "score": 425,
+            "finished": true,
+            "bestLap": 64.192,
+            "spins": 8,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "exploit-weave": {
+            "score": 6760,
+            "finished": true,
+            "bestLap": 56.858,
+            "spins": 3,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          }
+        }
+      },
+      "headland-run": {
+        "classic": {
+          "conservative": {
+            "score": 256,
+            "finished": true,
+            "bestLap": 48.033,
+            "spins": 0,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "grip": {
+            "score": 569,
+            "finished": true,
+            "bestLap": 43.942,
+            "spins": 0,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "deliberate-drift": {
+            "score": 3108,
+            "finished": true,
+            "bestLap": 47.442,
+            "spins": 1,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "skilled-adapted": {
+            "score": 4129,
+            "finished": true,
+            "bestLap": 52.367,
+            "spins": 2,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "aggressive-skilled": {
+            "score": 4212,
+            "finished": true,
+            "bestLap": 49.483,
+            "spins": 2,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "reckless": {
+            "score": 49,
+            "finished": true,
+            "bestLap": 64.908,
+            "spins": 9,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "exploit-weave": {
+            "score": 5857,
+            "finished": true,
+            "bestLap": 60.925,
+            "spins": 2,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          }
+        },
+        "revised": {
+          "conservative": {
+            "score": 1156,
+            "finished": true,
+            "bestLap": 48.1,
+            "spins": 0,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "grip": {
+            "score": 369,
+            "finished": true,
+            "bestLap": 43.417,
+            "spins": 0,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "deliberate-drift": {
+            "score": 3508,
+            "finished": true,
+            "bestLap": 49.658,
+            "spins": 2,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "skilled-adapted": {
+            "score": 5243,
+            "finished": true,
+            "bestLap": 50.283,
+            "spins": 1,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "aggressive-skilled": {
+            "score": 4416,
+            "finished": true,
+            "bestLap": 53.308,
+            "spins": 3,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "reckless": {
+            "score": 30,
+            "finished": true,
+            "bestLap": 66.533,
+            "spins": 9,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "exploit-weave": {
+            "score": 8015,
+            "finished": true,
+            "bestLap": 64.875,
+            "spins": 1,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          }
+        }
+      },
+      "nightshift-viaduct": {
+        "classic": {
+          "conservative": {
+            "score": 1563,
+            "finished": true,
+            "bestLap": 45.892,
+            "spins": 0,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "grip": {
+            "score": 246,
+            "finished": true,
+            "bestLap": 41.125,
+            "spins": 0,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "deliberate-drift": {
+            "score": 3155,
+            "finished": true,
+            "bestLap": 43.8,
+            "spins": 0,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "skilled-adapted": {
+            "score": 3470,
+            "finished": true,
+            "bestLap": 46.65,
+            "spins": 1,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "aggressive-skilled": {
+            "score": 3870,
+            "finished": true,
+            "bestLap": 45.025,
+            "spins": 0,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "reckless": {
+            "score": 116,
+            "finished": true,
+            "bestLap": 63.233,
+            "spins": 12,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "exploit-weave": {
+            "score": 3984,
+            "finished": true,
+            "bestLap": 49.592,
+            "spins": 3,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          }
+        },
+        "revised": {
+          "conservative": {
+            "score": 670,
+            "finished": true,
+            "bestLap": 45.342,
+            "spins": 0,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "grip": {
+            "score": 491,
+            "finished": true,
+            "bestLap": 41.042,
+            "spins": 0,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "deliberate-drift": {
+            "score": 3428,
+            "finished": true,
+            "bestLap": 43.867,
+            "spins": 0,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "skilled-adapted": {
+            "score": 4392,
+            "finished": true,
+            "bestLap": 48.942,
+            "spins": 0,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "aggressive-skilled": {
+            "score": 3587,
+            "finished": true,
+            "bestLap": 45.75,
+            "spins": 1,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "reckless": {
+            "score": 140,
+            "finished": true,
+            "bestLap": 64.867,
+            "spins": 10,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "exploit-weave": {
+            "score": 6904,
+            "finished": true,
+            "bestLap": 56.183,
+            "spins": 1,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          }
+        }
+      }
+    },
+    "street": {
+      "original": {
+        "classic": {
+          "conservative": {
+            "score": 1643,
+            "finished": true,
+            "bestLap": 51.55,
+            "spins": 0,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "grip": {
+            "score": 1488,
+            "finished": true,
+            "bestLap": 46.483,
+            "spins": 0,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "deliberate-drift": {
+            "score": 7601,
+            "finished": true,
+            "bestLap": 51.767,
+            "spins": 3,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "skilled-adapted": {
+            "score": 9588,
+            "finished": true,
+            "bestLap": 51.042,
+            "spins": 1,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "aggressive-skilled": {
+            "score": 7163,
+            "finished": true,
+            "bestLap": 54.325,
+            "spins": 6,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "reckless": {
+            "score": 276,
+            "finished": true,
+            "bestLap": 78.417,
+            "spins": 10,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "exploit-weave": {
+            "score": 11991,
+            "finished": true,
+            "bestLap": 55.008,
+            "spins": 4,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 1
+          }
+        },
+        "revised": {
+          "conservative": {
+            "score": 1892,
+            "finished": true,
+            "bestLap": 52.275,
+            "spins": 0,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "grip": {
+            "score": 3322,
+            "finished": true,
+            "bestLap": 48.567,
+            "spins": 0,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "deliberate-drift": {
+            "score": 7371,
+            "finished": true,
+            "bestLap": 54.4,
+            "spins": 2,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "skilled-adapted": {
+            "score": 11217,
+            "finished": true,
+            "bestLap": 58.442,
+            "spins": 5,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "aggressive-skilled": {
+            "score": 10211,
+            "finished": true,
+            "bestLap": 56.417,
+            "spins": 2,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "reckless": {
+            "score": 340,
+            "finished": true,
+            "bestLap": 76.233,
+            "spins": 11,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "exploit-weave": {
+            "score": 3659,
+            "finished": true,
+            "bestLap": 61.45,
+            "spins": 10,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          }
+        }
+      },
+      "switchback": {
+        "classic": {
+          "conservative": {
+            "score": 1324,
+            "finished": true,
+            "bestLap": 56.583,
+            "spins": 0,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "grip": {
+            "score": 257,
+            "finished": true,
+            "bestLap": 50.675,
+            "spins": 0,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "deliberate-drift": {
+            "score": 6742,
+            "finished": true,
+            "bestLap": 57.717,
+            "spins": 1,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "skilled-adapted": {
+            "score": 5427,
+            "finished": true,
+            "bestLap": 59.517,
+            "spins": 7,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "aggressive-skilled": {
+            "score": 5438,
+            "finished": true,
+            "bestLap": 61.825,
+            "spins": 6,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 1
+          },
+          "reckless": {
+            "score": 102,
+            "finished": true,
+            "bestLap": 87.508,
+            "spins": 12,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "exploit-weave": {
+            "score": 13764,
+            "finished": true,
+            "bestLap": 61.692,
+            "spins": 4,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          }
+        },
+        "revised": {
+          "conservative": {
+            "score": 1703,
+            "finished": true,
+            "bestLap": 57.333,
+            "spins": 0,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "grip": {
+            "score": 3807,
+            "finished": true,
+            "bestLap": 52.233,
+            "spins": 0,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "deliberate-drift": {
+            "score": 9216,
+            "finished": true,
+            "bestLap": 62.992,
+            "spins": 2,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "skilled-adapted": {
+            "score": 7677,
+            "finished": true,
+            "bestLap": 63.258,
+            "spins": 6,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "aggressive-skilled": {
+            "score": 5061,
+            "finished": true,
+            "bestLap": 67.058,
+            "spins": 9,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "reckless": {
+            "score": 124,
+            "finished": true,
+            "bestLap": 86.808,
+            "spins": 12,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "exploit-weave": {
+            "score": 10618,
+            "finished": true,
+            "bestLap": 66.417,
+            "spins": 4,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          }
+        }
+      },
+      "dockyard": {
+        "classic": {
+          "conservative": {
+            "score": 403,
+            "finished": true,
+            "bestLap": 33.533,
+            "spins": 0,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "grip": {
+            "score": 1928,
+            "finished": true,
+            "bestLap": 30.917,
+            "spins": 0,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "deliberate-drift": {
+            "score": 5605,
+            "finished": true,
+            "bestLap": 35.392,
+            "spins": 0,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "skilled-adapted": {
+            "score": 7472,
+            "finished": true,
+            "bestLap": 35.525,
+            "spins": 2,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "aggressive-skilled": {
+            "score": 9729,
+            "finished": true,
+            "bestLap": 35.217,
+            "spins": 0,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "reckless": {
+            "score": 269,
+            "finished": true,
+            "bestLap": 51.267,
+            "spins": 6,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 1
+          },
+          "exploit-weave": {
+            "score": 11566,
+            "finished": true,
+            "bestLap": 38.475,
+            "spins": 2,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          }
+        },
+        "revised": {
+          "conservative": {
+            "score": 373,
+            "finished": true,
+            "bestLap": 33.558,
+            "spins": 0,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "grip": {
+            "score": 683,
+            "finished": true,
+            "bestLap": 31.35,
+            "spins": 0,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "deliberate-drift": {
+            "score": 7564,
+            "finished": true,
+            "bestLap": 36.525,
+            "spins": 0,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 1
+          },
+          "skilled-adapted": {
+            "score": 6001,
+            "finished": true,
+            "bestLap": 38.825,
+            "spins": 3,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 1
+          },
+          "aggressive-skilled": {
+            "score": 10985,
+            "finished": true,
+            "bestLap": 36.325,
+            "spins": 0,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "reckless": {
+            "score": 287,
+            "finished": true,
+            "bestLap": 51.467,
+            "spins": 6,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "exploit-weave": {
+            "score": 7203,
+            "finished": true,
+            "bestLap": 40.183,
+            "spins": 4,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 1
+          }
+        }
+      },
+      "runway-27": {
+        "classic": {
+          "conservative": {
+            "score": 1579,
+            "finished": true,
+            "bestLap": 48.267,
+            "spins": 0,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "grip": {
+            "score": 6013,
+            "finished": true,
+            "bestLap": 43.908,
+            "spins": 0,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "deliberate-drift": {
+            "score": 8218,
+            "finished": true,
+            "bestLap": 45.658,
+            "spins": 1,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "skilled-adapted": {
+            "score": 9736,
+            "finished": true,
+            "bestLap": 48.458,
+            "spins": 2,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "aggressive-skilled": {
+            "score": 6149,
+            "finished": true,
+            "bestLap": 51.35,
+            "spins": 5,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "reckless": {
+            "score": 18,
+            "finished": true,
+            "bestLap": 75.658,
+            "spins": 12,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "exploit-weave": {
+            "score": 6072,
+            "finished": true,
+            "bestLap": 53.433,
+            "spins": 7,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          }
+        },
+        "revised": {
+          "conservative": {
+            "score": 2378,
+            "finished": true,
+            "bestLap": 47.858,
+            "spins": 0,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "grip": {
+            "score": 11046,
+            "finished": true,
+            "bestLap": 47.1,
+            "spins": 0,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "deliberate-drift": {
+            "score": 11488,
+            "finished": true,
+            "bestLap": 47.267,
+            "spins": 2,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "skilled-adapted": {
+            "score": 11782,
+            "finished": true,
+            "bestLap": 50.867,
+            "spins": 2,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 1
+          },
+          "aggressive-skilled": {
+            "score": 9020,
+            "finished": true,
+            "bestLap": 49.242,
+            "spins": 6,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "reckless": {
+            "score": 220,
+            "finished": true,
+            "bestLap": 73.292,
+            "spins": 11,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "exploit-weave": {
+            "score": 1019,
+            "finished": true,
+            "bestLap": 55.717,
+            "spins": 7,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          }
+        }
+      },
+      "redline-mesa": {
+        "classic": {
+          "conservative": {
+            "score": 1250,
+            "finished": true,
+            "bestLap": 45.808,
+            "spins": 0,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "grip": {
+            "score": 1041,
+            "finished": true,
+            "bestLap": 41.733,
+            "spins": 0,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "deliberate-drift": {
+            "score": 4848,
+            "finished": true,
+            "bestLap": 49.425,
+            "spins": 1,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "skilled-adapted": {
+            "score": 5001,
+            "finished": true,
+            "bestLap": 46.208,
+            "spins": 3,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "aggressive-skilled": {
+            "score": 7643,
+            "finished": true,
+            "bestLap": 46.308,
+            "spins": 1,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "reckless": {
+            "score": 795,
+            "finished": true,
+            "bestLap": 65.042,
+            "spins": 13,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "exploit-weave": {
+            "score": 267,
+            "finished": true,
+            "bestLap": 53.808,
+            "spins": 7,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          }
+        },
+        "revised": {
+          "conservative": {
+            "score": 2711,
+            "finished": true,
+            "bestLap": 47.242,
+            "spins": 1,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "grip": {
+            "score": 2314,
+            "finished": true,
+            "bestLap": 42.192,
+            "spins": 0,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "deliberate-drift": {
+            "score": 6027,
+            "finished": true,
+            "bestLap": 50.258,
+            "spins": 3,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 1
+          },
+          "skilled-adapted": {
+            "score": 10599,
+            "finished": true,
+            "bestLap": 47.775,
+            "spins": 2,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "aggressive-skilled": {
+            "score": 6687,
+            "finished": true,
+            "bestLap": 48.608,
+            "spins": 4,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "reckless": {
+            "score": 518,
+            "finished": true,
+            "bestLap": 64.508,
+            "spins": 14,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "exploit-weave": {
+            "score": 198,
+            "finished": true,
+            "bestLap": 52.775,
+            "spins": 5,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          }
+        }
+      },
+      "headland-run": {
+        "classic": {
+          "conservative": {
+            "score": 1546,
+            "finished": true,
+            "bestLap": 46.033,
+            "spins": 0,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "grip": {
+            "score": 1738,
+            "finished": true,
+            "bestLap": 42.592,
+            "spins": 0,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "deliberate-drift": {
+            "score": 5608,
+            "finished": true,
+            "bestLap": 45.942,
+            "spins": 0,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "skilled-adapted": {
+            "score": 6273,
+            "finished": true,
+            "bestLap": 45.567,
+            "spins": 4,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "aggressive-skilled": {
+            "score": 4151,
+            "finished": true,
+            "bestLap": 48.658,
+            "spins": 7,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 1
+          },
+          "reckless": {
+            "score": 237,
+            "finished": true,
+            "bestLap": 65.417,
+            "spins": 12,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "exploit-weave": {
+            "score": 2828,
+            "finished": true,
+            "bestLap": 52.125,
+            "spins": 7,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          }
+        },
+        "revised": {
+          "conservative": {
+            "score": 1437,
+            "finished": true,
+            "bestLap": 46.15,
+            "spins": 0,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "grip": {
+            "score": 6963,
+            "finished": true,
+            "bestLap": 44.292,
+            "spins": 0,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "deliberate-drift": {
+            "score": 8528,
+            "finished": true,
+            "bestLap": 46.692,
+            "spins": 1,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "skilled-adapted": {
+            "score": 11759,
+            "finished": true,
+            "bestLap": 48.458,
+            "spins": 0,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "aggressive-skilled": {
+            "score": 10134,
+            "finished": true,
+            "bestLap": 48.792,
+            "spins": 2,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "reckless": {
+            "score": 299,
+            "finished": true,
+            "bestLap": 64.875,
+            "spins": 12,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "exploit-weave": {
+            "score": 3356,
+            "finished": true,
+            "bestLap": 58.825,
+            "spins": 8,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          }
+        }
+      },
+      "nightshift-viaduct": {
+        "classic": {
+          "conservative": {
+            "score": 1323,
+            "finished": true,
+            "bestLap": 42.742,
+            "spins": 0,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "grip": {
+            "score": 904,
+            "finished": true,
+            "bestLap": 38.967,
+            "spins": 0,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "deliberate-drift": {
+            "score": 5250,
+            "finished": true,
+            "bestLap": 44.325,
+            "spins": 1,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "skilled-adapted": {
+            "score": 6716,
+            "finished": true,
+            "bestLap": 42.8,
+            "spins": 4,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "aggressive-skilled": {
+            "score": 5723,
+            "finished": true,
+            "bestLap": 43.425,
+            "spins": 2,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "reckless": {
+            "score": 10,
+            "finished": true,
+            "bestLap": 62.367,
+            "spins": 15,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "exploit-weave": {
+            "score": 2711,
+            "finished": true,
+            "bestLap": 49.517,
+            "spins": 6,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 1
+          }
+        },
+        "revised": {
+          "conservative": {
+            "score": 2217,
+            "finished": true,
+            "bestLap": 43.117,
+            "spins": 0,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "grip": {
+            "score": 3574,
+            "finished": true,
+            "bestLap": 42.9,
+            "spins": 0,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "deliberate-drift": {
+            "score": 5949,
+            "finished": true,
+            "bestLap": 47.6,
+            "spins": 2,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "skilled-adapted": {
+            "score": 8341,
+            "finished": true,
+            "bestLap": 45.95,
+            "spins": 3,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "aggressive-skilled": {
+            "score": 7127,
+            "finished": true,
+            "bestLap": 47.6,
+            "spins": 3,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "reckless": {
+            "score": 5,
+            "finished": true,
+            "bestLap": 63.533,
+            "spins": 15,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "exploit-weave": {
+            "score": 6842,
+            "finished": true,
+            "bestLap": 47.833,
+            "spins": 6,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          }
+        }
+      }
+    },
+    "sport": {
+      "original": {
+        "classic": {
+          "conservative": {
+            "score": 6074,
+            "finished": true,
+            "bestLap": 53.967,
+            "spins": 2,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "grip": {
+            "score": 9740,
+            "finished": true,
+            "bestLap": 50.5,
+            "spins": 0,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "deliberate-drift": {
+            "score": 9493,
+            "finished": true,
+            "bestLap": 57.583,
+            "spins": 7,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "skilled-adapted": {
+            "score": 9060,
+            "finished": true,
+            "bestLap": 53.133,
+            "spins": 6,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "aggressive-skilled": {
+            "score": 7919,
+            "finished": true,
+            "bestLap": 61.808,
+            "spins": 9,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "reckless": {
+            "score": 495,
+            "finished": true,
+            "bestLap": 78.233,
+            "spins": 9,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "exploit-weave": {
+            "score": 5836,
+            "finished": true,
+            "bestLap": 59.425,
+            "spins": 13,
+            "collisions": 0,
+            "voided": 1,
+            "cleanSaves": 1
+          }
+        },
+        "revised": {
+          "conservative": {
+            "score": 10607,
+            "finished": true,
+            "bestLap": 57.408,
+            "spins": 0,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 1
+          },
+          "grip": {
+            "score": 9959,
+            "finished": true,
+            "bestLap": 56.317,
+            "spins": 0,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 1
+          },
+          "deliberate-drift": {
+            "score": 14688,
+            "finished": true,
+            "bestLap": 60.367,
+            "spins": 1,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 2
+          },
+          "skilled-adapted": {
+            "score": 7654,
+            "finished": true,
+            "bestLap": 59.483,
+            "spins": 6,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 5
+          },
+          "aggressive-skilled": {
+            "score": 6760,
+            "finished": true,
+            "bestLap": 62.95,
+            "spins": 7,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 5
+          },
+          "reckless": {
+            "score": 531,
+            "finished": true,
+            "bestLap": 79.783,
+            "spins": 9,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "exploit-weave": {
+            "score": 8581,
+            "finished": true,
+            "bestLap": 62.758,
+            "spins": 6,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 7
+          }
+        }
+      },
+      "switchback": {
+        "classic": {
+          "conservative": {
+            "score": 3856,
+            "finished": true,
+            "bestLap": 57.167,
+            "spins": 1,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "grip": {
+            "score": 6629,
+            "finished": true,
+            "bestLap": 54.408,
+            "spins": 0,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "deliberate-drift": {
+            "score": 9643,
+            "finished": true,
+            "bestLap": 62.483,
+            "spins": 7,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "skilled-adapted": {
+            "score": 5013,
+            "finished": true,
+            "bestLap": 63.65,
+            "spins": 9,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "aggressive-skilled": {
+            "score": 3412,
+            "finished": true,
+            "bestLap": 69.25,
+            "spins": 11,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 1
+          },
+          "reckless": {
+            "score": 104,
+            "finished": true,
+            "bestLap": 86.692,
+            "spins": 12,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "exploit-weave": {
+            "score": 4470,
+            "finished": true,
+            "bestLap": 71.842,
+            "spins": 17,
+            "collisions": 0,
+            "voided": 1,
+            "cleanSaves": 0
+          }
+        },
+        "revised": {
+          "conservative": {
+            "score": 10467,
+            "finished": true,
+            "bestLap": 61.108,
+            "spins": 0,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 1
+          },
+          "grip": {
+            "score": 19259,
+            "finished": true,
+            "bestLap": 57,
+            "spins": 0,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 1
+          },
+          "deliberate-drift": {
+            "score": 12743,
+            "finished": true,
+            "bestLap": 66.942,
+            "spins": 4,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 3
+          },
+          "skilled-adapted": {
+            "score": 7429,
+            "finished": true,
+            "bestLap": 65.333,
+            "spins": 5,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 6
+          },
+          "aggressive-skilled": {
+            "score": 4169,
+            "finished": true,
+            "bestLap": 70.508,
+            "spins": 9,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 11
+          },
+          "reckless": {
+            "score": 91,
+            "finished": true,
+            "bestLap": 88.292,
+            "spins": 12,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "exploit-weave": {
+            "score": 2963,
+            "finished": true,
+            "bestLap": 65.183,
+            "spins": 10,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 3
+          }
+        }
+      },
+      "dockyard": {
+        "classic": {
+          "conservative": {
+            "score": 3386,
+            "finished": true,
+            "bestLap": 34.775,
+            "spins": 2,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "grip": {
+            "score": 7249,
+            "finished": true,
+            "bestLap": 32.608,
+            "spins": 0,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "deliberate-drift": {
+            "score": 9543,
+            "finished": true,
+            "bestLap": 37.392,
+            "spins": 3,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "skilled-adapted": {
+            "score": 9897,
+            "finished": true,
+            "bestLap": 38.125,
+            "spins": 4,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "aggressive-skilled": {
+            "score": 7234,
+            "finished": true,
+            "bestLap": 34.533,
+            "spins": 4,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "reckless": {
+            "score": 271,
+            "finished": true,
+            "bestLap": 51.408,
+            "spins": 6,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "exploit-weave": {
+            "score": 2674,
+            "finished": true,
+            "bestLap": 38.242,
+            "spins": 8,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 1
+          }
+        },
+        "revised": {
+          "conservative": {
+            "score": 6081,
+            "finished": true,
+            "bestLap": 35.592,
+            "spins": 1,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "grip": {
+            "score": 9752,
+            "finished": true,
+            "bestLap": 33.817,
+            "spins": 0,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "deliberate-drift": {
+            "score": 6421,
+            "finished": true,
+            "bestLap": 38.883,
+            "spins": 2,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 4
+          },
+          "skilled-adapted": {
+            "score": 6934,
+            "finished": true,
+            "bestLap": 35.1,
+            "spins": 2,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 3
+          },
+          "aggressive-skilled": {
+            "score": 6060,
+            "finished": true,
+            "bestLap": 36.517,
+            "spins": 3,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 2
+          },
+          "reckless": {
+            "score": 307,
+            "finished": true,
+            "bestLap": 52.892,
+            "spins": 6,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "exploit-weave": {
+            "score": 4889,
+            "finished": true,
+            "bestLap": 37.125,
+            "spins": 2,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 7
+          }
+        }
+      },
+      "runway-27": {
+        "classic": {
+          "conservative": {
+            "score": 8308,
+            "finished": true,
+            "bestLap": 49.475,
+            "spins": 0,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "grip": {
+            "score": 17264,
+            "finished": true,
+            "bestLap": 47.358,
+            "spins": 0,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "deliberate-drift": {
+            "score": 11576,
+            "finished": true,
+            "bestLap": 48.883,
+            "spins": 2,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "skilled-adapted": {
+            "score": 5410,
+            "finished": true,
+            "bestLap": 50.317,
+            "spins": 4,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "aggressive-skilled": {
+            "score": 8414,
+            "finished": true,
+            "bestLap": 49.617,
+            "spins": 9,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "reckless": {
+            "score": 184,
+            "finished": true,
+            "bestLap": 76.842,
+            "spins": 10,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "exploit-weave": {
+            "score": 732,
+            "finished": true,
+            "bestLap": 51.025,
+            "spins": 14,
+            "collisions": 0,
+            "voided": 1,
+            "cleanSaves": 0
+          }
+        },
+        "revised": {
+          "conservative": {
+            "score": 8214,
+            "finished": true,
+            "bestLap": 55.675,
+            "spins": 0,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "grip": {
+            "score": 8054,
+            "finished": true,
+            "bestLap": 52.267,
+            "spins": 0,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "deliberate-drift": {
+            "score": 8694,
+            "finished": true,
+            "bestLap": 57.792,
+            "spins": 3,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 5
+          },
+          "skilled-adapted": {
+            "score": 9641,
+            "finished": true,
+            "bestLap": 56.808,
+            "spins": 6,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 8
+          },
+          "aggressive-skilled": {
+            "score": 3923,
+            "finished": true,
+            "bestLap": 53.892,
+            "spins": 5,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 7
+          },
+          "reckless": {
+            "score": 124,
+            "finished": true,
+            "bestLap": 76.117,
+            "spins": 11,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "exploit-weave": {
+            "score": 0,
+            "finished": true,
+            "bestLap": 57.058,
+            "spins": 4,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 6
+          }
+        }
+      },
+      "redline-mesa": {
+        "classic": {
+          "conservative": {
+            "score": 5342,
+            "finished": true,
+            "bestLap": 46.417,
+            "spins": 1,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "grip": {
+            "score": 6220,
+            "finished": true,
+            "bestLap": 43.183,
+            "spins": 0,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "deliberate-drift": {
+            "score": 4608,
+            "finished": true,
+            "bestLap": 53.167,
+            "spins": 6,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "skilled-adapted": {
+            "score": 4058,
+            "finished": true,
+            "bestLap": 51.683,
+            "spins": 10,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "aggressive-skilled": {
+            "score": 9827,
+            "finished": true,
+            "bestLap": 46.25,
+            "spins": 3,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "reckless": {
+            "score": 448,
+            "finished": true,
+            "bestLap": 65.183,
+            "spins": 14,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "exploit-weave": {
+            "score": 5458,
+            "finished": true,
+            "bestLap": 51.992,
+            "spins": 16,
+            "collisions": 0,
+            "voided": 1,
+            "cleanSaves": 0
+          }
+        },
+        "revised": {
+          "conservative": {
+            "score": 6564,
+            "finished": true,
+            "bestLap": 47.3,
+            "spins": 0,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 2
+          },
+          "grip": {
+            "score": 15654,
+            "finished": true,
+            "bestLap": 46.925,
+            "spins": 0,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "deliberate-drift": {
+            "score": 7345,
+            "finished": true,
+            "bestLap": 52.4,
+            "spins": 4,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 1
+          },
+          "skilled-adapted": {
+            "score": 10052,
+            "finished": true,
+            "bestLap": 50.258,
+            "spins": 5,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 3
+          },
+          "aggressive-skilled": {
+            "score": 7099,
+            "finished": true,
+            "bestLap": 57.125,
+            "spins": 6,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 6
+          },
+          "reckless": {
+            "score": 878,
+            "finished": true,
+            "bestLap": 64.008,
+            "spins": 13,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 1
+          },
+          "exploit-weave": {
+            "score": 2699,
+            "finished": true,
+            "bestLap": 66.158,
+            "spins": 11,
+            "collisions": 1,
+            "voided": 1,
+            "cleanSaves": 11
+          }
+        }
+      },
+      "headland-run": {
+        "classic": {
+          "conservative": {
+            "score": 6108,
+            "finished": true,
+            "bestLap": 46.908,
+            "spins": 0,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "grip": {
+            "score": 5804,
+            "finished": true,
+            "bestLap": 43.95,
+            "spins": 0,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "deliberate-drift": {
+            "score": 11640,
+            "finished": true,
+            "bestLap": 49.792,
+            "spins": 3,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "skilled-adapted": {
+            "score": 10718,
+            "finished": true,
+            "bestLap": 46.892,
+            "spins": 3,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "aggressive-skilled": {
+            "score": 4360,
+            "finished": true,
+            "bestLap": 52.1,
+            "spins": 6,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "reckless": {
+            "score": 193,
+            "finished": true,
+            "bestLap": 66.133,
+            "spins": 12,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "exploit-weave": {
+            "score": 3288,
+            "finished": true,
+            "bestLap": 53.417,
+            "spins": 8,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 1
+          }
+        },
+        "revised": {
+          "conservative": {
+            "score": 11095,
+            "finished": true,
+            "bestLap": 50.325,
+            "spins": 0,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "grip": {
+            "score": 11156,
+            "finished": true,
+            "bestLap": 48.117,
+            "spins": 0,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 1
+          },
+          "deliberate-drift": {
+            "score": 14010,
+            "finished": true,
+            "bestLap": 52.667,
+            "spins": 2,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 2
+          },
+          "skilled-adapted": {
+            "score": 8360,
+            "finished": true,
+            "bestLap": 51.8,
+            "spins": 6,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 8
+          },
+          "aggressive-skilled": {
+            "score": 1499,
+            "finished": true,
+            "bestLap": 61.417,
+            "spins": 7,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 3
+          },
+          "reckless": {
+            "score": 2170,
+            "finished": true,
+            "bestLap": 66.958,
+            "spins": 11,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "exploit-weave": {
+            "score": 6477,
+            "finished": true,
+            "bestLap": 57.192,
+            "spins": 5,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 6
+          }
+        }
+      },
+      "nightshift-viaduct": {
+        "classic": {
+          "conservative": {
+            "score": 2851,
+            "finished": true,
+            "bestLap": 44.233,
+            "spins": 1,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "grip": {
+            "score": 5183,
+            "finished": true,
+            "bestLap": 40.55,
+            "spins": 0,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "deliberate-drift": {
+            "score": 6828,
+            "finished": true,
+            "bestLap": 49.925,
+            "spins": 6,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "skilled-adapted": {
+            "score": 4749,
+            "finished": true,
+            "bestLap": 49.125,
+            "spins": 8,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "aggressive-skilled": {
+            "score": 1299,
+            "finished": true,
+            "bestLap": 58.392,
+            "spins": 9,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "reckless": {
+            "score": 6,
+            "finished": true,
+            "bestLap": 68.258,
+            "spins": 15,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "exploit-weave": {
+            "score": 4223,
+            "finished": true,
+            "bestLap": 50.183,
+            "spins": 7,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          }
+        },
+        "revised": {
+          "conservative": {
+            "score": 8875,
+            "finished": true,
+            "bestLap": 45.125,
+            "spins": 0,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 1
+          },
+          "grip": {
+            "score": 12769,
+            "finished": true,
+            "bestLap": 45.342,
+            "spins": 0,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 1
+          },
+          "deliberate-drift": {
+            "score": 2522,
+            "finished": true,
+            "bestLap": 55.842,
+            "spins": 6,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 5
+          },
+          "skilled-adapted": {
+            "score": 9563,
+            "finished": true,
+            "bestLap": 53.858,
+            "spins": 8,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 3
+          },
+          "aggressive-skilled": {
+            "score": 6668,
+            "finished": true,
+            "bestLap": 51.425,
+            "spins": 8,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 4
+          },
+          "reckless": {
+            "score": 24,
+            "finished": true,
+            "bestLap": 64.408,
+            "spins": 15,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 0
+          },
+          "exploit-weave": {
+            "score": 3978,
+            "finished": true,
+            "bestLap": 58.592,
+            "spins": 10,
+            "collisions": 0,
+            "voided": 0,
+            "cleanSaves": 3
+          }
+        }
+      }
+    }
+  },
+  "ratiosVsMusclePar": {
+    "muscle": {
+      "original": {
+        "classic": {
+          "stdMedianVsMusclePar": 1.041,
+          "adaptedMedianVsMusclePar": 1.041,
+          "skilledAdaptedVsMusclePar": 1.23,
+          "aggressiveVsMusclePar": 0.107,
+          "exploitWeaveVsSkilled": 1.047
+        },
+        "revised": {
+          "stdMedianVsMusclePar": 0.96,
+          "adaptedMedianVsMusclePar": 0.96,
+          "skilledAdaptedVsMusclePar": 0.737,
+          "aggressiveVsMusclePar": 0.403,
+          "exploitWeaveVsSkilled": 0.592
+        }
+      },
+      "switchback": {
+        "classic": {
+          "stdMedianVsMusclePar": 0.964,
+          "adaptedMedianVsMusclePar": 0.964,
+          "skilledAdaptedVsMusclePar": 0.283,
+          "aggressiveVsMusclePar": 0.419,
+          "exploitWeaveVsSkilled": 3.719
+        },
+        "revised": {
+          "stdMedianVsMusclePar": 0.965,
+          "adaptedMedianVsMusclePar": 0.965,
+          "skilledAdaptedVsMusclePar": 0.602,
+          "aggressiveVsMusclePar": 0.198,
+          "exploitWeaveVsSkilled": 0.552
+        }
+      },
+      "dockyard": {
+        "classic": {
+          "stdMedianVsMusclePar": 0.982,
+          "adaptedMedianVsMusclePar": 0.982,
+          "skilledAdaptedVsMusclePar": 0.537,
+          "aggressiveVsMusclePar": 0.767,
+          "exploitWeaveVsSkilled": 2.073
+        },
+        "revised": {
+          "stdMedianVsMusclePar": 1.034,
+          "adaptedMedianVsMusclePar": 1.034,
+          "skilledAdaptedVsMusclePar": 0.872,
+          "aggressiveVsMusclePar": 0.519,
+          "exploitWeaveVsSkilled": 1.209
+        }
+      },
+      "runway-27": {
+        "classic": {
+          "stdMedianVsMusclePar": 1.026,
+          "adaptedMedianVsMusclePar": 1.026,
+          "skilledAdaptedVsMusclePar": 1.611,
+          "aggressiveVsMusclePar": 0.221,
+          "exploitWeaveVsSkilled": 0.607
+        },
+        "revised": {
+          "stdMedianVsMusclePar": 1.009,
+          "adaptedMedianVsMusclePar": 1.009,
+          "skilledAdaptedVsMusclePar": 0.73,
+          "aggressiveVsMusclePar": 0.618,
+          "exploitWeaveVsSkilled": 0.817
+        }
+      },
+      "redline-mesa": {
+        "classic": {
+          "stdMedianVsMusclePar": 0.95,
+          "adaptedMedianVsMusclePar": 0.95,
+          "skilledAdaptedVsMusclePar": 1.046,
+          "aggressiveVsMusclePar": 1.414,
+          "exploitWeaveVsSkilled": 0.706
+        },
+        "revised": {
+          "stdMedianVsMusclePar": 1.042,
+          "adaptedMedianVsMusclePar": 1.042,
+          "skilledAdaptedVsMusclePar": 0.272,
+          "aggressiveVsMusclePar": 0.669,
+          "exploitWeaveVsSkilled": 2.168
+        }
+      },
+      "headland-run": {
+        "classic": {
+          "stdMedianVsMusclePar": 0.99,
+          "adaptedMedianVsMusclePar": 0.99,
+          "skilledAdaptedVsMusclePar": 0.56,
+          "aggressiveVsMusclePar": 0.692,
+          "exploitWeaveVsSkilled": 1.462
+        },
+        "revised": {
+          "stdMedianVsMusclePar": 1.009,
+          "adaptedMedianVsMusclePar": 1.009,
+          "skilledAdaptedVsMusclePar": 1.875,
+          "aggressiveVsMusclePar": 0.664,
+          "exploitWeaveVsSkilled": 0.176
+        }
+      },
+      "nightshift-viaduct": {
+        "classic": {
+          "stdMedianVsMusclePar": 0.947,
+          "adaptedMedianVsMusclePar": 0.947,
+          "skilledAdaptedVsMusclePar": 0.643,
+          "aggressiveVsMusclePar": 0.27,
+          "exploitWeaveVsSkilled": 1.466
+        },
+        "revised": {
+          "stdMedianVsMusclePar": 0.985,
+          "adaptedMedianVsMusclePar": 0.985,
+          "skilledAdaptedVsMusclePar": 1.365,
+          "aggressiveVsMusclePar": 1.417,
+          "exploitWeaveVsSkilled": 0.201
+        }
+      }
+    },
+    "roadster": {
+      "original": {
+        "classic": {
+          "stdMedianVsMusclePar": 0.577,
+          "adaptedMedianVsMusclePar": 0.734,
+          "skilledAdaptedVsMusclePar": 0.646,
+          "aggressiveVsMusclePar": 0.706,
+          "exploitWeaveVsSkilled": 1.41
+        },
+        "revised": {
+          "stdMedianVsMusclePar": 0.509,
+          "adaptedMedianVsMusclePar": 0.622,
+          "skilledAdaptedVsMusclePar": 0.599,
+          "aggressiveVsMusclePar": 0.576,
+          "exploitWeaveVsSkilled": 1.157
+        }
+      },
+      "switchback": {
+        "classic": {
+          "stdMedianVsMusclePar": 0.517,
+          "adaptedMedianVsMusclePar": 0.659,
+          "skilledAdaptedVsMusclePar": 0.552,
+          "aggressiveVsMusclePar": 0.737,
+          "exploitWeaveVsSkilled": 1.407
+        },
+        "revised": {
+          "stdMedianVsMusclePar": 0.49,
+          "adaptedMedianVsMusclePar": 0.598,
+          "skilledAdaptedVsMusclePar": 0.48,
+          "aggressiveVsMusclePar": 0.483,
+          "exploitWeaveVsSkilled": 1.419
+        }
+      },
+      "dockyard": {
+        "classic": {
+          "stdMedianVsMusclePar": 0.656,
+          "adaptedMedianVsMusclePar": 0.848,
+          "skilledAdaptedVsMusclePar": 0.906,
+          "aggressiveVsMusclePar": 0.863,
+          "exploitWeaveVsSkilled": 0.938
+        },
+        "revised": {
+          "stdMedianVsMusclePar": 0.487,
+          "adaptedMedianVsMusclePar": 0.618,
+          "skilledAdaptedVsMusclePar": 0.37,
+          "aggressiveVsMusclePar": 0.588,
+          "exploitWeaveVsSkilled": 2.306
+        }
+      },
+      "runway-27": {
+        "classic": {
+          "stdMedianVsMusclePar": 0.654,
+          "adaptedMedianVsMusclePar": 0.807,
+          "skilledAdaptedVsMusclePar": 0.752,
+          "aggressiveVsMusclePar": 0.7,
+          "exploitWeaveVsSkilled": 1.209
+        },
+        "revised": {
+          "stdMedianVsMusclePar": 0.699,
+          "adaptedMedianVsMusclePar": 0.749,
+          "skilledAdaptedVsMusclePar": 0.676,
+          "aggressiveVsMusclePar": 0.83,
+          "exploitWeaveVsSkilled": 1.475
+        }
+      },
+      "redline-mesa": {
+        "classic": {
+          "stdMedianVsMusclePar": 0.634,
+          "adaptedMedianVsMusclePar": 0.908,
+          "skilledAdaptedVsMusclePar": 1.171,
+          "aggressiveVsMusclePar": 0.911,
+          "exploitWeaveVsSkilled": 1.088
+        },
+        "revised": {
+          "stdMedianVsMusclePar": 0.384,
+          "adaptedMedianVsMusclePar": 0.555,
+          "skilledAdaptedVsMusclePar": 0.604,
+          "aggressiveVsMusclePar": 0.679,
+          "exploitWeaveVsSkilled": 1.567
+        }
+      },
+      "headland-run": {
+        "classic": {
+          "stdMedianVsMusclePar": 0.536,
+          "adaptedMedianVsMusclePar": 0.686,
+          "skilledAdaptedVsMusclePar": 0.716,
+          "aggressiveVsMusclePar": 0.73,
+          "exploitWeaveVsSkilled": 1.419
+        },
+        "revised": {
+          "stdMedianVsMusclePar": 0.457,
+          "adaptedMedianVsMusclePar": 0.572,
+          "skilledAdaptedVsMusclePar": 0.689,
+          "aggressiveVsMusclePar": 0.58,
+          "exploitWeaveVsSkilled": 1.529
+        }
+      },
+      "nightshift-viaduct": {
+        "classic": {
+          "stdMedianVsMusclePar": 0.533,
+          "adaptedMedianVsMusclePar": 0.619,
+          "skilledAdaptedVsMusclePar": 0.556,
+          "aggressiveVsMusclePar": 0.62,
+          "exploitWeaveVsSkilled": 1.148
+        },
+        "revised": {
+          "stdMedianVsMusclePar": 0.469,
+          "adaptedMedianVsMusclePar": 0.546,
+          "skilledAdaptedVsMusclePar": 0.6,
+          "aggressiveVsMusclePar": 0.49,
+          "exploitWeaveVsSkilled": 1.572
+        }
+      }
+    },
+    "street": {
+      "original": {
+        "classic": {
+          "stdMedianVsMusclePar": 0.895,
+          "adaptedMedianVsMusclePar": 0.93,
+          "skilledAdaptedVsMusclePar": 1.223,
+          "aggressiveVsMusclePar": 0.914,
+          "exploitWeaveVsSkilled": 1.251
+        },
+        "revised": {
+          "stdMedianVsMusclePar": 0.832,
+          "adaptedMedianVsMusclePar": 0.734,
+          "skilledAdaptedVsMusclePar": 1.139,
+          "aggressiveVsMusclePar": 1.037,
+          "exploitWeaveVsSkilled": 0.326
+        }
+      },
+      "switchback": {
+        "classic": {
+          "stdMedianVsMusclePar": 0.871,
+          "adaptedMedianVsMusclePar": 0.973,
+          "skilledAdaptedVsMusclePar": 0.73,
+          "aggressiveVsMusclePar": 0.732,
+          "exploitWeaveVsSkilled": 2.536
+        },
+        "revised": {
+          "stdMedianVsMusclePar": 0.839,
+          "adaptedMedianVsMusclePar": 0.804,
+          "skilledAdaptedVsMusclePar": 0.87,
+          "aggressiveVsMusclePar": 0.573,
+          "exploitWeaveVsSkilled": 1.383
+        }
+      },
+      "dockyard": {
+        "classic": {
+          "stdMedianVsMusclePar": 1.025,
+          "adaptedMedianVsMusclePar": 1.105,
+          "skilledAdaptedVsMusclePar": 1.822,
+          "aggressiveVsMusclePar": 2.372,
+          "exploitWeaveVsSkilled": 1.548
+        },
+        "revised": {
+          "stdMedianVsMusclePar": 0.837,
+          "adaptedMedianVsMusclePar": 0.837,
+          "skilledAdaptedVsMusclePar": 1.025,
+          "aggressiveVsMusclePar": 1.876,
+          "exploitWeaveVsSkilled": 1.2
+        }
+      },
+      "runway-27": {
+        "classic": {
+          "stdMedianVsMusclePar": 1.018,
+          "adaptedMedianVsMusclePar": 1.028,
+          "skilledAdaptedVsMusclePar": 1.361,
+          "aggressiveVsMusclePar": 0.86,
+          "exploitWeaveVsSkilled": 0.624
+        },
+        "revised": {
+          "stdMedianVsMusclePar": 1.026,
+          "adaptedMedianVsMusclePar": 1.093,
+          "skilledAdaptedVsMusclePar": 1.536,
+          "aggressiveVsMusclePar": 1.176,
+          "exploitWeaveVsSkilled": 0.086
+        }
+      },
+      "redline-mesa": {
+        "classic": {
+          "stdMedianVsMusclePar": 1.029,
+          "adaptedMedianVsMusclePar": 1.208,
+          "skilledAdaptedVsMusclePar": 1.201,
+          "aggressiveVsMusclePar": 1.835,
+          "exploitWeaveVsSkilled": 0.053
+        },
+        "revised": {
+          "stdMedianVsMusclePar": 0.703,
+          "adaptedMedianVsMusclePar": 0.817,
+          "skilledAdaptedVsMusclePar": 1.485,
+          "aggressiveVsMusclePar": 0.937,
+          "exploitWeaveVsSkilled": 0.019
+        }
+      },
+      "headland-run": {
+        "classic": {
+          "stdMedianVsMusclePar": 0.954,
+          "adaptedMedianVsMusclePar": 1.12,
+          "skilledAdaptedVsMusclePar": 1.087,
+          "aggressiveVsMusclePar": 0.72,
+          "exploitWeaveVsSkilled": 0.451
+        },
+        "revised": {
+          "stdMedianVsMusclePar": 0.83,
+          "adaptedMedianVsMusclePar": 0.837,
+          "skilledAdaptedVsMusclePar": 1.544,
+          "aggressiveVsMusclePar": 1.331,
+          "exploitWeaveVsSkilled": 0.285
+        }
+      },
+      "nightshift-viaduct": {
+        "classic": {
+          "stdMedianVsMusclePar": 0.749,
+          "adaptedMedianVsMusclePar": 0.846,
+          "skilledAdaptedVsMusclePar": 1.075,
+          "aggressiveVsMusclePar": 0.916,
+          "exploitWeaveVsSkilled": 0.404
+        },
+        "revised": {
+          "stdMedianVsMusclePar": 0.72,
+          "adaptedMedianVsMusclePar": 0.894,
+          "skilledAdaptedVsMusclePar": 1.139,
+          "aggressiveVsMusclePar": 0.973,
+          "exploitWeaveVsSkilled": 0.82
+        }
+      }
+    },
+    "sport": {
+      "original": {
+        "classic": {
+          "stdMedianVsMusclePar": 1.115,
+          "adaptedMedianVsMusclePar": 1.084,
+          "skilledAdaptedVsMusclePar": 1.155,
+          "aggressiveVsMusclePar": 1.01,
+          "exploitWeaveVsSkilled": 0.644
+        },
+        "revised": {
+          "stdMedianVsMusclePar": 1.145,
+          "adaptedMedianVsMusclePar": 1.194,
+          "skilledAdaptedVsMusclePar": 0.777,
+          "aggressiveVsMusclePar": 0.686,
+          "exploitWeaveVsSkilled": 1.121
+        }
+      },
+      "switchback": {
+        "classic": {
+          "stdMedianVsMusclePar": 0.931,
+          "adaptedMedianVsMusclePar": 0.945,
+          "skilledAdaptedVsMusclePar": 0.675,
+          "aggressiveVsMusclePar": 0.459,
+          "exploitWeaveVsSkilled": 0.892
+        },
+        "revised": {
+          "stdMedianVsMusclePar": 1.059,
+          "adaptedMedianVsMusclePar": 1.061,
+          "skilledAdaptedVsMusclePar": 0.841,
+          "aggressiveVsMusclePar": 0.472,
+          "exploitWeaveVsSkilled": 0.399
+        }
+      },
+      "dockyard": {
+        "classic": {
+          "stdMedianVsMusclePar": 1.315,
+          "adaptedMedianVsMusclePar": 1.421,
+          "skilledAdaptedVsMusclePar": 2.413,
+          "aggressiveVsMusclePar": 1.764,
+          "exploitWeaveVsSkilled": 0.27
+        },
+        "revised": {
+          "stdMedianVsMusclePar": 1.182,
+          "adaptedMedianVsMusclePar": 1.351,
+          "skilledAdaptedVsMusclePar": 1.184,
+          "aggressiveVsMusclePar": 1.035,
+          "exploitWeaveVsSkilled": 0.705
+        }
+      },
+      "runway-27": {
+        "classic": {
+          "stdMedianVsMusclePar": 1.175,
+          "adaptedMedianVsMusclePar": 1.193,
+          "skilledAdaptedVsMusclePar": 0.756,
+          "aggressiveVsMusclePar": 1.176,
+          "exploitWeaveVsSkilled": 0.135
+        },
+        "revised": {
+          "stdMedianVsMusclePar": 1.268,
+          "adaptedMedianVsMusclePar": 1.325,
+          "skilledAdaptedVsMusclePar": 1.256,
+          "aggressiveVsMusclePar": 0.511,
+          "exploitWeaveVsSkilled": 0
+        }
+      },
+      "redline-mesa": {
+        "classic": {
+          "stdMedianVsMusclePar": 1.293,
+          "adaptedMedianVsMusclePar": 1.31,
+          "skilledAdaptedVsMusclePar": 0.974,
+          "aggressiveVsMusclePar": 2.359,
+          "exploitWeaveVsSkilled": 1.345
+        },
+        "revised": {
+          "stdMedianVsMusclePar": 0.999,
+          "adaptedMedianVsMusclePar": 1.184,
+          "skilledAdaptedVsMusclePar": 1.408,
+          "aggressiveVsMusclePar": 0.995,
+          "exploitWeaveVsSkilled": 0.269
+        }
+      },
+      "headland-run": {
+        "classic": {
+          "stdMedianVsMusclePar": 1.259,
+          "adaptedMedianVsMusclePar": 1.334,
+          "skilledAdaptedVsMusclePar": 1.858,
+          "aggressiveVsMusclePar": 0.756,
+          "exploitWeaveVsSkilled": 0.307
+        },
+        "revised": {
+          "stdMedianVsMusclePar": 1.266,
+          "adaptedMedianVsMusclePar": 1.217,
+          "skilledAdaptedVsMusclePar": 1.098,
+          "aggressiveVsMusclePar": 0.197,
+          "exploitWeaveVsSkilled": 0.775
+        }
+      },
+      "nightshift-viaduct": {
+        "classic": {
+          "stdMedianVsMusclePar": 0.967,
+          "adaptedMedianVsMusclePar": 1.052,
+          "skilledAdaptedVsMusclePar": 0.76,
+          "aggressiveVsMusclePar": 0.208,
+          "exploitWeaveVsSkilled": 0.889
+        },
+        "revised": {
+          "stdMedianVsMusclePar": 0.946,
+          "adaptedMedianVsMusclePar": 1.042,
+          "skilledAdaptedVsMusclePar": 1.306,
+          "aggressiveVsMusclePar": 0.91,
+          "exploitWeaveVsSkilled": 0.416
+        }
+      }
+    }
+  },
+  "candidatePar": {
+    "muscle": {
+      "original": {
+        "classic": 7841,
+        "revised": 9850
+      },
+      "switchback": {
+        "classic": 7431,
+        "revised": 8829
+      },
+      "dockyard": {
+        "classic": 4102,
+        "revised": 5857
+      },
+      "runway-27": {
+        "classic": 7154,
+        "revised": 7673
+      },
+      "redline-mesa": {
+        "classic": 4165,
+        "revised": 7137
+      },
+      "headland-run": {
+        "classic": 5769,
+        "revised": 7614
+      },
+      "nightshift-viaduct": {
+        "classic": 6245,
+        "revised": 7325
+      }
+    },
+    "roadster": {
+      "original": {
+        "classic": 5757,
+        "revised": 6127
+      },
+      "switchback": {
+        "classic": 4896,
+        "revised": 5281
+      },
+      "dockyard": {
+        "classic": 3477,
+        "revised": 3619
+      },
+      "runway-27": {
+        "classic": 5772,
+        "revised": 5746
+      },
+      "redline-mesa": {
+        "classic": 3783,
+        "revised": 3961
+      },
+      "headland-run": {
+        "classic": 3958,
+        "revised": 4353
+      },
+      "nightshift-viaduct": {
+        "classic": 3868,
+        "revised": 3996
+      }
+    },
+    "street": {
+      "original": {
+        "classic": 7291,
+        "revised": 7228
+      },
+      "switchback": {
+        "classic": 7227,
+        "revised": 7096
+      },
+      "dockyard": {
+        "classic": 4532,
+        "revised": 4905
+      },
+      "runway-27": {
+        "classic": 7357,
+        "revised": 8384
+      },
+      "redline-mesa": {
+        "classic": 5033,
+        "revised": 5830
+      },
+      "headland-run": {
+        "classic": 6464,
+        "revised": 6374
+      },
+      "nightshift-viaduct": {
+        "classic": 5285,
+        "revised": 6551
+      }
+    },
+    "sport": {
+      "original": {
+        "classic": 8503,
+        "revised": 11762
+      },
+      "switchback": {
+        "classic": 7025,
+        "revised": 9370
+      },
+      "dockyard": {
+        "classic": 5830,
+        "revised": 7915
+      },
+      "runway-27": {
+        "classic": 8537,
+        "revised": 10167
+      },
+      "redline-mesa": {
+        "classic": 5458,
+        "revised": 8452
+      },
+      "headland-run": {
+        "classic": 7698,
+        "revised": 9270
+      },
+      "nightshift-viaduct": {
+        "classic": 6567,
+        "revised": 7635
+      }
+    }
+  },
+  "monteCarlo": {
+    "muscle": {
+      "classic": {
+        "average": {
+          "preR4": {
+            "club": {
+              "titlePct": 52.8,
+              "podiumPct": 82.3,
+              "undecidedFinalPct": 93.7
+            },
+            "national": {
+              "titlePct": 8.9,
+              "podiumPct": 33.8,
+              "undecidedFinalPct": 99.9
+            },
+            "pro": {
+              "titlePct": 0.1,
+              "podiumPct": 3.3,
+              "undecidedFinalPct": 100
+            }
+          },
+          "calibrated": {
+            "club": {
+              "titlePct": 52.8,
+              "podiumPct": 82.3,
+              "undecidedFinalPct": 93.7
+            },
+            "national": {
+              "titlePct": 8.9,
+              "podiumPct": 33.8,
+              "undecidedFinalPct": 99.9
+            },
+            "pro": {
+              "titlePct": 0.1,
+              "podiumPct": 3.3,
+              "undecidedFinalPct": 100
+            }
+          }
+        },
+        "skilled": {
+          "preR4": {
+            "club": {
+              "titlePct": 64,
+              "podiumPct": 89.4,
+              "undecidedFinalPct": 91.6
+            },
+            "national": {
+              "titlePct": 11.7,
+              "podiumPct": 39.2,
+              "undecidedFinalPct": 99.4
+            },
+            "pro": {
+              "titlePct": 0.5,
+              "podiumPct": 7.4,
+              "undecidedFinalPct": 100
+            }
+          },
+          "calibrated": {
+            "club": {
+              "titlePct": 64,
+              "podiumPct": 89.4,
+              "undecidedFinalPct": 91.6
+            },
+            "national": {
+              "titlePct": 11.7,
+              "podiumPct": 39.2,
+              "undecidedFinalPct": 99.4
+            },
+            "pro": {
+              "titlePct": 0.5,
+              "podiumPct": 7.4,
+              "undecidedFinalPct": 100
+            }
+          }
+        },
+        "ace": {
+          "preR4": {
+            "club": {
+              "titlePct": 63,
+              "podiumPct": 89.3,
+              "undecidedFinalPct": 90.2
+            },
+            "national": {
+              "titlePct": 13.4,
+              "podiumPct": 42.7,
+              "undecidedFinalPct": 99.3
+            },
+            "pro": {
+              "titlePct": 0.7,
+              "podiumPct": 5.9,
+              "undecidedFinalPct": 100
+            }
+          },
+          "calibrated": {
+            "club": {
+              "titlePct": 63,
+              "podiumPct": 89.3,
+              "undecidedFinalPct": 90.2
+            },
+            "national": {
+              "titlePct": 13.4,
+              "podiumPct": 42.7,
+              "undecidedFinalPct": 99.3
+            },
+            "pro": {
+              "titlePct": 0.7,
+              "podiumPct": 5.9,
+              "undecidedFinalPct": 100
+            }
+          }
+        }
+      },
+      "revised": {
+        "average": {
+          "preR4": {
+            "club": {
+              "titlePct": 57.6,
+              "podiumPct": 84.3,
+              "undecidedFinalPct": 91.7
+            },
+            "national": {
+              "titlePct": 15.7,
+              "podiumPct": 44.4,
+              "undecidedFinalPct": 99.3
+            },
+            "pro": {
+              "titlePct": 0.8,
+              "podiumPct": 7.6,
+              "undecidedFinalPct": 100
+            }
+          },
+          "calibrated": {
+            "club": {
+              "titlePct": 57.6,
+              "podiumPct": 84.3,
+              "undecidedFinalPct": 91.7
+            },
+            "national": {
+              "titlePct": 15.7,
+              "podiumPct": 44.4,
+              "undecidedFinalPct": 99.3
+            },
+            "pro": {
+              "titlePct": 0.8,
+              "podiumPct": 7.6,
+              "undecidedFinalPct": 100
+            }
+          }
+        },
+        "skilled": {
+          "preR4": {
+            "club": {
+              "titlePct": 57.5,
+              "podiumPct": 83.1,
+              "undecidedFinalPct": 91.8
+            },
+            "national": {
+              "titlePct": 15,
+              "podiumPct": 45.4,
+              "undecidedFinalPct": 99.4
+            },
+            "pro": {
+              "titlePct": 1.5,
+              "podiumPct": 10.4,
+              "undecidedFinalPct": 100
+            }
+          },
+          "calibrated": {
+            "club": {
+              "titlePct": 57.5,
+              "podiumPct": 83.1,
+              "undecidedFinalPct": 91.8
+            },
+            "national": {
+              "titlePct": 15,
+              "podiumPct": 45.4,
+              "undecidedFinalPct": 99.4
+            },
+            "pro": {
+              "titlePct": 1.5,
+              "podiumPct": 10.4,
+              "undecidedFinalPct": 100
+            }
+          }
+        },
+        "ace": {
+          "preR4": {
+            "club": {
+              "titlePct": 55.7,
+              "podiumPct": 83.7,
+              "undecidedFinalPct": 90.5
+            },
+            "national": {
+              "titlePct": 18.7,
+              "podiumPct": 48.3,
+              "undecidedFinalPct": 99.1
+            },
+            "pro": {
+              "titlePct": 2.6,
+              "podiumPct": 14.1,
+              "undecidedFinalPct": 100
+            }
+          },
+          "calibrated": {
+            "club": {
+              "titlePct": 55.7,
+              "podiumPct": 83.7,
+              "undecidedFinalPct": 90.5
+            },
+            "national": {
+              "titlePct": 18.7,
+              "podiumPct": 48.3,
+              "undecidedFinalPct": 99.1
+            },
+            "pro": {
+              "titlePct": 2.6,
+              "podiumPct": 14.1,
+              "undecidedFinalPct": 100
+            }
+          }
+        }
+      }
+    },
+    "roadster": {
+      "classic": {
+        "average": {
+          "preR4": {
+            "club": {
+              "titlePct": 1.4,
+              "podiumPct": 15.3,
+              "undecidedFinalPct": 100
+            },
+            "national": {
+              "titlePct": 0,
+              "podiumPct": 0.2,
+              "undecidedFinalPct": 100
+            },
+            "pro": {
+              "titlePct": 0,
+              "podiumPct": 0,
+              "undecidedFinalPct": 100
+            }
+          },
+          "calibrated": {
+            "club": {
+              "titlePct": 51.5,
+              "podiumPct": 87.6,
+              "undecidedFinalPct": 97.5
+            },
+            "national": {
+              "titlePct": 0.4,
+              "podiumPct": 9.3,
+              "undecidedFinalPct": 100
+            },
+            "pro": {
+              "titlePct": 0,
+              "podiumPct": 0,
+              "undecidedFinalPct": 100
+            }
+          }
+        },
+        "skilled": {
+          "preR4": {
+            "club": {
+              "titlePct": 3.5,
+              "podiumPct": 22.3,
+              "undecidedFinalPct": 100
+            },
+            "national": {
+              "titlePct": 0,
+              "podiumPct": 0.8,
+              "undecidedFinalPct": 100
+            },
+            "pro": {
+              "titlePct": 0,
+              "podiumPct": 0,
+              "undecidedFinalPct": 100
+            }
+          },
+          "calibrated": {
+            "club": {
+              "titlePct": 51.7,
+              "podiumPct": 87.3,
+              "undecidedFinalPct": 97.3
+            },
+            "national": {
+              "titlePct": 1.1,
+              "podiumPct": 12.3,
+              "undecidedFinalPct": 100
+            },
+            "pro": {
+              "titlePct": 0,
+              "podiumPct": 0.1,
+              "undecidedFinalPct": 100
+            }
+          }
+        },
+        "ace": {
+          "preR4": {
+            "club": {
+              "titlePct": 9.7,
+              "podiumPct": 45.3,
+              "undecidedFinalPct": 100
+            },
+            "national": {
+              "titlePct": 0.1,
+              "podiumPct": 2.3,
+              "undecidedFinalPct": 100
+            },
+            "pro": {
+              "titlePct": 0,
+              "podiumPct": 0,
+              "undecidedFinalPct": 100
+            }
+          },
+          "calibrated": {
+            "club": {
+              "titlePct": 85.9,
+              "podiumPct": 99.3,
+              "undecidedFinalPct": 85.4
+            },
+            "national": {
+              "titlePct": 5.3,
+              "podiumPct": 32.8,
+              "undecidedFinalPct": 100
+            },
+            "pro": {
+              "titlePct": 0,
+              "podiumPct": 0.4,
+              "undecidedFinalPct": 100
+            }
+          }
+        }
+      },
+      "revised": {
+        "average": {
+          "preR4": {
+            "club": {
+              "titlePct": 0.2,
+              "podiumPct": 2.7,
+              "undecidedFinalPct": 100
+            },
+            "national": {
+              "titlePct": 0,
+              "podiumPct": 0,
+              "undecidedFinalPct": 100
+            },
+            "pro": {
+              "titlePct": 0,
+              "podiumPct": 0,
+              "undecidedFinalPct": 100
+            }
+          },
+          "calibrated": {
+            "club": {
+              "titlePct": 53.8,
+              "podiumPct": 89.5,
+              "undecidedFinalPct": 97.1
+            },
+            "national": {
+              "titlePct": 0.1,
+              "podiumPct": 10.2,
+              "undecidedFinalPct": 100
+            },
+            "pro": {
+              "titlePct": 0,
+              "podiumPct": 0.2,
+              "undecidedFinalPct": 100
+            }
+          }
+        },
+        "skilled": {
+          "preR4": {
+            "club": {
+              "titlePct": 0.1,
+              "podiumPct": 1.6,
+              "undecidedFinalPct": 100
+            },
+            "national": {
+              "titlePct": 0,
+              "podiumPct": 0,
+              "undecidedFinalPct": 100
+            },
+            "pro": {
+              "titlePct": 0,
+              "podiumPct": 0,
+              "undecidedFinalPct": 100
+            }
+          },
+          "calibrated": {
+            "club": {
+              "titlePct": 46.9,
+              "podiumPct": 85.3,
+              "undecidedFinalPct": 97.6
+            },
+            "national": {
+              "titlePct": 0.6,
+              "podiumPct": 10.8,
+              "undecidedFinalPct": 100
+            },
+            "pro": {
+              "titlePct": 0,
+              "podiumPct": 0.2,
+              "undecidedFinalPct": 100
+            }
+          }
+        },
+        "ace": {
+          "preR4": {
+            "club": {
+              "titlePct": 0,
+              "podiumPct": 2,
+              "undecidedFinalPct": 100
+            },
+            "national": {
+              "titlePct": 0,
+              "podiumPct": 0,
+              "undecidedFinalPct": 100
+            },
+            "pro": {
+              "titlePct": 0,
+              "podiumPct": 0,
+              "undecidedFinalPct": 100
+            }
+          },
+          "calibrated": {
+            "club": {
+              "titlePct": 77.9,
+              "podiumPct": 97.4,
+              "undecidedFinalPct": 91.1
+            },
+            "national": {
+              "titlePct": 1.8,
+              "podiumPct": 20,
+              "undecidedFinalPct": 100
+            },
+            "pro": {
+              "titlePct": 0,
+              "podiumPct": 0.4,
+              "undecidedFinalPct": 100
+            }
+          }
+        }
+      }
+    },
+    "street": {
+      "classic": {
+        "average": {
+          "preR4": {
+            "club": {
+              "titlePct": 54.4,
+              "podiumPct": 87.7,
+              "undecidedFinalPct": 94.8
+            },
+            "national": {
+              "titlePct": 2.5,
+              "podiumPct": 21,
+              "undecidedFinalPct": 100
+            },
+            "pro": {
+              "titlePct": 0,
+              "podiumPct": 1.1,
+              "undecidedFinalPct": 100
+            }
+          },
+          "calibrated": {
+            "club": {
+              "titlePct": 47.4,
+              "podiumPct": 85.7,
+              "undecidedFinalPct": 95.2
+            },
+            "national": {
+              "titlePct": 1.3,
+              "podiumPct": 14.8,
+              "undecidedFinalPct": 100
+            },
+            "pro": {
+              "titlePct": 0,
+              "podiumPct": 0.3,
+              "undecidedFinalPct": 100
+            }
+          }
+        },
+        "skilled": {
+          "preR4": {
+            "club": {
+              "titlePct": 71.4,
+              "podiumPct": 94.4,
+              "undecidedFinalPct": 89.6
+            },
+            "national": {
+              "titlePct": 10.8,
+              "podiumPct": 42.3,
+              "undecidedFinalPct": 99.8
+            },
+            "pro": {
+              "titlePct": 0.7,
+              "podiumPct": 7.3,
+              "undecidedFinalPct": 100
+            }
+          },
+          "calibrated": {
+            "club": {
+              "titlePct": 66.8,
+              "podiumPct": 92.2,
+              "undecidedFinalPct": 90.6
+            },
+            "national": {
+              "titlePct": 7.2,
+              "podiumPct": 34.8,
+              "undecidedFinalPct": 100
+            },
+            "pro": {
+              "titlePct": 0.3,
+              "podiumPct": 3.8,
+              "undecidedFinalPct": 100
+            }
+          }
+        },
+        "ace": {
+          "preR4": {
+            "club": {
+              "titlePct": 76.2,
+              "podiumPct": 96.3,
+              "undecidedFinalPct": 87.6
+            },
+            "national": {
+              "titlePct": 13.3,
+              "podiumPct": 46.3,
+              "undecidedFinalPct": 99.6
+            },
+            "pro": {
+              "titlePct": 0.3,
+              "podiumPct": 6.9,
+              "undecidedFinalPct": 100
+            }
+          },
+          "calibrated": {
+            "club": {
+              "titlePct": 74.5,
+              "podiumPct": 96,
+              "undecidedFinalPct": 88.9
+            },
+            "national": {
+              "titlePct": 8.8,
+              "podiumPct": 36.8,
+              "undecidedFinalPct": 99.8
+            },
+            "pro": {
+              "titlePct": 0,
+              "podiumPct": 2.9,
+              "undecidedFinalPct": 100
+            }
+          }
+        }
+      },
+      "revised": {
+        "average": {
+          "preR4": {
+            "club": {
+              "titlePct": 43.5,
+              "podiumPct": 81.8,
+              "undecidedFinalPct": 97.3
+            },
+            "national": {
+              "titlePct": 1.3,
+              "podiumPct": 14.3,
+              "undecidedFinalPct": 100
+            },
+            "pro": {
+              "titlePct": 0,
+              "podiumPct": 0.3,
+              "undecidedFinalPct": 100
+            }
+          },
+          "calibrated": {
+            "club": {
+              "titlePct": 78.8,
+              "podiumPct": 96.8,
+              "undecidedFinalPct": 86.8
+            },
+            "national": {
+              "titlePct": 12,
+              "podiumPct": 45.3,
+              "undecidedFinalPct": 99.8
+            },
+            "pro": {
+              "titlePct": 0.3,
+              "podiumPct": 4.7,
+              "undecidedFinalPct": 100
+            }
+          }
+        },
+        "skilled": {
+          "preR4": {
+            "club": {
+              "titlePct": 26.2,
+              "podiumPct": 65.8,
+              "undecidedFinalPct": 99.1
+            },
+            "national": {
+              "titlePct": 0.5,
+              "podiumPct": 8.3,
+              "undecidedFinalPct": 100
+            },
+            "pro": {
+              "titlePct": 0,
+              "podiumPct": 0.2,
+              "undecidedFinalPct": 100
+            }
+          },
+          "calibrated": {
+            "club": {
+              "titlePct": 58.2,
+              "podiumPct": 87.8,
+              "undecidedFinalPct": 93.7
+            },
+            "national": {
+              "titlePct": 6.1,
+              "podiumPct": 31.5,
+              "undecidedFinalPct": 99.9
+            },
+            "pro": {
+              "titlePct": 0,
+              "podiumPct": 1,
+              "undecidedFinalPct": 100
+            }
+          }
+        },
+        "ace": {
+          "preR4": {
+            "club": {
+              "titlePct": 26.7,
+              "podiumPct": 65.2,
+              "undecidedFinalPct": 98.3
+            },
+            "national": {
+              "titlePct": 0.9,
+              "podiumPct": 8.4,
+              "undecidedFinalPct": 100
+            },
+            "pro": {
+              "titlePct": 0,
+              "podiumPct": 0.2,
+              "undecidedFinalPct": 100
+            }
+          },
+          "calibrated": {
+            "club": {
+              "titlePct": 61.8,
+              "podiumPct": 88.6,
+              "undecidedFinalPct": 93.3
+            },
+            "national": {
+              "titlePct": 6,
+              "podiumPct": 28.7,
+              "undecidedFinalPct": 99.9
+            },
+            "pro": {
+              "titlePct": 0,
+              "podiumPct": 1.8,
+              "undecidedFinalPct": 100
+            }
+          }
+        }
+      }
+    },
+    "sport": {
+      "classic": {
+        "average": {
+          "preR4": {
+            "club": {
+              "titlePct": 70.2,
+              "podiumPct": 93.4,
+              "undecidedFinalPct": 87.4
+            },
+            "national": {
+              "titlePct": 14.3,
+              "podiumPct": 44.1,
+              "undecidedFinalPct": 99.5
+            },
+            "pro": {
+              "titlePct": 0.3,
+              "podiumPct": 7.8,
+              "undecidedFinalPct": 100
+            }
+          },
+          "calibrated": {
+            "club": {
+              "titlePct": 39.1,
+              "podiumPct": 72.7,
+              "undecidedFinalPct": 96.9
+            },
+            "national": {
+              "titlePct": 1.9,
+              "podiumPct": 14.7,
+              "undecidedFinalPct": 100
+            },
+            "pro": {
+              "titlePct": 0,
+              "podiumPct": 0.7,
+              "undecidedFinalPct": 100
+            }
+          }
+        },
+        "skilled": {
+          "preR4": {
+            "club": {
+              "titlePct": 79.7,
+              "podiumPct": 96.1,
+              "undecidedFinalPct": 80.8
+            },
+            "national": {
+              "titlePct": 23.7,
+              "podiumPct": 60.3,
+              "undecidedFinalPct": 99.5
+            },
+            "pro": {
+              "titlePct": 1.8,
+              "podiumPct": 15,
+              "undecidedFinalPct": 100
+            }
+          },
+          "calibrated": {
+            "club": {
+              "titlePct": 54.4,
+              "podiumPct": 84.8,
+              "undecidedFinalPct": 94.6
+            },
+            "national": {
+              "titlePct": 4.8,
+              "podiumPct": 25.8,
+              "undecidedFinalPct": 99.9
+            },
+            "pro": {
+              "titlePct": 0.1,
+              "podiumPct": 1.8,
+              "undecidedFinalPct": 100
+            }
+          }
+        },
+        "ace": {
+          "preR4": {
+            "club": {
+              "titlePct": 91.3,
+              "podiumPct": 98.5,
+              "undecidedFinalPct": 66.9
+            },
+            "national": {
+              "titlePct": 57.7,
+              "podiumPct": 86.8,
+              "undecidedFinalPct": 93.5
+            },
+            "pro": {
+              "titlePct": 11.1,
+              "podiumPct": 39.3,
+              "undecidedFinalPct": 99.8
+            }
+          },
+          "calibrated": {
+            "club": {
+              "titlePct": 77.9,
+              "podiumPct": 96.1,
+              "undecidedFinalPct": 84.8
+            },
+            "national": {
+              "titlePct": 23.8,
+              "podiumPct": 60.3,
+              "undecidedFinalPct": 98.8
+            },
+            "pro": {
+              "titlePct": 0.6,
+              "podiumPct": 8.8,
+              "undecidedFinalPct": 100
+            }
+          }
+        }
+      },
+      "revised": {
+        "average": {
+          "preR4": {
+            "club": {
+              "titlePct": 68.2,
+              "podiumPct": 91.1,
+              "undecidedFinalPct": 86.9
+            },
+            "national": {
+              "titlePct": 19.5,
+              "podiumPct": 53.1,
+              "undecidedFinalPct": 99.2
+            },
+            "pro": {
+              "titlePct": 0.5,
+              "podiumPct": 6.3,
+              "undecidedFinalPct": 100
+            }
+          },
+          "calibrated": {
+            "club": {
+              "titlePct": 41.2,
+              "podiumPct": 75.8,
+              "undecidedFinalPct": 96.6
+            },
+            "national": {
+              "titlePct": 1.3,
+              "podiumPct": 14.7,
+              "undecidedFinalPct": 100
+            },
+            "pro": {
+              "titlePct": 0,
+              "podiumPct": 0.2,
+              "undecidedFinalPct": 100
+            }
+          }
+        },
+        "skilled": {
+          "preR4": {
+            "club": {
+              "titlePct": 76.5,
+              "podiumPct": 93.6,
+              "undecidedFinalPct": 79.8
+            },
+            "national": {
+              "titlePct": 31.3,
+              "podiumPct": 64.4,
+              "undecidedFinalPct": 97.3
+            },
+            "pro": {
+              "titlePct": 2.5,
+              "podiumPct": 18.9,
+              "undecidedFinalPct": 99.9
+            }
+          },
+          "calibrated": {
+            "club": {
+              "titlePct": 54.9,
+              "podiumPct": 81.4,
+              "undecidedFinalPct": 92.8
+            },
+            "national": {
+              "titlePct": 9.5,
+              "podiumPct": 36.3,
+              "undecidedFinalPct": 99.9
+            },
+            "pro": {
+              "titlePct": 0.2,
+              "podiumPct": 2.8,
+              "undecidedFinalPct": 100
+            }
+          }
+        },
+        "ace": {
+          "preR4": {
+            "club": {
+              "titlePct": 89.8,
+              "podiumPct": 98,
+              "undecidedFinalPct": 68.7
+            },
+            "national": {
+              "titlePct": 50.1,
+              "podiumPct": 81.8,
+              "undecidedFinalPct": 94.8
+            },
+            "pro": {
+              "titlePct": 11.4,
+              "podiumPct": 36.4,
+              "undecidedFinalPct": 99.6
+            }
+          },
+          "calibrated": {
+            "club": {
+              "titlePct": 70.6,
+              "podiumPct": 91.8,
+              "undecidedFinalPct": 86
+            },
+            "national": {
+              "titlePct": 21.9,
+              "podiumPct": 55.8,
+              "undecidedFinalPct": 98.4
+            },
+            "pro": {
+              "titlePct": 1.1,
+              "podiumPct": 10.8,
+              "undecidedFinalPct": 100
+            }
+          }
+        }
+      }
+    }
+  }
+}

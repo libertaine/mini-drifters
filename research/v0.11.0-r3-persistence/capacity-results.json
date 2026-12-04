@@ -1,0 +1,602 @@
+{
+  "measuredAt": "2026-12-02T05:05:52.839Z",
+  "slotCount": 56,
+  "expectedSlots": 56,
+  "caps": {
+    "MAX_SAVED_TICKS": 36000,
+    "MAX_SAMPLES": 9001,
+    "MAX_ENTRY_CHARS": 160000,
+    "MAX_STORE_CHARS": 2500000
+  },
+  "realistic": {
+    "minEntryChars": 8861,
+    "medianEntryChars": 13623,
+    "meanEntryChars": 13553,
+    "maxEntryChars": 19009,
+    "perVehicleKeys": {
+      "muscle": {
+        "key": "mini-drifters-ghosts-v1",
+        "chars": 178805,
+        "utf16Bytes": 357610
+      },
+      "roadster": {
+        "key": "mini-drifters-ghosts-roadster-v1",
+        "chars": 187647,
+        "utf16Bytes": 375294
+      },
+      "street": {
+        "key": "mini-drifters-ghosts-street-v1",
+        "chars": 188197,
+        "utf16Bytes": 376394
+      },
+      "sport": {
+        "key": "mini-drifters-ghosts-sport-v1",
+        "chars": 205499,
+        "utf16Bytes": 410998
+      }
+    },
+    "totalChars56Slots": 760148,
+    "totalUtf16Bytes56Slots": 1520296,
+    "totalUtf16MiB56Slots": 1.45,
+    "percentOf5MiBQuota": 29
+  },
+  "worstCase5Min": {
+    "perVehicle": {
+      "muscle": {
+        "entryChars": 91396,
+        "entryUtf16Bytes": 182792,
+        "fitsMaxEntryChars": true,
+        "fourteenSlotsChars": 1279544,
+        "fourteenSlotsUtf16MiB": 2.441,
+        "fitsMaxStoreChars": true
+      },
+      "roadster": {
+        "entryChars": 91446,
+        "entryUtf16Bytes": 182892,
+        "fitsMaxEntryChars": true,
+        "fourteenSlotsChars": 1280244,
+        "fourteenSlotsUtf16MiB": 2.442,
+        "fitsMaxStoreChars": true
+      },
+      "street": {
+        "entryChars": 91444,
+        "entryUtf16Bytes": 182888,
+        "fitsMaxEntryChars": true,
+        "fourteenSlotsChars": 1280216,
+        "fourteenSlotsUtf16MiB": 2.442,
+        "fitsMaxStoreChars": true
+      },
+      "sport": {
+        "entryChars": 91445,
+        "entryUtf16Bytes": 182890,
+        "fitsMaxEntryChars": true,
+        "fourteenSlotsChars": 1280230,
+        "fourteenSlotsUtf16MiB": 2.442,
+        "fitsMaxStoreChars": true
+      }
+    },
+    "combined56SlotsChars": 5120234,
+    "combined56SlotsUtf16MiB": 9.766,
+    "exceeds5MiBOriginQuota": true
+  },
+  "repeatedReplacement": {
+    "iterations": 50,
+    "sizeAfterFirst": 17687,
+    "sizeAfterFifty": 17206,
+    "noBloat": true
+  },
+  "quotaExhaustionIsolation": {
+    "tightBudgetBytes": 102400,
+    "muscleGhostSavedInitially": true,
+    "quotaHit": true,
+    "quotaReason": "write failed",
+    "muscleRecordsPreservedByteForByte": true,
+    "muscleGhostPreservedByteForByte": true
+  },
+  "slots": [
+    {
+      "vehicleId": "muscle",
+      "trackId": "original",
+      "handlingId": "classic",
+      "lapTimeSec": 49.817,
+      "samples": 1496,
+      "entryChars": 15306,
+      "entryUtf16Bytes": 30612
+    },
+    {
+      "vehicleId": "muscle",
+      "trackId": "original",
+      "handlingId": "revised",
+      "lapTimeSec": 57.2,
+      "samples": 1717,
+      "entryChars": 17718,
+      "entryUtf16Bytes": 35436
+    },
+    {
+      "vehicleId": "muscle",
+      "trackId": "switchback",
+      "handlingId": "classic",
+      "lapTimeSec": 49.708,
+      "samples": 1493,
+      "entryChars": 14964,
+      "entryUtf16Bytes": 29928
+    },
+    {
+      "vehicleId": "muscle",
+      "trackId": "switchback",
+      "handlingId": "revised",
+      "lapTimeSec": 49.758,
+      "samples": 1494,
+      "entryChars": 14732,
+      "entryUtf16Bytes": 29464
+    },
+    {
+      "vehicleId": "muscle",
+      "trackId": "dockyard",
+      "handlingId": "classic",
+      "lapTimeSec": 29.567,
+      "samples": 888,
+      "entryChars": 8861,
+      "entryUtf16Bytes": 17722
+    },
+    {
+      "vehicleId": "muscle",
+      "trackId": "dockyard",
+      "handlingId": "revised",
+      "lapTimeSec": 29.983,
+      "samples": 901,
+      "entryChars": 9188,
+      "entryUtf16Bytes": 18376
+    },
+    {
+      "vehicleId": "muscle",
+      "trackId": "runway-27",
+      "handlingId": "classic",
+      "lapTimeSec": 41.967,
+      "samples": 1260,
+      "entryChars": 12647,
+      "entryUtf16Bytes": 25294
+    },
+    {
+      "vehicleId": "muscle",
+      "trackId": "runway-27",
+      "handlingId": "revised",
+      "lapTimeSec": 41.633,
+      "samples": 1250,
+      "entryChars": 12307,
+      "entryUtf16Bytes": 24614
+    },
+    {
+      "vehicleId": "muscle",
+      "trackId": "redline-mesa",
+      "handlingId": "classic",
+      "lapTimeSec": 40.867,
+      "samples": 1227,
+      "entryChars": 11969,
+      "entryUtf16Bytes": 23938
+    },
+    {
+      "vehicleId": "muscle",
+      "trackId": "redline-mesa",
+      "handlingId": "revised",
+      "lapTimeSec": 41.025,
+      "samples": 1232,
+      "entryChars": 12243,
+      "entryUtf16Bytes": 24486
+    },
+    {
+      "vehicleId": "muscle",
+      "trackId": "headland-run",
+      "handlingId": "classic",
+      "lapTimeSec": 40.725,
+      "samples": 1223,
+      "entryChars": 12010,
+      "entryUtf16Bytes": 24020
+    },
+    {
+      "vehicleId": "muscle",
+      "trackId": "headland-run",
+      "handlingId": "revised",
+      "lapTimeSec": 41.967,
+      "samples": 1260,
+      "entryChars": 12935,
+      "entryUtf16Bytes": 25870
+    },
+    {
+      "vehicleId": "muscle",
+      "trackId": "nightshift-viaduct",
+      "handlingId": "classic",
+      "lapTimeSec": 38.175,
+      "samples": 1147,
+      "entryChars": 11404,
+      "entryUtf16Bytes": 22808
+    },
+    {
+      "vehicleId": "muscle",
+      "trackId": "nightshift-viaduct",
+      "handlingId": "revised",
+      "lapTimeSec": 39.683,
+      "samples": 1192,
+      "entryChars": 12231,
+      "entryUtf16Bytes": 24462
+    },
+    {
+      "vehicleId": "roadster",
+      "trackId": "original",
+      "handlingId": "classic",
+      "lapTimeSec": 50.425,
+      "samples": 1514,
+      "entryChars": 15618,
+      "entryUtf16Bytes": 31236
+    },
+    {
+      "vehicleId": "roadster",
+      "trackId": "original",
+      "handlingId": "revised",
+      "lapTimeSec": 49.908,
+      "samples": 1499,
+      "entryChars": 15333,
+      "entryUtf16Bytes": 30666
+    },
+    {
+      "vehicleId": "roadster",
+      "trackId": "switchback",
+      "handlingId": "classic",
+      "lapTimeSec": 52.583,
+      "samples": 1579,
+      "entryChars": 15745,
+      "entryUtf16Bytes": 31490
+    },
+    {
+      "vehicleId": "roadster",
+      "trackId": "switchback",
+      "handlingId": "revised",
+      "lapTimeSec": 52.792,
+      "samples": 1585,
+      "entryChars": 15778,
+      "entryUtf16Bytes": 31556
+    },
+    {
+      "vehicleId": "roadster",
+      "trackId": "dockyard",
+      "handlingId": "classic",
+      "lapTimeSec": 31.775,
+      "samples": 955,
+      "entryChars": 9613,
+      "entryUtf16Bytes": 19226
+    },
+    {
+      "vehicleId": "roadster",
+      "trackId": "dockyard",
+      "handlingId": "revised",
+      "lapTimeSec": 31.817,
+      "samples": 956,
+      "entryChars": 9845,
+      "entryUtf16Bytes": 19690
+    },
+    {
+      "vehicleId": "roadster",
+      "trackId": "runway-27",
+      "handlingId": "classic",
+      "lapTimeSec": 45.517,
+      "samples": 1367,
+      "entryChars": 13841,
+      "entryUtf16Bytes": 27682
+    },
+    {
+      "vehicleId": "roadster",
+      "trackId": "runway-27",
+      "handlingId": "revised",
+      "lapTimeSec": 45.517,
+      "samples": 1367,
+      "entryChars": 13983,
+      "entryUtf16Bytes": 27966
+    },
+    {
+      "vehicleId": "roadster",
+      "trackId": "redline-mesa",
+      "handlingId": "classic",
+      "lapTimeSec": 43.858,
+      "samples": 1317,
+      "entryChars": 12973,
+      "entryUtf16Bytes": 25946
+    },
+    {
+      "vehicleId": "roadster",
+      "trackId": "redline-mesa",
+      "handlingId": "revised",
+      "lapTimeSec": 42.908,
+      "samples": 1289,
+      "entryChars": 12612,
+      "entryUtf16Bytes": 25224
+    },
+    {
+      "vehicleId": "roadster",
+      "trackId": "headland-run",
+      "handlingId": "classic",
+      "lapTimeSec": 44.9,
+      "samples": 1348,
+      "entryChars": 13559,
+      "entryUtf16Bytes": 27118
+    },
+    {
+      "vehicleId": "roadster",
+      "trackId": "headland-run",
+      "handlingId": "revised",
+      "lapTimeSec": 43.417,
+      "samples": 1304,
+      "entryChars": 12697,
+      "entryUtf16Bytes": 25394
+    },
+    {
+      "vehicleId": "roadster",
+      "trackId": "nightshift-viaduct",
+      "handlingId": "classic",
+      "lapTimeSec": 41.708,
+      "samples": 1253,
+      "entryChars": 12748,
+      "entryUtf16Bytes": 25496
+    },
+    {
+      "vehicleId": "roadster",
+      "trackId": "nightshift-viaduct",
+      "handlingId": "revised",
+      "lapTimeSec": 42.367,
+      "samples": 1272,
+      "entryChars": 13012,
+      "entryUtf16Bytes": 26024
+    },
+    {
+      "vehicleId": "street",
+      "trackId": "original",
+      "handlingId": "classic",
+      "lapTimeSec": 48.292,
+      "samples": 1450,
+      "entryChars": 14885,
+      "entryUtf16Bytes": 29770
+    },
+    {
+      "vehicleId": "street",
+      "trackId": "original",
+      "handlingId": "revised",
+      "lapTimeSec": 49.917,
+      "samples": 1499,
+      "entryChars": 15590,
+      "entryUtf16Bytes": 31180
+    },
+    {
+      "vehicleId": "street",
+      "trackId": "switchback",
+      "handlingId": "classic",
+      "lapTimeSec": 50.675,
+      "samples": 1522,
+      "entryChars": 14979,
+      "entryUtf16Bytes": 29958
+    },
+    {
+      "vehicleId": "street",
+      "trackId": "switchback",
+      "handlingId": "revised",
+      "lapTimeSec": 52.233,
+      "samples": 1568,
+      "entryChars": 15719,
+      "entryUtf16Bytes": 31438
+    },
+    {
+      "vehicleId": "street",
+      "trackId": "dockyard",
+      "handlingId": "classic",
+      "lapTimeSec": 30.917,
+      "samples": 929,
+      "entryChars": 9302,
+      "entryUtf16Bytes": 18604
+    },
+    {
+      "vehicleId": "street",
+      "trackId": "dockyard",
+      "handlingId": "revised",
+      "lapTimeSec": 31.35,
+      "samples": 942,
+      "entryChars": 9391,
+      "entryUtf16Bytes": 18782
+    },
+    {
+      "vehicleId": "street",
+      "trackId": "runway-27",
+      "handlingId": "classic",
+      "lapTimeSec": 46.108,
+      "samples": 1385,
+      "entryChars": 14403,
+      "entryUtf16Bytes": 28806
+    },
+    {
+      "vehicleId": "street",
+      "trackId": "runway-27",
+      "handlingId": "revised",
+      "lapTimeSec": 47.15,
+      "samples": 1416,
+      "entryChars": 14729,
+      "entryUtf16Bytes": 29458
+    },
+    {
+      "vehicleId": "street",
+      "trackId": "redline-mesa",
+      "handlingId": "classic",
+      "lapTimeSec": 41.95,
+      "samples": 1260,
+      "entryChars": 12287,
+      "entryUtf16Bytes": 24574
+    },
+    {
+      "vehicleId": "street",
+      "trackId": "redline-mesa",
+      "handlingId": "revised",
+      "lapTimeSec": 44.558,
+      "samples": 1338,
+      "entryChars": 13383,
+      "entryUtf16Bytes": 26766
+    },
+    {
+      "vehicleId": "street",
+      "trackId": "headland-run",
+      "handlingId": "classic",
+      "lapTimeSec": 43.025,
+      "samples": 1292,
+      "entryChars": 12826,
+      "entryUtf16Bytes": 25652
+    },
+    {
+      "vehicleId": "street",
+      "trackId": "headland-run",
+      "handlingId": "revised",
+      "lapTimeSec": 46.9,
+      "samples": 1408,
+      "entryChars": 14421,
+      "entryUtf16Bytes": 28842
+    },
+    {
+      "vehicleId": "street",
+      "trackId": "nightshift-viaduct",
+      "handlingId": "classic",
+      "lapTimeSec": 38.967,
+      "samples": 1170,
+      "entryChars": 11603,
+      "entryUtf16Bytes": 23206
+    },
+    {
+      "vehicleId": "street",
+      "trackId": "nightshift-viaduct",
+      "handlingId": "revised",
+      "lapTimeSec": 46.725,
+      "samples": 1403,
+      "entryChars": 14389,
+      "entryUtf16Bytes": 28778
+    },
+    {
+      "vehicleId": "sport",
+      "trackId": "original",
+      "handlingId": "classic",
+      "lapTimeSec": 53.383,
+      "samples": 1603,
+      "entryChars": 16834,
+      "entryUtf16Bytes": 33668
+    },
+    {
+      "vehicleId": "sport",
+      "trackId": "original",
+      "handlingId": "revised",
+      "lapTimeSec": 56.317,
+      "samples": 1691,
+      "entryChars": 17639,
+      "entryUtf16Bytes": 35278
+    },
+    {
+      "vehicleId": "sport",
+      "trackId": "switchback",
+      "handlingId": "classic",
+      "lapTimeSec": 56.925,
+      "samples": 1709,
+      "entryChars": 17418,
+      "entryUtf16Bytes": 34836
+    },
+    {
+      "vehicleId": "sport",
+      "trackId": "switchback",
+      "handlingId": "revised",
+      "lapTimeSec": 62.083,
+      "samples": 1864,
+      "entryChars": 19009,
+      "entryUtf16Bytes": 38018
+    },
+    {
+      "vehicleId": "sport",
+      "trackId": "dockyard",
+      "handlingId": "classic",
+      "lapTimeSec": 32.608,
+      "samples": 980,
+      "entryChars": 10052,
+      "entryUtf16Bytes": 20104
+    },
+    {
+      "vehicleId": "sport",
+      "trackId": "dockyard",
+      "handlingId": "revised",
+      "lapTimeSec": 33.817,
+      "samples": 1016,
+      "entryChars": 10346,
+      "entryUtf16Bytes": 20692
+    },
+    {
+      "vehicleId": "sport",
+      "trackId": "runway-27",
+      "handlingId": "classic",
+      "lapTimeSec": 47.358,
+      "samples": 1422,
+      "entryChars": 14806,
+      "entryUtf16Bytes": 29612
+    },
+    {
+      "vehicleId": "sport",
+      "trackId": "runway-27",
+      "handlingId": "revised",
+      "lapTimeSec": 54.858,
+      "samples": 1647,
+      "entryChars": 16943,
+      "entryUtf16Bytes": 33886
+    },
+    {
+      "vehicleId": "sport",
+      "trackId": "redline-mesa",
+      "handlingId": "classic",
+      "lapTimeSec": 43.183,
+      "samples": 1297,
+      "entryChars": 13054,
+      "entryUtf16Bytes": 26108
+    },
+    {
+      "vehicleId": "sport",
+      "trackId": "redline-mesa",
+      "handlingId": "revised",
+      "lapTimeSec": 47.258,
+      "samples": 1419,
+      "entryChars": 14564,
+      "entryUtf16Bytes": 29128
+    },
+    {
+      "vehicleId": "sport",
+      "trackId": "headland-run",
+      "handlingId": "classic",
+      "lapTimeSec": 44.383,
+      "samples": 1333,
+      "entryChars": 13623,
+      "entryUtf16Bytes": 27246
+    },
+    {
+      "vehicleId": "sport",
+      "trackId": "headland-run",
+      "handlingId": "revised",
+      "lapTimeSec": 48.117,
+      "samples": 1445,
+      "entryChars": 14611,
+      "entryUtf16Bytes": 29222
+    },
+    {
+      "vehicleId": "sport",
+      "trackId": "nightshift-viaduct",
+      "handlingId": "classic",
+      "lapTimeSec": 40.55,
+      "samples": 1218,
+      "entryChars": 12422,
+      "entryUtf16Bytes": 24844
+    },
+    {
+      "vehicleId": "sport",
+      "trackId": "nightshift-viaduct",
+      "handlingId": "revised",
+      "lapTimeSec": 45.342,
+      "samples": 1362,
+      "entryChars": 13888,
+      "entryUtf16Bytes": 27776
+    }
+  ]
+}

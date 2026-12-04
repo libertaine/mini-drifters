@@ -143,10 +143,48 @@ Released as [v0.10.0](https://github.com/libertaine/mini-drifters/releases/tag/v
 
 Physics, handling, drift scoring, record formats, Tour rules, ghost compatibility and the analytics contract are unchanged from v0.9.0. Dockyard's chicane shortcut remains an accepted TODO. Coordinator extraction and the other deferred review findings are not part of v0.10.0. See [the release notes](RELEASE-v0.10.0.md).
 
-## Upcoming versions
+## Prototype 0.11: Four Drift Cars (`v0.11.0` — feature-complete, R5A release candidate)
 
-- No later version has been planned yet.
+Prepared as `v0.11.0` (*Four Drift Cars. Zero Good Ideas.*) across accepted development and independent verification phases:
 
-### Research candidates
+- **R0 — Roadster feasibility (accepted):** Proved distinct lightweight grip-focused vehicle physics alongside Muscle.
+- **R1 — Four-vehicle lineup (accepted):** Finalized frozen physics, dimensions, rendering silhouettes, and synthesized engine audio profiles for **Roadster**, **Street**, and **Sport** alongside bit-for-bit preserved **Muscle**.
+- **R2A — Sport Power recovery refinement (accepted):** Added S2 **Extended Recovery** spinout policy scoped strictly to Sport + Power.
+- **R2B — Production vehicle architecture (accepted):** Integrated the four-vehicle registry (`src/vehicles.js`), vehicle physics (`src/vehicle-physics.js`), S2 policy (`src/spinout-policy.js`), vehicle rendering (`src/vehicle-render.js`), and multi-vehicle audio (`src/vehicle-audio.js`) with `102 / 102` deterministic parity and `5 / 5` unchanged ghost compatibility hashes.
+- **R2C — Production Garage integration (accepted):** Added production Garage UI (`src/garage-ui.js`), persistent vehicle selection (`mini-drifters-vehicle`), dynamic title-screen car showcase, and `V` shortcut / clickable vehicle pills across menus.
+- **R3 / R3A & R3-V — Vehicle-aware persistence and verification (accepted; R3-V: PASS WITH DOCUMENTED LIMITATIONS):** Partitioned circuit records, reference ghosts (per-vehicle keys and silhouettes), Gymkhana bests, Getaway Showmanship bests, and Getaway Driver counts while keeping all v0.10.0 Muscle keys byte-for-byte compatible.
+- **R4 & R4-V — Multi-vehicle gameplay integration and calibration (owner accepted 10/10, Tour entertainment 5/5; R4-V: PASS WITH DOCUMENTED LIMITATIONS):** Unlocked Circuit Tour for all four vehicles with downgrade-safe per-vehicle Tour keys (`mini-drifters-tour-{roadster,street,sport}-v1`), calibrated `VEHICLE_PAR`, Gymkhana `VEHICLE_MEDAL_TARGETS`, and Getaway `VEHICLE_PURSUER_OVERRIDES` / `VEHICLE_URBAN_TARGETS`.
+- **R5A — Release preparation and final local qualification:** Resolved R4-V findings **F-1** (cryptographic provenance verification for `test/support/v010/` and commit-pinned live checkout cross-checks) and **F-5** (Tour save-safety regression tests for stale snapshots and Muscle-key envelope shape), corrected calibration documentation (**F-2**), documented accepted limitations (**F-3**, **F-4**), refreshed release notes/README/media, and locally qualified all 33 browser suites and the full unit suite on Windows Chromium and Firefox.
 
-- **Gymkhana progression:** medal-based unlocks and harder challenge variants. These remain a future research candidate, not a commitment.
+See [the v0.11.0 release notes](RELEASE-v0.11.0.md) and [`research/v0.11.0-r5a-release/REPORT.md`](../research/v0.11.0-r5a-release/REPORT.md).
+
+## Current known limitations (v0.11.0)
+
+These limitations are present in v0.11.0 and explicitly documented rather than resolved in this release:
+
+- **Shared non-Muscle save keys (from R3 / R3-V):** Roadster, Street, and Sport share `mini-drifters-vehicle-records-v1`, `mini-drifters-vehicle-gymkhana-v1`, `mini-drifters-vehicle-getaway-v1`, and `mini-drifters-vehicle-driver-v1`. Corruption in one shared non-Muscle key affects only those three vehicles for that domain and stays isolated from Muscle; Circuit Tour and reference ghosts use separate per-vehicle keys.
+- **Simultaneous same-key write limitations:** Browser `localStorage` has no cross-process atomic compare-and-swap; simultaneous same-millisecond writes targeting the exact same key remain a platform limitation (sequential multi-tab conflicts and stale snapshots are guarded).
+- **Worst-case reference ghost storage quota:** Populating all 56 vehicle × circuit × handling reference ghost slots with maximum-length (5-minute) laps (~9.77 MiB) exceeds a typical 5 MiB browser quota; quota failures are handled safely without eviction or corruption.
+- **Roadster One Drift Classic scripted weave (R4-V F-3):** Scripted `exploit-weave` scores `486` against the `475` Gold target in Roadster · One Drift · Classic (the sole exception across all 16 Gymkhana drift slots). Accepted for local-only v0.11.0; not resolved.
+- **Tour calibration versioning (R4-V F-4):** `TOUR_RULES_ID` stays `'tour-1'` and Tour bests do not record which `VEHICLE_PAR` revision produced them.
+- **Dockyard chicane shortcut:** Remains an accepted `TODO` (`test/environment.test.mjs`).
+- **Desktop browsers only & local-only storage:** No touch controls, no cloud sync, no in-game Tour history viewer, and Try It lesson remains Muscle + Classic only.
+
+## Deferred engineering backlog
+
+Carried-forward items deliberately deferred out of v0.11.0 (not reopened during release preparation):
+
+1. **Competitive score-sharing / Roadster One Drift Classic review (R4-V F-3):** Re-evaluate Roadster · One Drift · Classic Gold (`475`) and straight-line weave scoring before introducing any competitive online leaderboards or score-sharing features.
+2. **Tour calibration versioning review (R4-V F-4):** Before changing any `VEHICLE_PAR` target in a future release, perform a compatibility and record-versioning review to decide how bests from older vs newer calibration tables should be partitioned (leaving Muscle's `tour-1` intact).
+3. **Shared non-Muscle save-key corruption isolation (R3-V):** Consider per-vehicle key splitting for non-Muscle records/Gymkhana/Getaway/Driver only if a future persistence revision warrants a schema update.
+4. **Simultaneous same-key write coordination & ghost storage budgeting (R3-V):** Evaluate optional storage compression or IndexedDB migration if ghost quotas or multi-tab workloads expand.
+5. **Dockyard chicane shortcut (`test/environment.test.mjs` TODO):** Decide whether to add physical curbing/checkpoint enforcement without invalidating v0.6.0–v0.11.0 lap records.
+6. **Prior architectural findings (from v0.10.0 review & R4-V nits):** Coordinator extraction out of `src/main.js`, optional `storage` event listener for live cross-tab *Other active Tours* refresh (R4-V N-5), preserving `tourNotice` across vehicle switches (N-4), and `Object.hasOwn` defensive guards in `getaway-urban.js` / `getaway-driver.js` (N-2).
+
+## Future feature proposals (uncommitted)
+
+- No post-v0.11.0 version has been scheduled yet.
+- **Gymkhana progression:** medal-based unlocks and harder challenge variants.
+- **Tour history viewer:** surface stored Circuit Tour history entries in the UI.
+- **Power-mode driving lesson:** optional throttle-drift tutorial alongside the Classic lesson.
+- **Procedural / additional circuits:** candidate track variety work noted above.

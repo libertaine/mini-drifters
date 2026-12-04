@@ -62,6 +62,7 @@ function newRecording(ghost, x, y, heading) {
     y: [],
     heading: [],
   };
+  if (ghost.vehicleId && ghost.vehicleId !== 'muscle') recording.vehicleId = ghost.vehicleId;
   addSample(recording, 0, x, y, heading);
   return recording;
 }
@@ -73,14 +74,16 @@ function addSample(recording, tick, x, y, heading) {
   recording.heading.push(heading);
 }
 
-export function createGhost(track, tuning = TUNING) {
-  return {
+export function createGhost(track, tuning = TUNING, vehicleId = 'muscle') {
+  const ghost = {
     track: trackIdentity(track),
     rules: rulesIdentity(tuning),
     recording: null,   // the lap being driven now
     replay: null,      // the last valid lap, shown as the ghost
     lapTick: 0,        // ticks since this lap's timer started
   };
+  if (typeof vehicleId === 'string' && vehicleId && vehicleId !== 'muscle') ghost.vehicleId = vehicleId;
+  return ghost;
 }
 
 // The run clock starts on the first pedal tick, from wherever the car is sitting.
@@ -113,12 +116,16 @@ export function recordGhostTick(ghost, x, y, heading, lapEvent) {
   return null;
 }
 
-// Each recording must match the game showing it, or the ghost would drive across the grass.
+// Each recording must match the game showing it, or the ghost would drive across the grass
+// or show the wrong car's silhouette. Legacy recordings without vehicleId belong to Muscle only.
 export function ghostIsCompatible(ghost, recording) {
+  const ghostVehicle = ghost.vehicleId ?? 'muscle';
+  const recVehicle = recording.vehicleId ?? 'muscle';
   return recording.format === GHOST_FORMAT
     && recording.track === ghost.track
     && recording.rules === ghost.rules
-    && recording.tickRate === TICK_RATE;
+    && recording.tickRate === TICK_RATE
+    && recVehicle === ghostVehicle;
 }
 
 // The shortest way round, so a heading crossing the +/-180 degree seam never spins backward.

@@ -4,7 +4,7 @@ import { createRecords } from './records.js';
 import { Controller, NEUTRAL_DRIVE } from './controller.js';
 import { InputArbiter, drivingActive } from './controls.js';
 import { createGame, startRun, restartRun, returnToMenu, togglePause, toggleGhost, advance, countedScore, selectImpactFeedback } from './game.js';
-import { createRenderer, drawFrame, effectsSnapshot, resize, resetEffects } from './render.js';
+import { createRenderer, drawFrame, effectsSnapshot, resize, resetEffects, setTitleVehicle } from './render.js';
 import { currentMultiplier, angleScore } from './scoring.js';
 import { DEFAULT_TRACK_ID, TRACKS, projectOnTrack, trackById } from './track.js';
 import { GameAudio } from './audio.js';
@@ -25,9 +25,14 @@ import { createReferenceGhosts, slotState } from './reference-ghost.js';
 import { readGhostPreference, writeGhostPreference } from './ghost-preferences.js';
 import { categoryOf } from './analytics.js';
 import { startAnalytics } from './analytics-tracker.js';
-import { createTour, recordRound, useRestart, leaveRound, retireTour, standings, jokerAllowed, tourOutcome } from './tour.js';
+import { createTour, tourVehicleId, recordRound, useRestart, leaveRound, retireTour, standings, jokerAllowed, tourOutcome } from './tour.js';
 import { createTourStore, bestsKey, sameTour, reconcileTour } from './tour-store.js';
 import { createTourUi } from './tour-ui.js';
+import { VEHICLES, DEFAULT_VEHICLE_ID, MUSCLE_VEHICLE, vehicleById } from './vehicles.js';
+import { readVehiclePreference, writeVehiclePreference } from './vehicle-preferences.js';
+import { createGarageUi } from './garage-ui.js';
+import { isPersistenceEnabledForVehicle, persistenceRestrictionNotice, resolveSessionConfig } from './session-config.js';
+import { VEHICLE_AUDIO_PROFILES } from './vehicle-audio.js';
 
 const $ = (id) => document.getElementById(id);
 const MPH_PER_MS = 2.23694;
@@ -53,7 +58,7 @@ const driverRecords = createDriverRecords();
 // (ghost-store.js). It hears each event after the records, so it can tell whether a lap has
 // just set the fastest-lap record (reference-ghost.js).
 const referenceGhosts = createReferenceGhosts({ store: createGhostStore(),
-  bestLapFor: (trackId, handlingId) => records.forTrack(trackId, handlingId).fastestLap });
+  bestLapFor: (trackId, handlingId, vehicleId) => records.forTrack(trackId, handlingId, vehicleId).fastestLap });
 // Anonymous counts, on the published page only: null everywhere else (docs/ANALYTICS.md). An
 // observer that hears the run events last and the frame loop after the simulation, and changes nothing.
 const analytics = startAnalytics(window);
@@ -256,19 +261,93 @@ function selectHandling(id, { remember = true } = {}) {
   if (remember) writeHandlingPreference(preferenceStorage, id);
   for (const input of handlingInputs) input.checked = input.value === id;
   setText('handling-summary', handlingById(id).summary);
+  if (picker === 'tracks') {
+    records.refresh(selectedVehicleId);
+    showTracksHandling();
+  }
   showPersonalBests();
-  if (picker === 'tracks') showTracksHandling();
   if (challengePicker()) showGymkhanaMenu();
   if (picker === 'tour') showTourMenu();
+  if (picker === 'garage') showGarage();
 }
 
 function stepHandling(direction) {
   const i = MENU_MODES.findIndex((m) => m.id === selectedHandlingId);
   selectHandling(MENU_MODES[(i + direction + MENU_MODES.length) % MENU_MODES.length].id);
   if (handlingInputs.includes(document.activeElement)) handlingInputs.find((input) => input.checked).focus();
+  else if (garageUi.handlingInputs.includes(document.activeElement)) garageUi.handlingInputs.find((input) => input.checked).focus();
 }
 
 const selectedHandling = () => handlingById(selectedHandlingId);
+
+// --- Vehicle & Garage --------------------------------------------------------
+// The car for the next run, chosen in the Garage and remembered separately from records and
+// handling (vehicle-preferences.js). A first visit starts on Muscle with zero writes until
+// the player makes a choice. A session keeps its vehicle through restarts and Drive again.
+let selectedVehicleId = readVehiclePreference(preferenceStorage);
+let garageReturn = null;
+const selectedVehicle = () => vehicleById(selectedVehicleId) ?? MUSCLE_VEHICLE;
+
+const garageUi = createGarageUi({
+  $,
+  onSelectVehicle: (id) => selectVehicle(id, { remember: true }),
+  onSelectHandling: (id) => selectHandling(id),
+});
+
+function syncVehicleBadges() {
+  const v = selectedVehicle();
+  const chipText = `${v.identity.shortName} · V`;
+  const garageBtn = $('garage-open');
+  if (garageBtn) garageBtn.style.setProperty('--car-accent', v.render.minimapColor);
+  setText('garage-active-chip', chipText);
+  for (const id of ['tracks-vehicle', 'gymkhana-vehicle', 'tour-vehicle']) {
+    const el = $(id);
+    if (!el) continue;
+    el.hidden = false;
+    delete el.dataset.locked;
+    el.style.setProperty('--car-accent', v.render.minimapColor);
+    el.dataset.vehicle = v.identity.id;
+    el.textContent = chipText;
+  }
+  const lessonEl = $('lesson-handling');
+  if (lessonEl) {
+    lessonEl.textContent = v.identity.id === DEFAULT_VEHICLE_ID
+      ? 'The driving lesson uses Classic handling.'
+      : `The driving lesson uses Muscle with Classic handling (${v.identity.shortName} stays selected).`;
+  }
+}
+
+function showGarage(time = performance.now() / 1000) {
+  garageUi.render({
+    vehicleId: selectedVehicleId,
+    handlingId: selectedHandlingId,
+    returnTarget: garageReturn?.picker ?? null,
+    time,
+    reducedMotion: renderer.reducedMotion,
+  });
+}
+
+function selectVehicle(id, { remember = true } = {}) {
+  const next = vehicleById(id);
+  if (!next) return { ok: false, reason: 'invalid', vehicleId: selectedVehicleId };
+  if (game.state !== 'menu') {
+    const reason = tutorial ? 'tutorial-locked' : tourRoundLive ? 'tour-locked' : 'active-run';
+    return { ok: false, reason, vehicleId: selectedVehicleId };
+  }
+  if (selectedVehicleId !== next.identity.id) tourNotice = '';
+  selectedVehicleId = next.identity.id;
+  if (remember) writeVehiclePreference(preferenceStorage, selectedVehicleId);
+  setTitleVehicle(renderer, next);
+  syncVehicleBadges();
+  audio.setVehicle(selectedVehicleId, game);
+  records.refresh(selectedVehicleId);
+  showPersonalBests();
+  if (picker === 'garage') showGarage();
+  if (challengePicker()) showGymkhanaMenu();
+  if (optionsOpen) showGhostOptions();
+  if (picker === 'tour') showTourMenu();
+  return { ok: true, vehicleId: selectedVehicleId, persistenceProtected: !isPersistenceEnabledForVehicle(selectedVehicleId) };
+}
 
 // --- Ghost -------------------------------------------------------------------
 // Which ghost a circuit run shows, chosen in Options and remembered like the handling mode. G
@@ -319,11 +398,18 @@ function ghostNote() {
   if (game.state !== 'menu' && !circuitRun()) return 'Ghosts are only shown on circuit runs, never in lessons, practice or Gymkhana.';
   if (game.ghostSource === 'previous') return 'Races your last clean lap of this run. Press G to hide or show it.';
   if (game.ghostSource === 'off') return 'No ghost is shown. Clean laps still update your saved reference.';
+  const activeVehicle = circuitRun() ? game.vehicle : selectedVehicle();
+  const vehicleId = activeVehicle.identity.id;
+  if (!isPersistenceEnabledForVehicle(vehicleId)) {
+    return `${persistenceRestrictionNotice(activeVehicle)} Previous lap ghost remains available.`;
+  }
   const trackId = circuitRun() ? game.track.id : selectedTrackId;
   const handlingId = circuitRun() ? game.handling.id : selectedHandlingId;
-  const slot = circuitRun() ? referenceGhosts.slot : referenceGhosts.peek(trackId, handlingId);
-  const best = records.forTrack(trackId, handlingId).fastestLap;
-  const where = `${trackById(trackId).name} · ${handlingById(handlingId).name}`;
+  const slot = circuitRun() ? referenceGhosts.slot : referenceGhosts.peek(trackId, handlingId, vehicleId);
+  const best = records.forTrack(trackId, handlingId, vehicleId).fastestLap;
+  const where = vehicleId === DEFAULT_VEHICLE_ID
+    ? `${trackById(trackId).name} · ${handlingById(handlingId).name}`
+    : `${trackById(trackId).name} · ${activeVehicle.identity.shortName} · ${handlingById(handlingId).name}`;
   const state = slotState(slot, best);
   if (state === 'best') return `${where}: saved personal best, ${formatTime(slot.lapTime)}. It joins you from lap 2.`;
   if (state === 'reference') {
@@ -354,9 +440,10 @@ const audio = new GameAudio({
 function showSound(sound) {
   setText('sound', sound.label);
   soundButton.dataset.engine = sound.engine;
-  soundButton.title = sound.failure ? `${sound.failure}. Click to try again.`
-    : sound.engine === 'coyote' ? 'Engine: Coyote Hybrid (recorded)'
-      : sound.engine === 'fallback' ? 'Engine: synthesized fallback (not a recording)' : '';
+  const engineTitle = sound.engine === 'coyote' ? 'Engine: Coyote Hybrid (recorded)'
+    : sound.engine === 'fallback' ? 'Engine: synthesized fallback (not a recording)'
+      : VEHICLE_AUDIO_PROFILES[sound.engine] ? `Engine: ${VEHICLE_AUDIO_PROFILES[sound.engine].label}` : '';
+  soundButton.title = sound.failure ? `${sound.failure}. Click to try again.` : engineTitle;
   showRadio(sound);
 }
 
@@ -429,7 +516,8 @@ function beginRun() {
   doneOpen = false;
   tutorial = null;
   endTourSession();
-  startRun(game, { track: trackById(selectedTrackId), handling: selectedHandling() });
+  const cfg = resolveSessionConfig({ mode: 'normal', handlingId: selectedHandlingId, vehicleId: selectedVehicleId });
+  startRun(game, { track: trackById(selectedTrackId), handling: cfg.handling, vehicle: cfg.vehicle });
   resetEffects(renderer, game.car);
   clearInput();
   syncScreens();
@@ -442,7 +530,8 @@ function beginPractice() {
   doneOpen = false;
   tutorial = null;
   endTourSession();
-  startRun(game, { track: padTrack(), mode: 'practice', ghost: false, handling: selectedHandling() });
+  const cfg = resolveSessionConfig({ mode: 'practice', handlingId: selectedHandlingId, vehicleId: selectedVehicleId });
+  startRun(game, { track: padTrack(), mode: 'practice', ghost: false, handling: cfg.handling, vehicle: cfg.vehicle });
   resetEffects(renderer, game.car);
   clearInput();
   syncScreens();
@@ -453,8 +542,11 @@ function beginPractice() {
 const PICKER_SHEETS = {
   tracks: 'tracks-menu', challenges: 'gymkhana-menu',
   missions: 'getaway-menu', environments: 'gymkhana-menu', tour: 'tour-menu',
+  garage: 'garage-menu',
 };
-const CATEGORY_BUTTON = { tracks: 'tracks-open', tour: 'tour-open', challenges: 'gymkhana', missions: 'getaway' };
+const CATEGORY_BUTTON = {
+  tracks: 'tracks-open', tour: 'tour-open', challenges: 'gymkhana', missions: 'getaway', garage: 'garage-open',
+};
 let picker = null;
 let mission = null;
 const gymkhana = createGymkhanaUi({ records: gymkhanaRecords, getawayRecords, driverRecords, onChoose: () => showGymkhanaMenu() });
@@ -488,11 +580,21 @@ function showTracksHandling() {
 }
 
 function showGymkhanaMenu() {
-  gymkhana.showMenu(selectedHandling(), instructionDevice);
+  gymkhanaRecords.refresh(selectedVehicleId);
+  getawayRecords.refresh(selectedVehicleId);
+  driverRecords.refresh(selectedVehicleId);
+  gymkhana.showMenu(selectedHandling(), instructionDevice, selectedVehicle());
+}
+
+function openGarage(returnTo = null) {
+  if (game.state !== 'menu') return;
+  garageReturn = returnTo;
+  openPicker('garage');
 }
 
 function openPicker(level, selectedMission = null) {
   if (game.state !== 'menu') return;
+  if (level !== 'garage') garageReturn = null;
   picker = level;
   mission = selectedMission;
   if (challengePicker()) {
@@ -503,17 +605,29 @@ function openPicker(level, selectedMission = null) {
     gymkhana.setChoices(getaway ? mission.environments : GYMKHANA_CHALLENGES);
     showGymkhanaMenu();
   }
-  if (picker === 'tracks') showTracksHandling();
+  if (picker === 'tracks') {
+    records.refresh(selectedVehicleId);
+    showTracksHandling();
+    showPersonalBests();
+  }
   if (picker === 'tour') showTourMenu();
+  if (picker === 'garage') showGarage();
   syncScreens();
   const first = {
     tracks: $('start'), challenges: $('gymkhana-start'), missions: missionButtons[0], environments: $('gymkhana-start'),
     tour: picker === 'tour' ? tourPrimary() : null,
+    garage: picker === 'garage' ? (garageUi.inputs.find((input) => input.checked) ?? garageUi.inputs[0]) : null,
   };
   first[picker].focus();
 }
 
 function closePicker({ restoreFocus = true } = {}) {
+  if (picker === 'garage' && garageReturn) {
+    const back = garageReturn;
+    garageReturn = null;
+    openPicker(back.picker, back.mission);
+    return;
+  }
   if (picker === 'environments') {
     const button = $(mission.id);
     openPicker('missions');
@@ -522,6 +636,7 @@ function closePicker({ restoreFocus = true } = {}) {
   }
   const opener = $(CATEGORY_BUTTON[picker]);
   picker = null;
+  garageReturn = null;
   syncScreens();
   settleFocus(opener, restoreFocus);
 }
@@ -536,6 +651,14 @@ function pickerStops() {
   if (picker === 'tracks') return [trackInputs.find((input) => input.checked), $('start'), $('practice'), $('tracks-back')];
   if (picker === 'missions') return [...missionButtons, $('getaway-back')];
   if (picker === 'tour') return tourMenuStops();
+  if (picker === 'garage') {
+    return [
+      garageUi.inputs.find((input) => input.checked),
+      garageUi.handlingInputs.find((input) => input.checked),
+      $('garage-drive'),
+      $('garage-back'),
+    ].filter(Boolean);
+  }
   return [gymkhana.inputs.find((input) => input.checked), $('gymkhana-start'), $('gymkhana-back')];
 }
 
@@ -544,7 +667,8 @@ function beginGymkhana() {
   doneOpen = false;
   tutorial = null;
   endTourSession();
-  startRun(game, { mode: 'gymkhana', ghost: false, handling: selectedHandling(), challenge: gymkhana.selected() });
+  const cfg = resolveSessionConfig({ mode: 'gymkhana', handlingId: selectedHandlingId, vehicleId: selectedVehicleId });
+  startRun(game, { mode: 'gymkhana', ghost: false, handling: cfg.handling, vehicle: cfg.vehicle, challenge: gymkhana.selected() });
   resetEffects(renderer, game.car);
   clearInput();
   syncScreens();
@@ -579,8 +703,8 @@ function startTutorial() {
   doneOpen = false;
   endTourSession();
   tutorial = createTutorial();
-  // Always Classic, whichever mode is selected on the title; the selection itself is left alone.
-  startRun(game, { ghost: false, track: trackById(LESSON_TRACK_ID), mode: 'tutorial', handling: LESSON_HANDLING });
+  // Always Classic + Muscle, whichever mode or vehicle is selected; the selections themselves are left alone.
+  startRun(game, { ghost: false, track: trackById(LESSON_TRACK_ID), mode: 'tutorial', handling: LESSON_HANDLING, vehicle: MUSCLE_VEHICLE });
   resetEffects(renderer, game.car);
   clearInput();
   syncScreens();
@@ -593,6 +717,7 @@ function leaveSession() {
   endTourSession();
   tutorial = null;
   picker = null;
+  garageReturn = null;
   mission = null;
   optionsOpen = false;
   optionsOpener = null;
@@ -605,6 +730,7 @@ function leaveSession() {
   banner.until = 0;
   syncScreens();
   audio.newRun(game);
+  audio.setVehicle(selectedVehicleId, game);
 }
 
 function returnToTitle() {
@@ -656,13 +782,16 @@ const tourUi = createTourUi({
   $,
   trackName: (id) => trackById(id).name,
   trackMeta: (id) => TRACK_DETAILS[id] ?? { venue: 'Circuit', accent: '#ffb627', blurb: '' },
+  vehicleName: (id) => (vehicleById(id) ?? MUSCLE_VEHICLE).identity.shortName,
   formatNumber: (n) => formatNumber(n),
   onChoice: (group, id) => chooseTour(group, id),
 });
-let tour = null;            // this window's Tour as played, including pending progress
-let tourSaved = null;       // the last durable checkpoint of this Tour, including its driving marker
-let tourSnapshot;          // exact bytes backing the current Tour or its final sheet
-let tourMenuSnapshot;      // exact bytes shown the last time the Tour menu rendered
+// Each accepted vehicle keeps its own isolated Tour slot and localStorage namespace so switching
+// vehicles in Garage never discards or overwrites another vehicle's active or pending Tour.
+const tourSlots = Object.fromEntries(
+  VEHICLES.map((v) => [v.identity.id, { tour: null, saved: null, snapshot: undefined, menuSnapshot: undefined }]),
+);
+let tourSessionVehicleId = null; // immutable vehicleId while a Tour round or Tour sheet is live
 let tourScreen = null;      // 'intro' | 'result' | 'final' | null
 let tourRoundLive = false;  // this session is a Tour round, from its sheet to its result
 let tourJoker = false;      // the Joker is selected for this round (spent only when the round is recorded)
@@ -677,15 +806,25 @@ let tourLivePlace = null;   // where the HUD last placed the player, for the ove
 let tourPendingBanner = null;
 let tourShownAt = 0;
 
-const tourActive = () => (tour && tour.status === 'active' ? tour : null);
-const tourPending = () => !!tour && (!tourSaved || tour.status !== tourSaved.status || !sameTour(tour, tourSaved));
+const tourContextVehicleId = () => tourSessionVehicleId ?? selectedVehicleId;
+const tourSlot = (vid = tourContextVehicleId()) => tourSlots[vid] ?? tourSlots[DEFAULT_VEHICLE_ID];
+const tourActive = (vid = tourContextVehicleId()) => {
+  const t = tourSlot(vid).tour;
+  return t && t.status === 'active' ? t : null;
+};
+const tourPending = (vid = tourContextVehicleId()) => {
+  const s = tourSlot(vid);
+  return !!s.tour && (!s.saved || s.tour.status !== s.saved.status || !sameTour(s.tour, s.saved));
+};
 
-function dropTour() {
-  tour = null;
-  tourSaved = null;
-  tourSnapshot = undefined;
+function dropTour(vid = tourContextVehicleId()) {
+  const s = tourSlot(vid);
+  s.tour = null;
+  s.saved = null;
+  s.snapshot = undefined;
 }
 function endTourSession() {
+  tourSessionVehicleId = null;
   tourRoundLive = false;
   tourScreen = null;
   tourJoker = false;
@@ -699,35 +838,41 @@ function endTourSession() {
 }
 
 // Menus never write. Keep the durable driving marker as well as the checkpoint revision.
-function loadTour() {
-  const loaded = tourStore.load();
-  const kept = reconcileTour(tour, tourSaved, loaded);
+function loadTour(vid = tourContextVehicleId()) {
+  const s = tourSlot(vid);
+  const loaded = tourStore.load(vid);
+  const kept = reconcileTour(s.tour, s.saved, loaded);
   if (kept.conflict) tourNotice = 'This Tour was carried on in another tab or window, so the progress made here was not saved.';
-  tour = kept.tour;
-  tourSaved = kept.saved;
-  if (sameTour(tourSaved, loaded.active)) {
-    tourSaved = loaded.active;
-    tourSnapshot = loaded.snapshot;
+  s.tour = kept.tour;
+  s.saved = kept.saved;
+  if (sameTour(s.saved, loaded.active)) {
+    s.saved = loaded.active;
+    s.snapshot = loaded.snapshot;
   }
   return loaded;
 }
 
-function acceptTourWrite(next, driving, result) {
-  tourSaved = { ...next, driving };
-  tourSnapshot = result.snapshot;
+function acceptTourWrite(vid, next, driving, result) {
+  const s = tourSlot(vid);
+  s.saved = { ...next, driving };
+  s.snapshot = result.snapshot;
 }
 
-function saveTour(next, { driving = null, snapshot } = {}) {
+function saveTour(next, { driving = null, snapshot, vehicleId } = {}) {
+  const vid = vehicleId ?? tourVehicleId(next) ?? tourContextVehicleId();
+  const s = tourSlot(vid);
   // A window-only Tour can become durable when the key is readable and empty.
-  const saved = tourSaved
-    ? tourStore.update(tourSaved, next, { driving, snapshot })
+  const saved = s.saved
+    ? tourStore.update(s.saved, next, { driving, snapshot })
     : tourStore.recover(next, { driving });
-  if (saved.ok) acceptTourWrite(next, driving, saved);
-  if (!tourSaved && saved.reason === 'moved') return { ok: false, reason: 'unsaved' };
+  if (saved.ok) acceptTourWrite(vid, next, driving, saved);
+  if (!s.saved && saved.reason === 'moved') return { ok: false, reason: 'unsaved' };
   return saved;
 }
 
-const flushTour = (snapshot) => tourPending() ? saveTour(tour, { snapshot }) : { ok: true };
+const flushTour = (vid = tourContextVehicleId(), snapshot) => (tourPending(vid)
+  ? saveTour(tourSlot(vid).tour, { snapshot, vehicleId: vid })
+  : { ok: true });
 
 function tourResumePoint(checkpoint) {
   const interrupted = checkpoint.driving === checkpoint.round;
@@ -739,36 +884,49 @@ function tourResumePoint(checkpoint) {
   return `after a reload, the Tour would resume from its last save${charge} (round ${resume.round + 1}, ${left} ${left === 1 ? 'restart' : 'restarts'} left)`;
 }
 
-function tourReloadNote(loaded) {
-  if (sameTour(loaded.active, tourSaved)) return tourResumePoint(loaded.active);
+function tourReloadNote(loaded, vid = tourContextVehicleId()) {
+  if (sameTour(loaded.active, tourSlot(vid).saved)) return tourResumePoint(loaded.active);
   if (loaded.status === 'unavailable') return 'the saved checkpoint could not be read, so reload recovery cannot be confirmed';
   return 'the previous checkpoint is no longer available, so this progress cannot be resumed after a reload';
 }
 
-function tourUnsavedNote(loaded) {
-  if (!tourPending()) return '';
-  if (!tourSaved) return tour.status === 'active'
+function tourUnsavedNote(loaded, vid = tourContextVehicleId()) {
+  if (!tourPending(vid)) return '';
+  const s = tourSlot(vid);
+  if (!s.saved) return s.tour.status === 'active'
     ? 'This Tour could not be saved. It carries on while this page stays open, but it cannot be resumed after a reload.'
     : 'This Tour finished in this window only. Its result has not been saved and cannot be recovered after a reload.';
-  return tour.status === 'active'
-    ? `Your latest Tour progress could not be saved. It carries on while this page stays open. Reload recovery: ${tourReloadNote(loaded)}.`
-    : `This Tour finished, but its result could not be saved yet. Reload recovery: ${tourReloadNote(loaded)}.`;
+  return s.tour.status === 'active'
+    ? `Your latest Tour progress could not be saved. It carries on while this page stays open. Reload recovery: ${tourReloadNote(loaded, vid)}.`
+    : `This Tour finished, but its result could not be saved yet. Reload recovery: ${tourReloadNote(loaded, vid)}.`;
 }
 
 const knownTourBests = (loaded) => loaded.status === 'ok' || loaded.status === 'empty';
 const tourBestBefore = (loaded, t) => knownTourBests(loaded) ? loaded.bests[bestsKey(t)] ?? null : undefined;
-const windowFinal = () => tour?.status === 'complete' && !tourSaved;
-const canEndWindowFinal = (loaded) => windowFinal() && typeof loaded.snapshot === 'string';
-const tourPrimary = () => (tourActive() || windowFinal() ? $('tour-resume') : $('tour-start'));
+const windowFinal = (vid = tourContextVehicleId()) => {
+  const s = tourSlot(vid);
+  return s.tour?.status === 'complete' && !s.saved;
+};
+const canEndWindowFinal = (loaded, vid = tourContextVehicleId()) => windowFinal(vid) && typeof loaded.snapshot === 'string';
+const tourPrimary = (vid = selectedVehicleId) => (tourActive(vid) || windowFinal(vid) ? $('tour-resume') : $('tour-start'));
 
 function tourMenuStops() {
+  const vid = selectedVehicleId;
   const checked = (group) => tourUi.inputs[group].find((input) => input.checked);
-  return [...(tourActive() ? [$('tour-resume'), $('tour-retire')] : windowFinal() ? [$('tour-resume')] : []),
+  return [...(tourActive(vid) ? [$('tour-resume'), $('tour-retire')] : windowFinal(vid) ? [$('tour-resume')] : []),
     checked('length'), checked('field'), $('tour-start'), $('tour-back')].filter(Boolean);
 }
 
+function otherActiveTours(excludeVid) {
+  const byVid = new Map();
+  for (const entry of tourStore.peekOtherActives(excludeVid)) byVid.set(entry.vehicleId, entry.active);
+  for (const [vid, slot] of Object.entries(tourSlots)) {
+    if (vid !== excludeVid && slot.tour && slot.tour.status === 'active') byVid.set(vid, slot.tour);
+  }
+  return [...byVid.entries()].map(([vehicleId, active]) => ({ vehicleId, active }));
+}
 
-function tourStoreNote({ status, issue, active }) {
+function tourStoreNote({ status, issue, active }, vid = selectedVehicleId) {
   if (status === 'unavailable') return 'Saved Tours could not be read just now, so nothing saved has been changed. A Tour started now can be driven, but not saved.';
   if (status === 'unsupported') return issue === 'rules'
     ? 'This saved Tour uses incompatible rules. It has been set aside and will be kept.'
@@ -776,25 +934,28 @@ function tourStoreNote({ status, issue, active }) {
   if (status === 'corrupt') {
     const damage = issue === 'malformed' ? 'Saved Tour data is damaged and cannot be read.'
       : 'The saved Tour has damaged data and has been set aside.';
-    return tourPending()
+    return tourPending(vid)
       ? `${damage} The pending Tour must be resolved before a replacement can be written.`
       : `${damage} Starting a new Tour will replace it. Damaged history and bests will be left out.`;
   }
 
-  if (!tourStore.available) return active
+  if (!tourStore.availableFor(vid)) return active
     ? 'Tour storage could not be written. The last saved checkpoint is still available.'
     : 'Tour storage is unavailable: a Tour can be driven, but not saved or resumed.';
   return '';
 }
 
 function showTourMenu() {
-  const loaded = loadTour();
-  tourMenuSnapshot = loaded.snapshot;
-  const notice = [tourNotice, tourUnsavedNote(loaded)].filter(Boolean).join(' ');
-  const savedElsewhere = tourPending() && !sameTour(loaded.active, tourSaved) ? loaded.active : null;
+  const vid = selectedVehicleId;
+  const s = tourSlot(vid);
+  const loaded = loadTour(vid);
+  s.menuSnapshot = loaded.snapshot;
+  const notice = [tourNotice, tourUnsavedNote(loaded, vid)].filter(Boolean).join(' ');
+  const savedElsewhere = tourPending(vid) && !sameTour(loaded.active, s.saved) ? loaded.active : null;
   tourUi.renderMenu({ choice: tourChoice, handlingName: selectedHandling().name, handlingId: selectedHandlingId,
-    active: tourActive(), windowFinal: windowFinal(), savedElsewhere,
-    bests: knownTourBests(loaded) ? loaded.bests : null, notice, storeNote: tourStoreNote(loaded), device: instructionDevice });
+    vehicleId: vid, active: tourActive(vid), windowFinal: windowFinal(vid), savedElsewhere,
+    otherActives: otherActiveTours(vid),
+    bests: knownTourBests(loaded) ? loaded.bests : null, notice, storeNote: tourStoreNote(loaded, vid), device: instructionDevice });
 }
 
 function chooseTour(group, id) {
@@ -822,10 +983,14 @@ function newTourAttempt() {
 }
 
 // The menu authorizes the exact save it showed. A final sheet only authorizes its own checkpoint.
-function startTour(seed = newTourSeed(), settings = { ...tourChoice, handling: selectedHandlingId }) {
+function startTour(seed = newTourSeed(), settings = { ...tourChoice, handling: selectedHandlingId, vehicleId: selectedVehicleId }) {
   const final = tourScreen === 'final';
-  const expected = final ? tourSnapshot : tourMenuSnapshot;
-  const current = tourStore.load();
+  const requestedVid = final ? (tourVehicleId(settings) ?? tourContextVehicleId()) : (settings.vehicleId ?? selectedVehicleId);
+  const tourCfg = resolveSessionConfig({ mode: 'tour', handlingId: settings.handling, vehicleId: requestedVid });
+  const vid = tourCfg.vehicleId;
+  const s = tourSlot(vid);
+  const expected = final ? s.snapshot : s.menuSnapshot;
+  const current = tourStore.load(vid);
   const refresh = () => {
     if (final) leaveSession();
     tourNotice = 'The saved Tour changed since this sheet was shown. Review the current Tour before trying again.';
@@ -833,85 +998,94 @@ function startTour(seed = newTourSeed(), settings = { ...tourChoice, handling: s
   };
   const failed = () => {
     const notice = 'A new Tour could not be started because a save failed. You can try again.';
-    if (final) refreshTourFinalStorage(tourStore.load(), notice);
+    if (final) refreshTourFinalStorage(tourStore.load(vid), notice, vid);
     else { tourNotice = notice; showTourMenu(); }
   };
 
   const unreadable = current.status === 'unavailable';
   if (final && unreadable) { failed(); return; }
   if (current.snapshot !== expected) { refresh(); return; }
-  if (unreadable && tour) { failed(); return; }
-  const saved = flushTour(expected);
+  if (unreadable && s.tour) { failed(); return; }
+  const saved = flushTour(vid, expected);
   if (!saved.ok) {
     if (saved.reason === 'moved') refresh();
     else failed();
     return;
   }
 
-  const fresh = { ...createTour({ seed, length: settings.length, field: settings.field, handling: settings.handling }), attempt: newTourAttempt() };
+  const fresh = {
+    ...createTour({ seed, length: settings.length, field: settings.field, handling: settings.handling, vehicleId: vid }),
+    attempt: newTourAttempt(),
+  };
   const began = unreadable ? { ok: false, reason: 'unavailable' }
     : tourStore.begin(fresh, saved.snapshot ?? expected, { replaceDamaged: !final && current.status === 'corrupt' });
   if (!began.ok) {
     if (began.reason === 'moved') { refresh(); return; }
     // An initial window-only Tour is still playable. Keep existing data or a final sheet on failure.
-    if (final || tour || (typeof expected === 'string' && current.status !== 'unsupported')) { failed(); return; }
-    tourSaved = null;
-    tourSnapshot = expected;
-  } else acceptTourWrite(fresh, null, began);
-  tour = fresh;
+    if (final || s.tour || (typeof expected === 'string' && current.status !== 'unsupported')) { failed(); return; }
+    s.saved = null;
+    s.snapshot = expected;
+  } else acceptTourWrite(vid, fresh, null, began);
+  s.tour = fresh;
+  tourSessionVehicleId = vid;
   tourNotice = '';
-  beginTourRound();
+  beginTourRound(vid);
 }
 
-// Continue the saved Tour. A round left while the car was moving (the page was closed, say)
-// costs what leaving it costs now: a restart, or a DNF with none left.
+// Continue the saved Tour for the selected vehicle. A round left while the car was moving (the page
+// was closed, say) costs what leaving it costs now: a restart, or a DNF with none left.
 function continueTour() {
-  const displayed = tourMenuSnapshot;
-  const loaded = loadTour();
+  const vid = selectedVehicleId;
+  const s = tourSlot(vid);
+  const displayed = s.menuSnapshot;
+  const loaded = loadTour(vid);
   if (loaded.status !== 'unavailable' && loaded.snapshot !== displayed) {
     if (!tourNotice) tourNotice = 'The saved Tour changed. Review the current Tour before continuing.';
     showTourMenu();
-    settleFocus(tourPrimary(), true);
+    settleFocus(tourPrimary(vid), true);
     return;
   }
-  if (windowFinal()) {
-    flushTour(displayed);
-    showTourFinal(tourBefore, tourBestBefore(loaded, tour), '', tourStore.load());
+  if (windowFinal(vid)) {
+    flushTour(vid, displayed);
+    showTourFinal(tourBefore, tourBestBefore(loaded, s.tour), '', tourStore.load(vid), vid);
     return;
   }
-  const t = tourActive();
+  const t = tourActive(vid);
   if (!t) { showTourMenu(); return; }
-  const moved = () => { dropTour(); tourNotice = 'This Tour was carried on elsewhere. Continue it again.'; showTourMenu(); };
+  const moved = () => { dropTour(vid); tourNotice = 'This Tour was carried on elsewhere. Continue it again.'; showTourMenu(); };
   if (t.driving === t.round) {
     const { tour: next, cost } = leaveRound({ ...t, driving: null }); // charged once, here
-    const saved = saveTour(next, { snapshot: displayed });
+    const saved = saveTour(next, { snapshot: displayed, vehicleId: vid });
     if (!saved.ok && saved.reason === 'moved') { moved(); return; }
-    tour = next;
+    s.tour = next;
     tourNotice = cost === 'restart' ? `Round ${t.round + 1} was left while driving: that used a restart (${next.restartsLeft} left).` : `Round ${t.round + 1} was left while driving with no restarts left: it counts as a DNF.`;
-    if (next.status === 'complete') { showTourFinalFromMenu(t, tourBestBefore(loaded, t)); return; }
+    if (next.status === 'complete') { showTourFinalFromMenu(t, tourBestBefore(loaded, t), vid); return; }
   } else {
-    const saved = flushTour(displayed);
+    const saved = flushTour(vid, displayed);
     if (!saved.ok && saved.reason === 'moved') { moved(); return; }
   }
-  beginTourRound();
+  tourSessionVehicleId = vid;
+  beginTourRound(vid);
 }
 
 // Reconcile the menu before choosing focus. A failed retirement may leave
 // a retry available or remove the displayed Tour entirely.
 function retireActiveTour() {
-  const t = tourActive();
+  const vid = selectedVehicleId;
+  const s = tourSlot(vid);
+  const t = tourActive(vid);
   if (!t) return;
   let retryRetirement = false;
-  if (!tourSaved) {
-    tour = null;
+  if (!s.saved) {
+    s.tour = null;
     tourNotice = 'Tour retired. It was never saved, so it is not in your Tour history.';
   } else {
-    const saved = saveTour(retireTour(t), { snapshot: tourMenuSnapshot ?? tourSnapshot });
+    const saved = saveTour(retireTour(t), { snapshot: s.menuSnapshot ?? s.snapshot, vehicleId: vid });
     if (saved.ok) {
-      dropTour();
+      dropTour(vid);
       tourNotice = 'Tour retired. It is kept in your Tour history.';
     } else if (saved.reason === 'moved') {
-      dropTour();
+      dropTour(vid);
       tourNotice = 'This Tour was carried on in another tab or window, so it was not retired here.';
     } else {
       const reason = {
@@ -927,21 +1101,25 @@ function retireActiveTour() {
   }
   showTourMenu();
   syncScreens();
-  const canRetry = retryRetirement && tourActive();
-  settleFocus(canRetry ? $('tour-retire') : retryRetirement ? tourPrimary() : $('tour-start'), true);
+  const canRetry = retryRetirement && tourActive(vid);
+  settleFocus(canRetry ? $('tour-retire') : retryRetirement ? tourPrimary(vid) : $('tour-start'), true);
 }
 
 // The round's sheet over the grid: the car waits there, paused, until Drive.
-function beginTourRound() {
-  const t = tourActive();
+function beginTourRound(vid = tourContextVehicleId()) {
+  const t = tourActive(vid);
   if (!t) return;
+  // A Tour's vehicle identity is locked to the championship itself, never the mutable Garage choice.
+  const lockedVid = tourVehicleId(t) ?? DEFAULT_VEHICLE_ID;
   picker = null;
   doneOpen = false;
   tutorial = null;
   endTourSession();
+  tourSessionVehicleId = lockedVid;
   tourRoundLive = true;
   tourBefore = standings(t);
-  startRun(game, { track: trackById(t.lineup[t.round]), handling: handlingById(t.handling) });
+  const tourVehicle = vehicleById(lockedVid) ?? MUSCLE_VEHICLE;
+  startRun(game, { track: trackById(t.lineup[t.round]), handling: handlingById(t.handling), vehicle: tourVehicle });
   tourRunId = game.runId;
   if (!game.paused) togglePause(game);
   resetEffects(renderer, game.car);
@@ -956,7 +1134,13 @@ function beginTourRound() {
 function showTourIntro() {
   const t = tourActive();
   if (!t) return;
-  tourUi.renderIntro(t, { jokerArmed: tourJoker, pb: records.forTrack(t.lineup[t.round], t.handling).score });
+  const tourVehicle = vehicleById(tourVehicleId(t)) ?? MUSCLE_VEHICLE;
+  tourUi.renderIntro(t, {
+    jokerArmed: tourJoker,
+    pb: records.forTrack(t.lineup[t.round], t.handling, tourVehicle.identity.id).score,
+    vehicleName: tourVehicle.identity.shortName,
+    garageVehicleName: selectedVehicleId !== tourVehicle.identity.id ? selectedVehicle().identity.shortName : null,
+  });
 }
 
 function tourDrive() {
@@ -977,15 +1161,18 @@ function toggleTourJoker() {
 }
 
 function markTourDriving() {
-  const t = tourActive();
+  const vid = tourContextVehicleId();
+  const t = tourActive(vid);
   if (!t) return;
   tourDriving = t.round;
   // Store the marker with any pending progress. Leaving in this window still costs a restart.
-  saveTour(t, { driving: t.round });
+  saveTour(t, { driving: t.round, vehicleId: vid });
 }
 // R in a Tour round. Before the car moves it is free; after, it uses one of the Tour's restarts.
 function tourRestart() {
-  const t = tourActive();
+  const vid = tourContextVehicleId();
+  const s = tourSlot(vid);
+  const t = tourActive(vid);
   if (!t || tourScreen || game.state === 'finished') return;
   const moved = tourDriving === t.round;
   if (moved && t.restartsLeft <= 0) {
@@ -994,9 +1181,9 @@ function tourRestart() {
   }
   if (moved) {
     const next = useRestart(t);
-    const saved = saveTour(next);
-    if (!saved.ok && saved.reason === 'moved') { tourMovedElsewhere(); return; }
-    tour = next;
+    const saved = saveTour(next, { vehicleId: vid });
+    if (!saved.ok && saved.reason === 'moved') { tourMovedElsewhere(vid); return; }
+    s.tour = next;
   }
   tourDriving = null;
   tourLivePlace = null;
@@ -1006,27 +1193,29 @@ function tourRestart() {
   resetEffects(renderer, game.car);
   syncScreens();
   audio.newRun(game);
-  if (moved) tourPendingBanner = { kind: 'lap', text: `RESTART — ${tour.restartsLeft} LEFT` };
+  if (moved) tourPendingBanner = { kind: 'lap', text: `RESTART — ${s.tour.restartsLeft} LEFT` };
 }
 
 // Leaving a round: free before the car has moved, a restart (or a DNF) after it has.
 // "Tour saved" only when it is: otherwise the Tour sheet says what was not saved.
 function leaveTourRound() {
-  const t = tourActive();
+  const vid = tourContextVehicleId();
+  const s = tourSlot(vid);
+  const t = tourActive(vid);
   let notice = '';
   if (t && game.state !== 'finished' && tourDriving === t.round) {
     const { tour: next, cost } = leaveRound(t);
-    const saved = saveTour(next);
-    if (!saved.ok && saved.reason === 'moved') { tourMovedElsewhere(); return; }
-    tour = next;
+    const saved = saveTour(next, { vehicleId: vid });
+    if (!saved.ok && saved.reason === 'moved') { tourMovedElsewhere(vid); return; }
+    s.tour = next;
     notice = cost === 'restart' ? `You left round ${t.round + 1} while driving: that used a restart (${next.restartsLeft} left).`
       : `You left round ${t.round + 1} with no restarts left: it counts as a DNF.`;
   } else {
-    const saved = flushTour();
-    if (!saved.ok && saved.reason === 'moved') { tourMovedElsewhere(); return; }
-    if (t && tourSaved && !tourPending()) {
-      const current = tourStore.load();
-      if (current.snapshot === tourSnapshot) notice = 'Tour saved. Continue it from here whenever you like.';
+    const saved = flushTour(vid);
+    if (!saved.ok && saved.reason === 'moved') { tourMovedElsewhere(vid); return; }
+    if (t && s.saved && !tourPending(vid)) {
+      const current = tourStore.load(vid);
+      if (current.snapshot === s.snapshot) notice = 'Tour saved. Continue it from here whenever you like.';
       else if (current.status === 'ok' || current.status === 'empty') {
         notice = 'The saved Tour changed while this window was open. Review the current Tour before continuing.';
       }
@@ -1034,12 +1223,12 @@ function leaveTourRound() {
   }
   leaveSession();
   tourNotice = notice;
-  if (t && tour?.status === 'complete') { showTourFinalFromMenu(t); return; }
+  if (t && s.tour?.status === 'complete') { showTourFinalFromMenu(t, undefined, vid); return; }
   openPicker('tour');
 }
 
-function tourMovedElsewhere() {
-  dropTour();
+function tourMovedElsewhere(vid = tourContextVehicleId()) {
+  dropTour(vid);
   leaveSession();
   tourNotice = 'This Tour was carried on in another tab or window, so this round was not added to it.';
   openPicker('tour');
@@ -1047,15 +1236,16 @@ function tourMovedElsewhere() {
 
 // Esc and the controller's Back on a Tour sheet.
 function tourBack() {
+  const vid = tourContextVehicleId();
   if (tourScreen === 'intro') leaveTourRound();
   else if (tourScreen) {
-    const saved = flushTour();
-    if (!saved.ok && saved.reason === 'moved') { tourMovedElsewhere(); return; }
-    if (tourScreen === 'final' && windowFinal()) {
-      const loaded = tourStore.load();
-      if (canEndWindowFinal(loaded)) {
-        if (tourFinalExitSnapshot !== loaded.snapshot) { refreshTourFinalStorage(loaded); return; }
-        dropTour();
+    const saved = flushTour(vid);
+    if (!saved.ok && saved.reason === 'moved') { tourMovedElsewhere(vid); return; }
+    if (tourScreen === 'final' && windowFinal(vid)) {
+      const loaded = tourStore.load(vid);
+      if (canEndWindowFinal(loaded, vid)) {
+        if (tourFinalExitSnapshot !== loaded.snapshot) { refreshTourFinalStorage(loaded, '', vid); return; }
+        dropTour(vid);
         leaveSession();
         tourNotice = 'The window-only Tour ended. Its result was never saved.';
         openPicker('tour');
@@ -1079,20 +1269,22 @@ function tourRunEvent(event) {
 function settleTourRound() {
   const done = tourFinish;
   tourFinish = null;
-  const t = tourActive();
+  const vid = tourContextVehicleId();
+  const s = tourSlot(vid);
+  const t = tourActive(vid);
   if (!t || !tourRoundLive) return;
   const next = recordRound(t, { score: done.score, joker: tourJoker, run: done.run });
-  const previousBest = tourBestBefore(tourStore.load(), t);
-  const saved = saveTour(next);
-  if (!saved.ok && saved.reason === 'moved') { tourMovedElsewhere(); return; }
-  const loaded = tourStore.load();
-  tour = next;
+  const previousBest = tourBestBefore(tourStore.load(vid), t);
+  const saved = saveTour(next, { vehicleId: vid });
+  if (!saved.ok && saved.reason === 'moved') { tourMovedElsewhere(vid); return; }
+  const loaded = tourStore.load(vid);
+  s.tour = next;
   tourDriving = null;
   if (next.status === 'complete') {
-    showTourFinal(tourBefore, previousBest, '', loaded);
+    showTourFinal(tourBefore, previousBest, '', loaded, vid);
   } else {
-    const notice = saved.ok ? '' : tourSaved
-      ? `This round could not be saved. Reload recovery: ${tourReloadNote(loaded)}.`
+    const notice = saved.ok ? '' : s.saved
+      ? `This round could not be saved. Reload recovery: ${tourReloadNote(loaded, vid)}.`
       : 'This round could not be saved: the Tour carries on in this window only.';
     tourShownAt = performance.now();
     tourScreen = 'result';
@@ -1100,37 +1292,41 @@ function settleTourRound() {
     syncScreens();
   }
 }
-function refreshTourFinalStorage(loaded, notice = '') {
-  const best = loaded.status === 'ok' ? loaded.bests[bestsKey(tour)] ?? null : null;
-  const recorded = tourSaved?.status === 'complete' && loaded.snapshot === tourSnapshot;
+function refreshTourFinalStorage(loaded, notice = '', vid = tourContextVehicleId()) {
+  const s = tourSlot(vid);
+  const best = loaded.status === 'ok' ? loaded.bests[bestsKey(s.tour)] ?? null : null;
+  const recorded = s.saved?.status === 'complete' && loaded.snapshot === s.snapshot;
   // The existing exit ends a never-saved final when a readable key cannot accept it.
   // A temporary read or write failure leaves that final recoverable in the window.
-  const exitEndsResult = canEndWindowFinal(loaded);
+  const exitEndsResult = canEndWindowFinal(loaded, vid);
   tourFinalExitSnapshot = exitEndsResult ? loaded.snapshot : undefined;
   const exitNote = exitEndsResult ? 'Returning to the Tour menu ends this window-only result.' : '';
-  const storageNote = [notice, tourUnsavedNote(loaded), exitNote].filter(Boolean).join(' ');
-  tourUi.renderFinalStorage(tour, { best, previousBest: tourFinalPreviousBest, recorded, notice: storageNote });
+  const storageNote = [notice, tourUnsavedNote(loaded, vid), exitNote].filter(Boolean).join(' ');
+  tourUi.renderFinalStorage(s.tour, { best, previousBest: tourFinalPreviousBest, recorded, notice: storageNote });
 }
 
-function showTourFinal(before, previousBest, notice, loaded) {
+function showTourFinal(before, previousBest, notice, loaded, vid = tourContextVehicleId()) {
+  const s = tourSlot(vid);
   picker = null;
+  tourSessionVehicleId = vid;
   tourScreen = 'final';
   tourShownAt = performance.now();
   tourFinalPreviousBest = previousBest;
-  tourUi.renderFinal(tour, { before });
-  refreshTourFinalStorage(loaded, notice);
+  tourUi.renderFinal(s.tour, { before });
+  refreshTourFinalStorage(loaded, notice, vid);
   syncScreens();
 }
 
-function showTourFinalFromMenu(before, previousBest) {
+function showTourFinalFromMenu(before, previousBest, vid = tourVehicleId(before) ?? tourContextVehicleId()) {
   tourBefore = standings(before);
-  showTourFinal(tourBefore, previousBest, tourNotice, tourStore.load());
+  showTourFinal(tourBefore, previousBest, tourNotice, tourStore.load(vid), vid);
   tourNotice = '';
 }
 
 
 function tourTrophyCue() {
-  const trophy = tour?.status === 'complete' ? tourOutcome(tour).trophy : null;
+  const t = tourSlot().tour;
+  const trophy = t?.status === 'complete' ? tourOutcome(t).trophy : null;
   return trophy ? `outcome-${trophy}` : 'outcome-circuit';
 }
 
@@ -1213,10 +1409,10 @@ function updateTourHud(now) {
   $('tour-drive').addEventListener('click', tourDrive);
   $('tour-joker').addEventListener('click', toggleTourJoker);
   $('tour-round-leave').addEventListener('click', leaveTourRound);
-  $('tour-next').addEventListener('click', beginTourRound);
+  $('tour-next').addEventListener('click', () => beginTourRound());
   $('tour-result-leave').addEventListener('click', tourBack);
-  $('tour-rematch').addEventListener('click', () => { const t = tour; startTour(t.seed, t); });
-  $('tour-new').addEventListener('click', () => { const t = tour; startTour(newTourSeed(), t); });
+  $('tour-rematch').addEventListener('click', () => { const t = tourSlot().tour; startTour(t.seed, t); });
+  $('tour-new').addEventListener('click', () => { const t = tourSlot().tour; startTour(newTourSeed(), t); });
   $('tour-exit').addEventListener('click', tourBack);
 }
 
@@ -1288,7 +1484,10 @@ const keepsKeys = (target) => target instanceof Element && target.matches('#soun
 
 // While driving, Space is always the handbrake, even with the Sound button focused.
 function buttonOwnsSpace(e) {
-  if (game.state === 'menu') return e.target instanceof HTMLButtonElement || trackInputs.includes(e.target) || handlingInputs.includes(e.target);
+  if (game.state === 'menu') {
+    return e.target instanceof HTMLButtonElement || trackInputs.includes(e.target) || handlingInputs.includes(e.target)
+      || garageUi.inputs.includes(e.target) || garageUi.handlingInputs.includes(e.target);
+  }
   return keepsKeys(e.target) && (game.paused || game.state === 'finished');
 }
 
@@ -1334,6 +1533,11 @@ window.addEventListener('keydown', (e) => {
       if (e.repeat) return;
       if (horizontal && picker === 'tracks') stepTrack(horizontal);
       else if (horizontal && challengePicker()) stepChallenge(horizontal);
+      else if (horizontal && picker === 'garage') {
+        if (garageUi.handlingInputs.includes(document.activeElement)) stepHandling(horizontal);
+        else if ($('garage-menu').contains(document.activeElement) && document.activeElement instanceof HTMLButtonElement) moveMenuFocus([$('garage-drive'), $('garage-back')], horizontal);
+        else garageUi.stepVehicle(horizontal);
+      }
       else if (horizontal && picker === 'tour' && tourUi.groupOf(document.activeElement)) stepTourChoice(document.activeElement, horizontal);
       else moveMenuFocus(pickerStops(), vertical || horizontal);
     } else if (e.repeat) {
@@ -1341,6 +1545,18 @@ window.addEventListener('keydown', (e) => {
     } else if (e.code === 'Escape') {
       e.preventDefault();
       closePicker();
+    } else if (e.code === 'KeyV' && plain) {
+      e.preventDefault();
+      if (picker === 'garage') closePicker();
+      else openGarage({ picker, mission });
+    } else if (picker === 'garage' && plain && /^Digit[1-4]$/.test(e.code)) {
+      const target = VEHICLES[Number(e.code.slice(5)) - 1];
+      if (target) {
+        selectVehicle(target.identity.id, { remember: true });
+        if (garageUi.inputs.includes(document.activeElement)) {
+          garageUi.inputs.find((input) => input.checked)?.focus();
+        }
+      }
     } else if (e.code === 'KeyH' && plain) {
       stepHandling(e.shiftKey ? -1 : 1);
     } else if (e.code === 'KeyO' && plain) {
@@ -1350,6 +1566,7 @@ window.addEventListener('keydown', (e) => {
       if (picker === 'tracks') beginRun();
       else if (challengePicker()) beginGymkhana();
       else if (picker === 'tour') tourPrimary().click();
+      else if (picker === 'garage') $('garage-drive').click();
     }
     return;
   }
@@ -1387,6 +1604,11 @@ window.addEventListener('keydown', (e) => {
   }
   if (game.state === 'menu' && e.code === 'KeyH' && !e.repeat && !(e.ctrlKey || e.metaKey || e.altKey)) {
     stepHandling(e.shiftKey ? -1 : 1);
+    return;
+  }
+  if (game.state === 'menu' && e.code === 'KeyV' && !e.repeat && !(e.ctrlKey || e.metaKey || e.altKey)) {
+    e.preventDefault();
+    openGarage();
     return;
   }
   const held = CODE_TO_KEY[e.code];
@@ -1468,10 +1690,19 @@ $('restart').addEventListener('click', restart);
 $('start').addEventListener('click', beginRun);
 $('practice').addEventListener('click', beginPractice);
 for (const [level, button] of Object.entries(CATEGORY_BUTTON)) {
-  $(button).addEventListener('click', () => openPicker(level));
+  $(button).addEventListener('click', () => (level === 'garage' ? openGarage() : openPicker(level)));
 }
-for (const id of ['tracks-back', 'getaway-back', 'gymkhana-back', 'tour-back']) {
+for (const id of ['tracks-back', 'getaway-back', 'gymkhana-back', 'tour-back', 'garage-back']) {
   $(id).addEventListener('click', (e) => closePicker({ restoreFocus: e.detail === 0 }));
+}
+$('garage-drive').addEventListener('click', () => {
+  if (garageReturn) closePicker();
+  else openPicker('tracks');
+});
+for (const id of ['tracks-vehicle', 'gymkhana-vehicle', 'tour-vehicle']) {
+  $(id)?.addEventListener('click', () => {
+    if (picker && picker !== 'garage') openGarage({ picker, mission });
+  });
 }
 $('gymkhana-start').addEventListener('click', beginGymkhana);
 $('gymkhana-again').addEventListener('click', restart);
@@ -1754,12 +1985,19 @@ function syncScreens() {
   }
   $('gym-panel').hidden = !inGymkhana();
   if (!inGymkhana()) hideBust();
-  setText('handling-status', practice ? `Practice · ${game.handling.name}` : game.handling.name);
-  $('handling-status').title = `Handling: ${game.handling.name}. Change it on the title screen.`;
+  const nonMuscleActive = state !== 'menu' && game.vehicle.identity.id !== DEFAULT_VEHICLE_ID;
+  const handlingLabel = nonMuscleActive
+    ? `${game.vehicle.identity.shortName} · ${game.handling.name}`
+    : game.handling.name;
+  setText('handling-status', practice ? `Practice · ${handlingLabel}` : handlingLabel);
+  $('handling-status').title = nonMuscleActive
+    ? `Vehicle: ${game.vehicle.identity.name}. Handling: ${game.handling.name}. Change either from the title screen.`
+    : `Handling: ${game.handling.name}. Change it on the title screen.`;
   $('menu').hidden = state !== 'menu' || optionsOpen || helpOpen || doneOpen || picker !== null || tourScreen !== null;
   if (!$('menu').hidden) fitTitle();
   $('help').hidden = !helpOpen;
   $('tracks-menu').hidden = optionsOpen || picker !== 'tracks';
+  $('garage-menu').hidden = optionsOpen || picker !== 'garage';
   $('getaway-menu').hidden = optionsOpen || picker !== 'missions';
   $('gymkhana-menu').hidden = optionsOpen || !challengePicker();
   $('tour-menu').hidden = optionsOpen || picker !== 'tour';
@@ -1799,25 +2037,38 @@ function syncScreens() {
   startTabAt(optionsOpen ? null : tourScreen ? $(TOUR_SHEETS[tourScreen]) : paused ? $('paused') : finished ? resultsSheet() : null);
 }
 
-// The title shows one partition: the selected track with the selected mode.
+function recordsStorageNote(vehicleId) {
+  if (!records.availableFor(vehicleId)) return 'Record storage unavailable. New improvements cannot be saved.';
+  if (records.readOnlyFor(vehicleId)) return 'Records were saved by a newer version of Mini Drifters. They are kept, but cannot be updated here.';
+  return '';
+}
+
+// The Tracks sheet shows one partition: the selected vehicle, track and handling mode.
 function showPersonalBests() {
-  const best = records.forTrack(selectedTrackId, selectedHandlingId);
-  setText('records-heading', `${trackById(selectedTrackId).name} · ${selectedHandling().name} — Personal bests`);
+  const v = selectedVehicle();
+  const vehicleId = v.identity.id;
+  const isMuscle = vehicleId === DEFAULT_VEHICLE_ID;
+  const best = records.forTrack(selectedTrackId, selectedHandlingId, vehicleId);
+  setText('records-heading', isMuscle
+    ? `${trackById(selectedTrackId).name} · ${selectedHandling().name} — Personal bests`
+    : `${trackById(selectedTrackId).name} · ${v.identity.shortName} · ${selectedHandling().name} — Personal bests`);
   setText('pb-score', best.score === null ? '--' : formatNumber(best.score));
   setText('pb-lap', formatTime(best.fastestLap));
   setText('pb-combo', best.bestCombo === null ? '--' : formatNumber(best.bestCombo));
-  // Score and combo records from the earlier scoring rules stay visible, apart and quiet. They
-  // are history: no run competes with them. The fastest lap above already includes theirs.
-  const legacy = records.legacyForTrack(selectedTrackId, selectedHandlingId);
+  // Score and combo records from the earlier scoring rules stay visible for Muscle only.
+  const legacy = records.legacyForTrack(selectedTrackId, selectedHandlingId, vehicleId);
   const legacyParts = [
     legacy.score === null ? '' : `score ${formatNumber(legacy.score)}`,
     legacy.bestCombo === null ? '' : `combo ${formatNumber(legacy.bestCombo)}`,
   ].filter(Boolean);
   setText('pb-legacy', legacyParts.length ? `Legacy scoring: ${legacyParts.join(' · ')}` : '');
-  const note = !records.available ? 'Record storage unavailable. New improvements cannot be saved.'
-    : records.readOnly ? 'Records were saved by a newer version of Mini Drifters. They are kept, but cannot be updated here.' : '';
-  setText('records-note', note);
-  setText('results-records-note', note);
+  const empty = best.score === null && best.fastestLap === null && best.bestCombo === null;
+  const storageNote = recordsStorageNote(vehicleId);
+  const menuNote = storageNote || (!isMuscle && empty
+    ? `No ${v.identity.shortName} records on ${trackById(selectedTrackId).name} (${selectedHandling().name}) yet.` : '');
+  setText('records-note', menuNote);
+  const runVehicleId = game.state === 'menu' ? vehicleId : game.vehicle.identity.id;
+  setText('results-records-note', recordsStorageNote(runVehicleId));
 }
 
 function showResults() {
@@ -1828,7 +2079,12 @@ function showResults() {
   setText('r-combo', r.bestCombo ? `${formatNumber(r.bestCombo)} (×${r.bestMultiplier})` : 'None');
   setText('r-spins', String(r.spinouts));
   setText('remark', r.remark);
-  setText('r-mode', `${game.track.name} · ${game.handling.name} handling`);
+  const runVehicleId = game.vehicle.identity.id;
+  const modeLabel = runVehicleId === DEFAULT_VEHICLE_ID
+    ? `${game.track.name} · ${game.handling.name} handling`
+    : `${game.track.name} · ${game.vehicle.identity.shortName} · ${game.handling.name} handling`;
+  setText('r-mode', modeLabel);
+  setText('results-records-note', recordsStorageNote(runVehicleId));
   const voided = r.voidedLaps > 0;
   $('r-void').hidden = !voided;
   if (voided) {
@@ -2029,8 +2285,10 @@ function updateDebug() {
     ['brake', car.brake.toFixed(2)],
     ['handbrake', car.handbrake ? 'ON' : 'off'],
     ['rear grip', car.rearGrip.toFixed(2)],
+    ['vehicle', `${game.vehicle.identity.id}${game.spinoutPolicy ? ' (S2)' : ''}`],
     ['handling', `${game.handling.id} (${game.mode})`],
     ['wheelspin', car.wheelspin === undefined ? 'n/a' : car.wheelspin.toFixed(2)],
+    ...(car.boost === undefined ? [] : [['boost', `${(car.boost * 100).toFixed(0)}%`]]),
     ['traction', car.traction.toFixed(2)],
     ['surface', car.surface],
     ['course', game.onCourse ? 'on' : 'OFF (no drift points)'],
@@ -2129,7 +2387,7 @@ function playFxSounds(dt) {
     fxWrongWayCd = Math.max(0, fxWrongWayCd - dt);
     // Tactile apex curb rumble cadence on circuit curbs at speed.
     if (!game.track.pad && game.car.surface === 'curb' && game.car.speed > 7 && fxCurbCd <= 0) {
-      const ratio = Math.min(1, game.car.speed / TUNING.topSpeed);
+      const ratio = Math.min(1, game.car.speed / (game.vehicle?.powertrain?.topSpeed ?? TUNING.topSpeed));
       audio.curb(ratio);
       fxCurbCd = 0.11 - 0.055 * ratio;
     }
@@ -2215,7 +2473,7 @@ function playFxSounds(dt) {
         if (def.layout === 'urban') {
           audio.cue('outcome-escaped');
         } else {
-          const medal = medalFor(def, game.handling.id, run.result?.value);
+          const medal = medalFor(def, game.handling.id, run.result?.value, game.vehicle?.identity?.id);
           audio.cue(medal ? `outcome-${medal}` : 'outcome-escaped');
         }
       } else {
@@ -2270,21 +2528,40 @@ function frame(now) {
   playFxSounds(dt);
   const alpha = Math.min(1, game.accumulator / TUNING.simStep);
   drawFrame(renderer, game, alpha, dt, debug);
+  if (game.state === 'menu' && picker === 'garage' && !optionsOpen) {
+    garageUi.animate(now / 1000, renderer.reducedMotion);
+  }
   if (game.state !== 'menu') updateHud(now / 1000);
   requestAnimationFrame(frame);
 }
 
 selectTrack(selectedTrackId);
 selectHandling(selectedHandlingId, { remember: false });
+setTitleVehicle(renderer, selectedVehicle());
+syncVehicleBadges();
+audio.setVehicle(selectedVehicleId, game);
 syncScreens();
 showGhostStatus();
 showSound(audio.snapshot());
 $('tracks-open').focus();
 // A small read-only hook for the browser checks and tuning from the console.
 window.__miniDrifters = { game, input, projectOnTrack, selectedTrack: () => selectedTrackId,
-  selectedHandling: () => selectedHandlingId, sessionKind: () => game.mode,
+  selectedHandling: () => selectedHandlingId, selectedVehicle: () => selectedVehicleId,
+  activeVehicle: () => game.vehicle.identity.id,
+  vehicles: () => VEHICLES.map((v) => ({ id: v.identity.id, name: v.identity.name, shortName: v.identity.shortName, accent: v.render.minimapColor, audioProfile: v.audio.defaultProfile })),
+  selectVehicle,
+  garage: () => ({ open: picker === 'garage', selected: selectedVehicleId, returnTarget: garageReturn?.picker ?? null }),
+  persistenceProtected: () => !isPersistenceEnabledForVehicle(game.state === 'menu' ? selectedVehicleId : game.vehicle.identity.id),
+  spinoutPolicy: () => game.spinoutPolicy?.id ?? null,
+  tourLocked: () => !!tourRoundLive || !!tutorial,
+  sessionKind: () => game.mode,
   referenceGhost: () => ({ slot: referenceGhosts.slot && { ...referenceGhosts.slot, recording: undefined }, lastResult: referenceGhosts.lastResult, source: game.ghostSource, shown: !!game.ghostReference }), gymkhana: () => ({ open: challengePicker(), selected: gymkhana.selected().id }), drawnTrack: () => renderer.track.id, effects: () => effectsSnapshot(renderer), audio: () => audio.snapshot(), tutorial: () => tutorial && structuredClone(tutorial),
   smashSounds: () => ({ ...audio.smashes }), fxAudio: () => ({ ...audio.fx }),
-  tour: () => ({ screen: tourScreen, live: tourRoundLive, joker: tourJoker, driving: tourDriving,
-    state: tour && structuredClone(tour), saved: tourSaved && structuredClone(tourSaved), choice: { ...tourChoice }, picker }) };
+  tour: () => {
+    const vid = tourContextVehicleId();
+    const s = tourSlot(vid);
+    return { screen: tourScreen, live: tourRoundLive, joker: tourJoker, driving: tourDriving,
+      vehicleId: vid, state: s.tour && structuredClone(s.tour), saved: s.saved && structuredClone(s.saved),
+      choice: { ...tourChoice }, picker };
+  } };
 requestAnimationFrame(frame);

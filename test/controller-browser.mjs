@@ -98,6 +98,8 @@ async function check(name, engine) {
     await press(13);
     assert.equal(await focus(), 'getaway');
     await press(13);
+    assert.equal(await focus(), 'garage-open', 'v0.11.0 R2C: Garage sits under Getaway');
+    await press(13);
     assert.equal(await focus(), 'how-to-play');
     assert.ok(await page.locator('#how-to-play').evaluate((el) => getComputedStyle(el).outlineStyle !== 'none'));
     await value(() => { window.__pads[0].buttons[0] = { value: 1, pressed: true }; window.__frames(30); });

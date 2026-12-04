@@ -22,6 +22,7 @@ import { padTrack } from './practice-pad.js';
 import { updateDerived } from './physics.js';
 import { resolveObstacles } from './obstacles.js';
 import { updateScoring, bankCombo, loseCombo } from './scoring.js';
+import { stepSpinoutPolicyScoring } from './spinout-policy.js';
 import { PURSUER, CAPTURE_MODELS, captureRate, createPursuer } from './getaway-pursuer.js';
 import { CITY_LAYOUTS, buildCity, locate, lineOfSight, route, segmentHitsBox, roundCorners } from './getaway-city.js';
 import { NAV, planGuide, shortcutFor } from './getaway-nav.js';
@@ -84,6 +85,27 @@ export const URBAN_TIERS = Object.freeze({
   standard: Object.freeze({}),
   r4: Object.freeze({ grip: PURSUER.grip, gripPlan: PURSUER.gripPlan, accel: PURSUER.accel, cornerFactor: 0.9, cornerMax: Infinity }),
 });
+
+// Vehicle-calibrated police cruiser parameters (v0.11.0 R4).
+// Constant mechanical limits per vehicle class (zero rubber-banding): Muscle and Sport use
+// the original v0.10.0 cruiser (35 m/s, 8 m/s^2); Street uses a slight reduction so corner exits
+// stay fair; Roadster uses a proportional cruiser (32 m/s, 6.8 m/s^2) so clean straightaway exits
+// are not out-dragged while still giving Roadster narrower straightaway margin (+4.2 vs +7.0 m/s)
+// so agility remains its decisive strength.
+export const VEHICLE_PURSUER_OVERRIDES = Object.freeze({
+  muscle: Object.freeze({}),
+  roadster: Object.freeze({ vMax: 32.0, accel: 6.8, grip: 9.8, gripPlan: 11.1 }),
+  street: Object.freeze({ vMax: 34.0, accel: 7.7 }),
+  sport: Object.freeze({}),
+});
+
+export function pursuerTuningForVehicle(base, vehicleId = 'muscle', explicitOverrides = {}) {
+  const ov = typeof vehicleId === 'string' && Object.hasOwn(VEHICLE_PURSUER_OVERRIDES, vehicleId)
+    ? VEHICLE_PURSUER_OVERRIDES[vehicleId]
+    : null;
+  if (!ov || Object.keys(ov).length === 0) return base;
+  return Object.freeze({ ...base, ...ov, ...explicitOverrides });
+}
 
 function createUrbanPursuer(start, P) {
   return {
@@ -446,9 +468,7 @@ export const SHOWMANSHIP = Object.freeze({
 const sweptTouches = (ax, ay, bx, by, box, r) => segmentHitsBox(ax, ay, bx, by, box, r);
 
 // --- Medals ----------------------------------------------------------------------------------------
-// R4's provisional numbers, carried over unchanged as starting references (R4B brief, section 11):
-// Downtown takes R4's Route targets and Industrial its Open targets. NOT calibrated for these
-// layouts: the R4B report measures the new distributions and the owner's playtest decides.
+// Muscle Showmanship targets are frozen at their accepted v0.10.0 baseline.
 const TARGETS = Object.freeze({
   downtown: Object.freeze({
     classic: Object.freeze({ gold: 1600, silver: 600, bronze: 0 }),
@@ -457,6 +477,42 @@ const TARGETS = Object.freeze({
   industrial: Object.freeze({
     classic: Object.freeze({ gold: 1300, silver: 500, bronze: 0 }),
     revised: Object.freeze({ gold: 2300, silver: 700, bronze: 0 }),
+  }),
+});
+
+// Vehicle-calibrated Showmanship targets (v0.11.0 R4). Every Silver target remains strictly above
+// its city's total destruction-only bonus (Downtown 550, Industrial 400), preserving the invariant
+// that smashing everything without drifting earns Bronze at most.
+export const VEHICLE_URBAN_TARGETS = Object.freeze({
+  downtown: Object.freeze({
+    muscle: TARGETS.downtown,
+    roadster: Object.freeze({
+      classic: Object.freeze({ gold: 1000, silver: 600, bronze: 0 }),
+      revised: Object.freeze({ gold: 1300, silver: 650, bronze: 0 }),
+    }),
+    street: Object.freeze({
+      classic: Object.freeze({ gold: 1400, silver: 600, bronze: 0 }),
+      revised: Object.freeze({ gold: 2000, silver: 800, bronze: 0 }),
+    }),
+    sport: Object.freeze({
+      classic: Object.freeze({ gold: 1600, silver: 600, bronze: 0 }),
+      revised: Object.freeze({ gold: 2800, silver: 950, bronze: 0 }),
+    }),
+  }),
+  industrial: Object.freeze({
+    muscle: TARGETS.industrial,
+    roadster: Object.freeze({
+      classic: Object.freeze({ gold: 950, silver: 450, bronze: 0 }),
+      revised: Object.freeze({ gold: 1200, silver: 550, bronze: 0 }),
+    }),
+    street: Object.freeze({
+      classic: Object.freeze({ gold: 1250, silver: 500, bronze: 0 }),
+      revised: Object.freeze({ gold: 1900, silver: 650, bronze: 0 }),
+    }),
+    sport: Object.freeze({
+      classic: Object.freeze({ gold: 1600, silver: 550, bronze: 0 }),
+      revised: Object.freeze({ gold: 2800, silver: 850, bronze: 0 }),
+    }),
   }),
 });
 
@@ -483,6 +539,12 @@ export function createUrbanChallenge({ variant = 'downtown', pursuit = 'network'
   const city = cityFor(variant);
   const C = CAPTURE_MODELS[capture];
   const P = Object.freeze({ ...URBAN_PURSUER, ...URBAN_TIERS[tier], ...pursuer });
+  const P_BY_VEHICLE = Object.freeze({
+    muscle: P,
+    roadster: pursuerTuningForVehicle(P, 'roadster', pursuer),
+    street: pursuerTuningForVehicle(P, 'street', pursuer),
+    sport: pursuerTuningForVehicle(P, 'sport', pursuer),
+  });
   const { cameras, exit, start, bounds } = city;
   const track = Object.freeze({ ...padTrack(), id: `gymkhana-getaway-${variant}`, name: `Getaway Drift (${city.name})`,
     start, bounds, markers: Object.freeze([]), gymkhana: true, colliders: city.colliders });
@@ -570,10 +632,11 @@ export function createUrbanChallenge({ variant = 'downtown', pursuit = 'network'
     run.time += dt;
 
     // Smashes by the car: through, slower. Only the R4B comparison scores this as an impact.
+    const carR = game.vehicle?.dimensions?.carRadius ?? r;
     let smashImpact = 0;
     for (const br of city.breakables) {
       if (run.broken[br.index]) continue;
-      if (!sweptTouches(ax, ay, car.x, car.y, br, r)) continue;
+      if (!sweptTouches(ax, ay, car.x, car.y, br, carR)) continue;
       const before = car.speed;
       const keep = BREAKABLE[br.kind].keep;
       smash(run, scoring, br.index, 'car', car.x, car.y, car.vx, car.vy, before);
@@ -606,28 +669,39 @@ export function createUrbanChallenge({ variant = 'downtown', pursuit = 'network'
     run.streetsUsed.add(at.edge);
     run.progressRate += (Math.abs(moved) / dt - run.progressRate) * Math.min(1, T.progressRateSmoothing * dt);
     run.offCourse = false;   // all pavement is the course; everything else is a wall
-    updateScoring(scoring, {
-      speed: car.speed, forwardSpeed: car.forwardSpeed, slipAngle: car.slipAngle,
-      surface: 'road', offCourse: false, progressRate: run.progressRate, newGround,
-      // R4C: a smash's lost speed is not an impact (the combo survives it); `impact` is the solid
-      // things only. R4B's rule, for the comparison, counted it as one.
-      handbrake: car.handbrake, impact: showmanship ? impact : Math.max(impact, smashImpact),
-    }, dt, T);
+    const scoredImpact = showmanship ? impact : Math.max(impact, smashImpact);
+    if (game.spinoutPolicy) {
+      stepSpinoutPolicyScoring(scoring, game.spinoutState, {
+        speed: car.speed, forwardSpeed: car.forwardSpeed, slipAngle: car.slipAngle,
+        yawRate: car.yawRate, steerCmd: game.lastSteerCmd ?? 0,
+        surface: 'road', offCourse: false, progressRate: run.progressRate, newGround,
+        handbrake: car.handbrake, impact: scoredImpact,
+      }, dt, T, game.spinoutPolicy);
+    } else {
+      updateScoring(scoring, {
+        speed: car.speed, forwardSpeed: car.forwardSpeed, slipAngle: car.slipAngle,
+        surface: 'road', offCourse: false, progressRate: run.progressRate, newGround,
+        // R4C: a smash's lost speed is not an impact (the combo survives it); `impact` is the solid
+        // things only. R4B's rule, for the comparison, counted it as one.
+        handbrake: car.handbrake, impact: scoredImpact,
+      }, dt, T);
+    }
 
     // The trail (mode A follows it; the others keep it for the debug view).
     const lastCrumb = run.trail[run.trail.length - 1];
     if (Math.hypot(car.x - lastCrumb.x, car.y - lastCrumb.y) >= P.crumbSpacing) run.trail.push({ x: car.x, y: car.y });
 
     // The police car.
+    const activeP = P_BY_VEHICLE[game.vehicleId] ?? P;
     const p = run.pursuer;
     let gap;
-    if (run.time < P.delay) {
+    if (run.time < activeP.delay) {
       p.prevX = p.x; p.prevY = p.y; p.prevHeading = p.heading;
       gap = Math.hypot(car.x - p.x, car.y - p.y);
       p.known = { x: car.x, y: car.y, vx: car.vx, vy: car.vy };
       p.knownAt = run.time;
     } else {
-      gap = stepUrbanPursuer(p, car, { city, colliders: city.colliders, trail: run.trail, mode: pursuit, broken: run.broken, time: run.time, bounds }, dt, P);
+      gap = stepUrbanPursuer(p, car, { city, colliders: city.colliders, trail: run.trail, mode: pursuit, broken: run.broken, time: run.time, bounds }, dt, activeP);
       // Smashes by the police car.
       for (const br of city.breakables) {
         if (run.broken[br.index] || !sweptTouches(p.prevX, p.prevY, p.x, p.y, br, r)) continue;
@@ -745,7 +819,9 @@ export function createUrbanChallenge({ variant = 'downtown', pursuit = 'network'
     timeLimit,
     captureModel: C,
     pursuerTuning: P,
+    pursuerTuningByVehicle: P_BY_VEHICLE,
     medalTargets: TARGETS[variant],
+    vehicleMedalTargets: VEHICLE_URBAN_TARGETS[variant],
     showmanship,
     smashBonus: showmanship ? SHOWMANSHIP.bonus : null,
     tagline: 'NO FOOTAGE, NO GLORY.',
@@ -770,6 +846,8 @@ export function createUrbanChallenge({ variant = 'downtown', pursuit = 'network'
   });
 }
 
-export function urbanTargets(def, handlingId) {
-  return def?.medalTargets?.[handlingId] ?? null;
+export function urbanTargets(def, handlingId, vehicleId = 'muscle') {
+  if (vehicleId === undefined || vehicleId === 'muscle') return def?.medalTargets?.[handlingId] ?? null;
+  if (typeof vehicleId !== 'string') return null;
+  return def?.vehicleMedalTargets?.[vehicleId]?.[handlingId] ?? null;
 }

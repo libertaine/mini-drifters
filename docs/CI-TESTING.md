@@ -175,14 +175,14 @@ itself, judged by the old rules. The new rules apply to the PRs after it merges.
 
 ## Parallel groups
 
-The 28 browser suites run in four hosted jobs, balanced by measured time on GitHub's `ubuntu-latest` runners (production v0.9.0 run `45535149476`, commit `04851843`). A tier 3 run, on `main` or when asked for, runs all of them:
+The **33 registered browser suites** (28 through v0.10.0 plus 5 v0.11.0 vehicle, Garage, persistence, vehicle-identity, and multi-vehicle gameplay suites) run in four hosted jobs, balanced by measured time (`scripts/ci/test-plan.config.mjs`). A tier 3 run, on `main` or when asked for, runs all 33:
 
-| Group | Suites | Projected from run `45535149476` |
-|---|---|---|
-| `circuits` | tracks, records, ghost, reference ghost, scoring, environment, R2 polish (`18 s` pre-R2B), seven-circuit integration | 622 s |
-| `menus-input` | handling, controller, menus, the smoke test, analytics, Dockyard/Slalom | 652 s |
-| `gymkhana-getaway` | gymkhana, medals, categories, getaway, showmanship, Getaway records | 623 s |
-| `audio-lessons` | tutorial, gameplay audio, radio, wheelspin, audio lab, Coyote, Getaway Driver, Circuit Tour (`24 s` pre-R2A) | 564 s |
+| Group | Suites |
+|---|---|
+| `circuits` | tracks, records, ghost, reference ghost, scoring, environment, R2 polish, seven-circuit integration, vehicle-identity-r3a |
+| `menus-input` | handling, controller, menus, the smoke test, analytics, Dockyard/Slalom, gameplay-r4 |
+| `gymkhana-getaway` | gymkhana, medals, categories, getaway, showmanship, Getaway records, garage-r2c |
+| `audio-lessons` | tutorial, gameplay audio, radio, wheelspin, audio lab, Coyote, Getaway Driver, Circuit Tour, vehicles-r2b, persistence-r3 |
 
 Each job repeats the setup: about 25 s to start the Playwright container, a few seconds for
 checkout, Node and Playwright. Each job is its own virtual machine and runs its suites
@@ -206,7 +206,7 @@ If Playwright is installed outside this checkout, pass `--playwright <path>` or 
 ### Common qualification modes
 
 ```
-# Full local qualification: unit suite + all 28 browser suites (Chromium & Firefox)
+# Full local qualification: unit suite + all 33 browser suites (Chromium & Firefox)
 npm run test:qualify -- --playwright /path/to/playwright/index.mjs
 
 # Unit regression only

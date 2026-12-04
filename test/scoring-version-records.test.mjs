@@ -389,7 +389,7 @@ test('no old score or combo can ever be claimed as a current NEW BEST, or be bea
   const legacyAfter = Object.fromEntries(TRACKS.flatMap((t) => HANDLING_IDS.map((h) => [`${t}/${h}`, keeper(s).legacyForTrack(t, h)])));
   assert.deepEqual(legacyAfter, legacyBefore, 'no run changed a legacy record');
   // Nothing in the records' API sets a legacy value: they are read-only history.
-  assert.deepEqual(Object.keys(r).sort(), ['available', 'forTrack', 'handle', 'legacyForTrack', 'newBests', 'readOnly']);
+  assert.deepEqual(Object.keys(r).sort(), ['available', 'availableFor', 'forTrack', 'handle', 'legacyForTrack', 'newBests', 'readOnly', 'readOnlyFor', 'refresh']);
 });
 
 // --- Real sessions: normal runs record under the current scoring; practice and lessons never do

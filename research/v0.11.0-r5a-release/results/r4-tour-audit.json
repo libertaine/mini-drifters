@@ -1,0 +1,19 @@
+{
+  "generatedAt": "2026-12-03T20:46:48.730Z",
+  "totalChecks": 19959,
+  "failures": 0,
+  "completedTours": 1200,
+  "downgradeResults": [
+    {
+      "target": "portable-v010",
+      "trials": 20,
+      "passed": true
+    },
+    {
+      "target": "live-v010",
+      "trials": 20,
+      "passed": true
+    }
+  ],
+  "elapsedMs": 447
+}

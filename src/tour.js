@@ -21,10 +21,22 @@ import { TRACKS } from './track.js';
 // 'tour-1' is the R2 research build's rules ('tour-r2-1') unchanged, without the Targets format.
 export const TOUR_RULES_ID = 'tour-1';
 
+// Production vehicle identity for Circuit Tour championships (v0.11.0 R3).
+// Legacy v0.9.0 / v0.10.0 saved Tours omit `vehicleId` and resolve cleanly to Muscle.
+export const TOUR_DEFAULT_VEHICLE_ID = 'muscle';
+export const TOUR_VEHICLE_IDS = Object.freeze(['muscle', 'roadster', 'street', 'sport']);
+
+export function tourVehicleId(t) {
+  if (!t || typeof t !== 'object') return null;
+  if (t.vehicleId === undefined) return TOUR_DEFAULT_VEHICLE_ID;
+  return typeof t.vehicleId === 'string' && TOUR_VEHICLE_IDS.includes(t.vehicleId) ? t.vehicleId : null;
+}
+
 // The scripted median counted score of a full three-lap run, per circuit and handling mode
 // (research sweep: 3,584 runs by 64 scripted drift drivers, 4 runs each, all 7 circuits, both
 // modes; harness in the R2 research folder). Human players score differently from scripted ones;
 // PAR only sets each circuit's relative scale, and the fields below are tuned from it.
+// Muscle PAR is frozen at its accepted v0.9.0 / v0.10.0 baseline.
 export const PAR = Object.freeze({
   original: Object.freeze({ classic: 7841, revised: 9850 }),
   switchback: Object.freeze({ classic: 7431, revised: 8829 }),
@@ -34,6 +46,45 @@ export const PAR = Object.freeze({
   'headland-run': Object.freeze({ classic: 5769, revised: 7614 }),
   'nightshift-viaduct': Object.freeze({ classic: 6245, revised: 7325 }),
 });
+
+// Vehicle-aware PAR tables (v0.11.0 R4). Muscle references PAR directly (unchanged from v0.10.0).
+// Roadster, Street and Sport medians were measured with the same n=256 (4 skill tiers x 16 drivers
+// x 4 runs) methodology across all 7 circuits and both handling modes (research/v0.11.0-r4-gameplay).
+export const VEHICLE_PAR = Object.freeze({
+  muscle: PAR,
+  roadster: Object.freeze({
+    original: Object.freeze({ classic: 5822, revised: 6040 }),
+    switchback: Object.freeze({ classic: 5222, revised: 5268 }),
+    dockyard: Object.freeze({ classic: 3435, revised: 3394 }),
+    'runway-27': Object.freeze({ classic: 5503, revised: 5720 }),
+    'redline-mesa': Object.freeze({ classic: 3867, revised: 3988 }),
+    'headland-run': Object.freeze({ classic: 4009, revised: 4096 }),
+    'nightshift-viaduct': Object.freeze({ classic: 3783, revised: 3953 }),
+  }),
+  street: Object.freeze({
+    original: Object.freeze({ classic: 7429, revised: 7816 }),
+    switchback: Object.freeze({ classic: 7027, revised: 7555 }),
+    dockyard: Object.freeze({ classic: 4518, revised: 5126 }),
+    'runway-27': Object.freeze({ classic: 7308, revised: 7852 }),
+    'redline-mesa': Object.freeze({ classic: 4791, revised: 5449 }),
+    'headland-run': Object.freeze({ classic: 5866, revised: 6577 }),
+    'nightshift-viaduct': Object.freeze({ classic: 4776, revised: 6194 }),
+  }),
+  sport: Object.freeze({
+    original: Object.freeze({ classic: 8953, revised: 11818 }),
+    switchback: Object.freeze({ classic: 7477, revised: 9999 }),
+    dockyard: Object.freeze({ classic: 5922, revised: 7574 }),
+    'runway-27': Object.freeze({ classic: 8184, revised: 10232 }),
+    'redline-mesa': Object.freeze({ classic: 5680, revised: 8334 }),
+    'headland-run': Object.freeze({ classic: 7529, revised: 9429 }),
+    'nightshift-viaduct': Object.freeze({ classic: 6009, revised: 7563 }),
+  }),
+});
+
+export function parFor(trackId, handlingId, vehicleId = TOUR_DEFAULT_VEHICLE_ID) {
+  const table = typeof vehicleId === 'string' && Object.hasOwn(VEHICLE_PAR, vehicleId) ? VEHICLE_PAR[vehicleId] : null;
+  return table?.[trackId]?.[handlingId] ?? null;
+}
 
 // Restarts are shared by the whole Tour. Leaving a round while driving uses one.
 export const TOUR_LENGTHS = Object.freeze({
@@ -140,8 +191,9 @@ export function tourLineup(seed, rounds) {
 }
 
 // One rival's posted score on a circuit. Whole points, like every drift score.
-export function rivalScore(r, rival, trackId, handlingId, fieldScale) {
-  const par = PAR[trackId][handlingId];
+export function rivalScore(r, rival, trackId, handlingId, fieldScale, vehicleId = TOUR_DEFAULT_VEHICLE_ID) {
+  const par = parFor(trackId, handlingId, vehicleId);
+  if (par === null) throw new RangeError(`Unknown PAR target: ${vehicleId}/${trackId}/${handlingId}`);
   const affinity = rival.likes.length === 0 ? 1 : rival.likes.includes(trackId) ? 1.12 : 0.96;
   let score = par * fieldScale * rival.level * affinity * Math.exp(rival.spread * gauss(r) - rival.spread ** 2 / 2);
   if (r() < rival.blunder) score *= 0.35 + 0.3 * r();
@@ -149,8 +201,8 @@ export function rivalScore(r, rival, trackId, handlingId, fieldScale) {
 }
 
 // The marks of one round: the rivals' posted scores, best first.
-function roundMarks(r, trackId, handlingId, fieldScale) {
-  return RIVALS.map((rival) => ({ id: rival.id, name: rival.name, score: rivalScore(r, rival, trackId, handlingId, fieldScale) }))
+function roundMarks(r, trackId, handlingId, fieldScale, vehicleId = TOUR_DEFAULT_VEHICLE_ID) {
+  return RIVALS.map((rival) => ({ id: rival.id, name: rival.name, score: rivalScore(r, rival, trackId, handlingId, fieldScale, vehicleId) }))
     .sort((a, b) => b.score - a.score);
 }
 
@@ -158,18 +210,20 @@ const known = (table, id) => Object.hasOwn(table, id);
 
 // A new Tour. Everything about it is decided here, from the seed, and kept in the state, so a
 // saved Tour never changes if this file later does.
-export function createTour({ seed, length = 'sprint', field = 'club', handling = 'classic', finalDouble = true }) {
+export function createTour({ seed, length = 'sprint', field = 'club', handling = 'classic', finalDouble = true, vehicleId = TOUR_DEFAULT_VEHICLE_ID }) {
   if (!known(TOUR_LENGTHS, length) || !known(TOUR_FIELDS, field)) throw new Error('Unknown Tour settings');
   if (!['classic', 'revised'].includes(handling)) throw new Error(`Unknown handling: ${handling}`);
+  if (typeof vehicleId !== 'string' || !TOUR_VEHICLE_IDS.includes(vehicleId)) throw new RangeError(`Unknown vehicle: ${vehicleId}`);
   const s = seed >>> 0;
   const lineup = tourLineup(s, TOUR_LENGTHS[length].rounds);
   const r = seededRandom(s);
-  const marks = lineup.map((trackId) => roundMarks(r, trackId, handling, TOUR_FIELDS[field].scale));
+  const marks = lineup.map((trackId) => roundMarks(r, trackId, handling, TOUR_FIELDS[field].scale, vehicleId));
   return {
     rules: TOUR_RULES_ID,
     seed: s,
     code: tourCode(s),
     length, field, handling,
+    vehicleId,
     lineup,
     marks,               // marks[round] = [{ id, name, score }], best first
     round: 0,            // the next round to drive
@@ -354,6 +408,7 @@ export function isTour(t) {
   if (!object(t) || t.rules !== TOUR_RULES_ID) return false;
   if (!known(TOUR_LENGTHS, t.length) || !known(TOUR_FIELDS, t.field)) return false;
   if (!['classic', 'revised'].includes(t.handling) || !Number.isSafeInteger(t.seed)) return false;
+  if (tourVehicleId(t) === null) return false;
   if (!Array.isArray(t.lineup) || t.lineup.length !== TOUR_LENGTHS[t.length].rounds) return false;
   if (!t.lineup.every((id) => TRACK_IDS.includes(id)) || new Set(t.lineup).size !== t.lineup.length) return false;
   if (!Array.isArray(t.marks) || t.marks.length !== t.lineup.length) return false;
