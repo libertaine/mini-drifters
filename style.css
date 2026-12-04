@@ -563,6 +563,12 @@ button span { font: 700 12px var(--body); padding: 2px 7px; border-radius: 3px; 
 .track-blurb { margin: 6px 0 0; font: 400 13px/1.35 var(--body); color: #d6d1c4; }
 .track-blurb:empty { display: none; }
 #tracks-menu .actions button { margin-top: 14px; }
+#gymkhana-menu .tracks-head { margin-bottom: 0; }
+#gymkhana-menu #gymkhana-title { margin: 0; }
+#gymkhana-menu .stats { margin-top: 8px; }
+#gymkhana-menu .stats-note { margin-top: 6px; }
+#gymkhana-menu .medal-next { margin-top: 2px; }
+#gymkhana-menu .actions button { margin-top: 14px; }
 #gymkhana-menu[data-category="getaway"] .sheet { width: min(600px, 100%); }
 #getaway-missions { margin-top: 14px; }
 #getaway-missions .pitch { margin-top: 8px; }
@@ -891,6 +897,16 @@ body[data-bust='busted'] #bust-vignette {
 .stats .big dd { font-family: var(--poster); font-weight: 400; font-size: 44px; color: var(--amber); }
 .stats-note { margin: 10px 0 0; font-size: 14px; color: var(--muted); }
 
+/* Standard laptop heights (720–768 px): keep the shared Gymkhana/Getaway sheet inside the
+   viewport with vertical safety margin under wider fallback fonts and two-line vehicle notes. */
+@media (max-height: 780px) {
+  #gymkhana-menu { padding-block: 14px; }
+  #gymkhana-menu .sheet.small { padding: 22px 28px 20px; }
+  #gymkhana-menu .sheet.small::before { margin: -22px -28px 16px; }
+  #gymkhana-menu .pitch { margin: 6px 0 4px; }
+  #gymkhana-menu .howto li { margin-bottom: 2px; }
+}
+
 @media (max-height: 620px) {
   #tracks-menu { padding-block: 10px; }
   #tracks-menu .sheet.small { padding: 16px 22px 14px; }
@@ -908,11 +924,11 @@ body[data-bust='busted'] #bust-vignette {
   .track-blurb { margin-top: 4px; font-size: 12px; }
   #tracks-menu .actions button { margin-top: 10px; padding: 8px 18px; font-size: 21px; }
   #tracks-menu .actions button.quiet { font-size: 18px; }
-  #gymkhana-menu[data-category="getaway"] { padding-block: 8px; }
-  #gymkhana-menu[data-category="getaway"] .sheet.small { padding: 16px 22px 14px; }
-  #gymkhana-menu[data-category="getaway"] .sheet.small::before { margin: -16px -22px 10px; }
-  #gymkhana-menu[data-category="getaway"] .howto li + li { margin-top: 2px; }
-  #gymkhana-menu[data-category="getaway"] .actions button { margin-top: 10px; }
+  #gymkhana-menu { padding-block: 8px; }
+  #gymkhana-menu .sheet.small { padding: 16px 22px 14px; }
+  #gymkhana-menu .sheet.small::before { margin: -16px -22px 10px; }
+  #gymkhana-menu .howto li { margin-bottom: 2px; }
+  #gymkhana-menu .actions button { margin-top: 10px; }
   .title { font-size: min(10.2vw, 16vh); }
   .tagline { margin: 1vh 0; }
   .controller-note { margin-top: 6px; }

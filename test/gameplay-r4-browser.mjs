@@ -13,17 +13,21 @@
 //      with zero storage writes + untouched Muscle keys + Tutorial Muscle Classic boundary
 //   5. Mocked standard Gamepad navigation through Garage -> Circuit Tour -> Round Drive
 //   6. Expanded targeted visual ghost silhouette regression beyond Original (Switchback & Dockyard)
+//   7. R5B-L1 cross-platform Gymkhana & Getaway menu layout regression (4 vehicles × 2 handling
+//      modes × empty & populated calibrated medals × supported viewports × native & fallback fonts)
 import assert from 'node:assert/strict';
 import { mkdirSync, readFileSync } from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { startPagesServer } from './support/local-server.mjs';
 import { startTrackWithEnter } from './support/track-menu.mjs';
-import { LINKED_DRIFT } from '../src/gymkhana.js';
+import { GYMKHANA_CHALLENGES, LINKED_DRIFT } from '../src/gymkhana.js';
 import { recordRules } from '../src/gymkhana-records.js';
 import { GETAWAY_MISSIONS } from '../src/getaway-missions.js';
 
 const LINKED_RULES = recordRules(LINKED_DRIFT);
 const DOWNTOWN_RULES = recordRules(GETAWAY_MISSIONS[0].environments[0]);
+const INDUSTRIAL_RULES = recordRules(GETAWAY_MISSIONS[0].environments[1]);
+const CHALLENGE_RULES = Object.fromEntries(GYMKHANA_CHALLENGES.map((c) => [c.id, recordRules(c)]));
 
 const { chromium, firefox } = await import(process.argv[2] ? pathToFileURL(process.argv[2]) : 'playwright');
 const root = new URL('../', import.meta.url);
@@ -626,6 +630,206 @@ async function runBrowser(engine, name) {
       assert.deepEqual(external, [], `${name} S6 external`);
       await ctx.close();
       console.log(`  ok: expanded multi-circuit visual ghost silhouettes verified on Switchback & Dockyard (${samples.map((s) => `${s.trackId}/${s.vid}=${s.changed}px`).join(', ')})`);
+    }
+
+    // =========================================================================
+    // 7. R5B-L1 Shared Gymkhana/Getaway Menu Layout Regression Across All
+    //    4 Vehicles, Handling Modes, Empty & Populated Calibrated Medals,
+    //    Supported Desktop Viewports, and Wide Fallback Fonts
+    // =========================================================================
+    {
+      const ctx = await browser.newContext({ viewport: { width: 1366, height: 768 }, reducedMotion: 'reduce' });
+      const page = await ctx.newPage();
+      const { errors, external } = attachCollectors(page);
+      await page.goto(pagesSrv.url);
+      await page.waitForFunction(() => window.__miniDrifters);
+
+      const makePopulated = () => {
+        const gym = (score, time) => ({
+          'precision-180': { classic: { [CHALLENGE_RULES['precision-180']]: { best: time } }, revised: { [CHALLENGE_RULES['precision-180']]: { best: time } } },
+          'linked-drift': { classic: { [CHALLENGE_RULES['linked-drift']]: { best: score } }, revised: { [CHALLENGE_RULES['linked-drift']]: { best: score } } },
+          'one-drift': { classic: { [CHALLENGE_RULES['one-drift']]: { best: score } }, revised: { [CHALLENGE_RULES['one-drift']]: { best: score } } },
+          'slalom-sprint': { classic: { [CHALLENGE_RULES['slalom-sprint']]: { best: time } }, revised: { [CHALLENGE_RULES['slalom-sprint']]: { best: time } } },
+        });
+        const get = (score) => ({
+          'get-the-footage': {
+            downtown: { classic: { [DOWNTOWN_RULES]: { best: score } }, revised: { [DOWNTOWN_RULES]: { best: score } } },
+            industrial: { classic: { [INDUSTRIAL_RULES]: { best: score } }, revised: { [INDUSTRIAL_RULES]: { best: score } } },
+          },
+        });
+        const drv = () => ({
+          'getaway-driver-downtown': {
+            classic: { ghost: 2, 'low-profile': 3, 'lost-them': 1 },
+            revised: { ghost: 1, 'low-profile': 2, 'lost-them': 4 },
+          },
+        });
+        return {
+          'mini-drifters-sound': 'off',
+          // Bronze/Silver on Muscle (long "Next:" target line) and Gold on non-Muscle vehicles
+          'mini-drifters-gymkhana-v1': JSON.stringify({ version: 1, challenges: gym(220, 14.5) }),
+          'mini-drifters-vehicle-gymkhana-v1': JSON.stringify({
+            version: 1,
+            vehicles: {
+              roadster: { challenges: gym(1600, 7.5) },
+              street: { challenges: gym(220, 14.5) },
+              sport: { challenges: gym(1900, 7.2) },
+            },
+          }),
+          'mini-drifters-getaway-v1': JSON.stringify({ version: 1, missions: get(300) }),
+          'mini-drifters-vehicle-getaway-v1': JSON.stringify({
+            version: 1,
+            vehicles: {
+              roadster: { missions: get(1350) },
+              street: { missions: get(300) },
+              sport: { missions: get(2600) },
+            },
+          }),
+          'mini-drifters-getaway-driver-v1': JSON.stringify({ version: 1, environments: drv() }),
+          'mini-drifters-vehicle-driver-v1': JSON.stringify({
+            version: 1,
+            vehicles: {
+              roadster: { environments: drv() },
+              street: { environments: drv() },
+              sport: { environments: drv() },
+            },
+          }),
+        };
+      };
+
+      const checkMenuBounds = async (label, w, h) => {
+        await page.setViewportSize({ width: w, height: h });
+        await page.waitForTimeout(35);
+        const m = await page.evaluate(() => {
+          const ov = document.querySelector('#gymkhana-menu');
+          const sh = ov.querySelector('.sheet');
+          const sr = sh.getBoundingClientRect();
+          const csOv = getComputedStyle(ov);
+          const sound = document.getElementById('sound').getBoundingClientRect();
+          const intersects = (a, b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+          const textEls = [...ov.querySelectorAll('h1, h2, p, li, dt, dd, button, label > span')]
+            .filter((el) => el.getClientRects().length && getComputedStyle(el).display !== 'none');
+          const controls = [...ov.querySelectorAll('button, label')].filter((el) => el.getClientRects().length);
+          const issues = [];
+          for (const el of textEls) {
+            const b = el.getBoundingClientRect();
+            if (b.left < -1 || b.top < -1 || b.right > window.innerWidth + 1 || b.bottom > window.innerHeight + 1 ||
+                (el.clientWidth > 0 && el.scrollWidth > el.clientWidth + 2)) {
+              issues.push(`clipped:${el.id || el.className || el.tagName}`);
+            }
+          }
+          for (const [i, el] of controls.entries()) {
+            const r = el.getBoundingClientRect();
+            const hit = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
+            if (!el.contains(hit) || intersects(r, sound) || controls.slice(i + 1).some((o) => intersects(r, o.getBoundingClientRect()))) {
+              issues.push(`overlap:${el.id || el.textContent.trim()}`);
+            }
+          }
+          const padV = parseFloat(csOv.paddingTop) + parseFloat(csOv.paddingBottom);
+          return {
+            top: sr.top, bottom: sr.bottom, left: sr.left, right: sr.right,
+            vw: window.innerWidth, vh: window.innerHeight,
+            scroll: ov.scrollHeight - ov.clientHeight,
+            clearance: Number((window.innerHeight - (sr.height + padV)).toFixed(1)),
+            issues,
+          };
+        });
+        assert.ok(
+          m.top >= -0.5 && m.bottom <= m.vh + 1 && m.left >= -0.5 && m.right <= m.vw + 1 && m.scroll <= 1,
+          `${label} fits ${w}x${h}: ${JSON.stringify(m)}`,
+        );
+        assert.deepEqual(m.issues, [], `${label} no clipping/overlap at ${w}x${h}`);
+        return m.clearance;
+      };
+
+      let checks = 0;
+      const minClearance = { '1024x600': Infinity, '1280x720': Infinity, '1366x768': Infinity, '1920x1080': Infinity };
+      const recordMin = (w, h, c) => { const k = `${w}x${h}`; if (c < minClearance[k]) minClearance[k] = c; checks += 1; };
+
+      for (const [recState, payload] of [['empty', { 'mini-drifters-sound': 'off' }], ['populated', makePopulated()]]) {
+        await page.evaluate((p) => {
+          localStorage.clear();
+          for (const [k, v] of Object.entries(p)) localStorage.setItem(k, v);
+        }, payload);
+        await page.reload();
+        await page.waitForFunction(() => window.__miniDrifters);
+
+        for (const vid of ['muscle', 'roadster', 'street', 'sport']) {
+          for (const hid of ['classic', 'revised']) {
+            await selectVehicleAndHandling(page, vid, hid);
+            const fonts = (vid === 'muscle' || vid === 'roadster') ? [false, true] : [false];
+
+            // Gymkhana: Precision 180 (tallest timed) & Linked Drift (calibrated score)
+            await page.click('#gymkhana');
+            await page.waitForSelector('#gymkhana-menu:not([hidden])');
+            for (const ch of ['precision-180', 'linked-drift']) {
+              await page.click(`#challenges label:has(input[value="${ch}"])`);
+              for (const fallback of fonts) {
+                await page.evaluate((fb) => {
+                  for (const v of ['--poster', '--body']) {
+                    if (fb) document.documentElement.style.setProperty(v, 'Arial, sans-serif');
+                    else document.documentElement.style.removeProperty(v);
+                  }
+                }, fallback);
+                for (const [w, h] of SIZES) {
+                  recordMin(w, h, await checkMenuBounds(`${name} gym/${recState}/${vid}/${hid}/${ch}/${fallback ? 'fb' : 'nat'}`, w, h));
+                }
+              }
+            }
+            await page.evaluate(() => { document.documentElement.style.removeProperty('--poster'); document.documentElement.style.removeProperty('--body'); });
+            await page.setViewportSize({ width: 1366, height: 768 });
+            await page.click('#gymkhana-back');
+
+            // Getaway -> Get the Footage (Downtown & Industrial) + Getaway Driver
+            await page.click('#getaway');
+            await page.waitForSelector('#getaway-menu:not([hidden])');
+            await page.click('#get-the-footage');
+            await page.waitForSelector('#gymkhana-menu:not([hidden])');
+            for (const envId of ['getaway-urban-downtown', 'getaway-urban-industrial']) {
+              await page.click(`#challenges label:has(input[value="${envId}"])`);
+              for (const fallback of fonts) {
+                await page.evaluate((fb) => {
+                  for (const v of ['--poster', '--body']) {
+                    if (fb) document.documentElement.style.setProperty(v, 'Arial, sans-serif');
+                    else document.documentElement.style.removeProperty(v);
+                  }
+                }, fallback);
+                for (const [w, h] of SIZES) {
+                  recordMin(w, h, await checkMenuBounds(`${name} get/${recState}/${vid}/${hid}/${envId}/${fallback ? 'fb' : 'nat'}`, w, h));
+                }
+              }
+            }
+            await page.evaluate(() => { document.documentElement.style.removeProperty('--poster'); document.documentElement.style.removeProperty('--body'); });
+            await page.setViewportSize({ width: 1366, height: 768 });
+            await page.click('#gymkhana-back');
+
+            // Getaway Driver (5-bullet stealth mission sheet) on Muscle & Roadster
+            if (vid === 'muscle' || vid === 'roadster') {
+              await page.click('#getaway-driver');
+              await page.waitForSelector('#gymkhana-menu:not([hidden])');
+              for (const fallback of fonts) {
+                await page.evaluate((fb) => {
+                  for (const v of ['--poster', '--body']) {
+                    if (fb) document.documentElement.style.setProperty(v, 'Arial, sans-serif');
+                    else document.documentElement.style.removeProperty(v);
+                  }
+                }, fallback);
+                for (const [w, h] of SIZES) {
+                  recordMin(w, h, await checkMenuBounds(`${name} drv/${recState}/${vid}/${hid}/${fallback ? 'fb' : 'nat'}`, w, h));
+                }
+              }
+              await page.evaluate(() => { document.documentElement.style.removeProperty('--poster'); document.documentElement.style.removeProperty('--body'); });
+              await page.setViewportSize({ width: 1366, height: 768 });
+              await page.click('#gymkhana-back');
+            }
+            await page.click('#getaway-back');
+          }
+        }
+      }
+
+      assert.deepEqual(errors, [], `${name} S7 errors`);
+      assert.deepEqual(external, [], `${name} S7 external`);
+      await ctx.close();
+      console.log(`  ok: R5B-L1 layout regression verified (${checks} menu states across 4 vehicles, 2 handlings, empty/populated medals, 4 viewports, native+fallback; minClearance=${JSON.stringify(minClearance)})`);
     }
   } finally {
     await browser.close();
