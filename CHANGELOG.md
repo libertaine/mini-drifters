@@ -3,7 +3,33 @@
 All notable changes to Mini Drifters are documented here.
 Detailed release notes for each version also live in [`docs/`](docs/).
 
-## [v0.11.0] — Four Drift Cars. Zero Good Ideas. *(Release Candidate — Local Qualification)*
+## [v0.12.0] — Standalone Linux & Steam Deck Edition *(Integration Candidate — Local Qualification)*
+
+### Player-facing changes
+
+- **Standalone Linux x64 offline edition (`mini-drifters-v0.12.0-linux-x64.tar.gz`):** Self-contained portable Electron (`v45.6.1`) package running the exact canonical Mini Drifters gameplay files completely offline (including Steam Deck Airplane Mode), launching directly in Steam Gaming Mode as a native Linux Non-Steam Game with native built-in controller detection, automatic controller-only Web Audio unlock, suppressed browser shortcuts, and clean save flushing.
+- **Dedicated application identity & Steam library artwork package:** Includes user-local desktop icons (`256×256`, `512×512`) and a ready-to-use `artwork/` bundle (`icon-256x256.png`, `cover-portrait-600x900.png`, `cover-landscape-920x430.png`, `hero-3840x1240.png`, `logo-1280x720.png`) matching Steam's official library dimensions with concise Desktop Mode assignment instructions.
+- **Polished install, upgrade & save-preserving removal:** `./install.sh` installs or safely upgrades into `~/Applications/MiniDrifters` (or any custom path, including paths with spaces) while preserving `~/.config/mini-drifters` saves, Steam shortcut targets, controller layouts, and Steam artwork. `./uninstall.sh` removes app files, desktop entry, and icons while preserving saves by default (`--purge-saves` for explicit data removal). Directly compatible with DECK-R2 prototype saves, plus `--export-saves` / `--import-saves` CLI tools.
+- **Documented Steam Deck compatibility:** Added [`docs/STEAM_DECK.md`](docs/STEAM_DECK.md) covering both the standalone edition and the verified Google Chrome Flatpak browser setup (`flatpak --user override --filesystem=/run/udev:ro com.google.Chrome` + **Gamepad with Joystick Trackpad**), without implying Valve Steam Deck Verified endorsement.
+- **Unchanged gameplay & browser compatibility:** Zero gameplay forks; all four vehicles, Classic & Power handling, Sport Power Extended Recovery, all seven circuits, Circuit Tour, Gymkhana, Getaway, audio/radio, ghosts, physics, scoring, keyboard/controller mappings, and browser saves are preserved verbatim from v0.11.0.
+
+### Internal engineering & packaging changes
+
+- **Permanent `desktop/` packaging tree:** Promoted and hardened the accepted DECK-R2 Electron prototype into `desktop/` with zero npm runtime dependencies, pinned runtime metadata (`desktop/electron-runtime.json`), `web-contents-created` navigation/popup locks, `powerMonitor` suspend/resume hooks, `before-quit` storage flushing, archive extraction validation, and complete third-party notices (`desktop/THIRD-PARTY-LICENSES.md`).
+- **Repeatable build & controlled CI workflow:** Added `desktop/scripts/build-linux-x64.mjs` (native Linux + Windows/WSL2), `desktop/scripts/verify-linux-package.sh`, `test/desktop-wrapper.test.mjs`, `test/standalone-electron-qualify.mjs`, and `.github/workflows/standalone-linux.yml` (artifact-only on PR/push, explicit draft-release staging on `workflow_dispatch`, leaving `.github/workflows/ci.yml` Pages protections untouched).
+- **Packaging documentation:** Added [`docs/PACKAGING.md`](docs/PACKAGING.md) documenting build commands, Electron security & EOL maintenance policy, and component reuse guidance.
+
+### Known limitations (v0.12.0)
+
+- **Linux x64 standalone only:** Windows and macOS standalone binaries are not developed or advertised; Windows and macOS users play via the browser edition.
+- **Manual Steam library artwork assignment & manual updates:** Steam does not automatically load `.desktop` icons or library covers for Non-Steam games; manual Desktop Mode assignment is documented rather than fragile `shortcuts.vdf` manipulation. No background auto-updater is included.
+- **Carry-forward limits:** All v0.11.0 browser storage, calibration, and Dockyard chicane limitations remain unchanged.
+
+See [`docs/RELEASE-v0.12.0.md`](docs/RELEASE-v0.12.0.md) for complete release notes.
+
+---
+
+## [v0.11.0] — Four Drift Cars. Zero Good Ideas.
 
 ### Player-facing changes
 

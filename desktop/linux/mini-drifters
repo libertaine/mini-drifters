@@ -1,0 +1,70 @@
+#!/usr/bin/env sh
+# Mini Drifters — Standalone Linux / Steam Deck launcher
+# Launches the bundled hardened Electron runtime without root privileges,
+# SteamOS modifications, Flatpak overrides, or weakening Chromium sandboxing.
+set -eu
+
+SCRIPT_PATH="$0"
+if command -v readlink >/dev/null 2>&1; then
+  RESOLVED="$(readlink -f "$SCRIPT_PATH" 2>/dev/null || printf '%s' "$SCRIPT_PATH")"
+  APP_DIR="$(dirname -- "$RESOLVED")"
+else
+  APP_DIR="$(CDPATH= cd -- "$(dirname -- "$SCRIPT_PATH")" && pwd)"
+fi
+
+BIN="$APP_DIR/mini-drifters-bin"
+MANIFEST="$APP_DIR/resources/app/manifest.json"
+
+report_error() {
+  msg="$1"
+  printf 'Mini Drifters error: %s\n' "$msg" >&2
+  # Show a graphical error in Desktop Mode when invoked without CLI flags.
+  if [ "${MD_CLI_MODE:-0}" -eq 0 ] && [ -n "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ]; then
+    if command -v kdialog >/dev/null 2>&1; then
+      kdialog --title "Mini Drifters" --error "$msg" >/dev/null 2>&1 || true
+    elif command -v zenity >/dev/null 2>&1; then
+      zenity --error --title="Mini Drifters" --text="$msg" >/dev/null 2>&1 || true
+    fi
+  fi
+}
+
+# Detect fast CLI flags so we never pop up GUI dialogs during scripted checks.
+MD_CLI_MODE=0
+for arg in "$@"; do
+  case "$arg" in
+    --version|-v|--help|-h|--app-version|--app-help|--verify-assets|--export-saves=*|--import-saves=*)
+      MD_CLI_MODE=1
+      ;;
+  esac
+done
+
+if [ ! -x "$BIN" ]; then
+  report_error "Runtime binary not found or not executable: $BIN. Re-extract or reinstall the Mini Drifters archive cleanly."
+  exit 127
+fi
+
+if [ ! -f "$MANIFEST" ]; then
+  report_error "Installation appears incomplete (missing $MANIFEST). Re-extract or reinstall Mini Drifters; your saves in ~/.config/mini-drifters are untouched."
+  exit 1
+fi
+
+# Prevent an Electron-based parent process (such as VS Code in Desktop Mode)
+# from forcing this binary into headless Node mode via inherited variables.
+unset ELECTRON_RUN_AS_NODE || true
+
+# Translate --version/-v and --help/-h so Electron's own built-in Node/Chromium
+# flags do not intercept Mini Drifters' CLI commands.
+if [ "${1:-}" = "--version" ] || [ "${1:-}" = "-v" ]; then
+  shift
+  exec "$BIN" --app-version "$@"
+fi
+
+if [ "${1:-}" = "--help" ] || [ "${1:-}" = "-h" ]; then
+  shift
+  exec "$BIN" --app-help "$@"
+fi
+
+# Do NOT pass --no-sandbox here. Chromium uses unprivileged Linux user namespaces
+# on SteamOS and standard Linux distributions. If a host restricts user namespaces
+# or lacks required shared libraries, report the exact failure rather than weakening security.
+exec "$BIN" --class=mini-drifters "$@"

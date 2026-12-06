@@ -1,18 +1,23 @@
 # Mini Drifters
 
-![Mini Drifters v0.11.0 title screen](docs/media/title_screen.png)
+![Mini Drifters title screen](docs/media/title_screen.png)
 
 **Four drift cars. Zero good ideas.**
 
-A small top-down arcade drifting game for the browser. Pick one of four distinct drift cars in the Garage, throw it sideways with the handbrake or throttle, keep the slide alive, and earn points for the trouble.
+A small top-down arcade drifting game for the browser and Linux / Steam Deck. Pick one of four distinct drift cars in the Garage, throw it sideways with the handbrake or throttle, keep the slide alive, and earn points for the trouble.
 
 ![Animated Mini Drifters multi-vehicle gameplay preview](docs/media/mini_drifter1.gif)
 
-## [▶ Play Mini Drifters](https://libertaine.github.io/mini-drifters/)
+## Play or Download
 
-It runs in a desktop browser (**Chromium** or **Firefox**) with a keyboard or a standard-mapped controller. There's nothing to install and no account to create.
+Choose whichever edition fits your device — both run the exact same gameplay codebase:
 
-**Current version: v0.11.0.** The link above always plays the latest published version. Full version history is in [CHANGELOG.md](CHANGELOG.md) and under [Releases](#releases).
+- **[▶ Play in Browser](https://libertaine.github.io/mini-drifters/)** — Desktop **Chromium** or **Firefox** with a keyboard or standard-mapped controller. Nothing to install and no account to create. *(Requires an internet connection; see [Steam Deck browser setup](docs/STEAM_DECK.md#part-2--browser-edition-on-steam-deck) if playing in Chrome on Steam Deck.)*
+- **[⬇ Download Standalone Linux Edition (Steam Deck & Linux x64)](https://github.com/libertaine/mini-drifters/releases)** — Self-contained offline `.tar.gz` edition (`mini-drifters-v0.12.0-linux-x64.tar.gz`) for **Steam Deck (SteamOS 3.x)** and desktop Linux x64. Launches directly in Steam Gaming Mode as a Non-Steam Game with native built-in controller support, offline Airplane Mode play, dedicated save storage, and supplied Steam library artwork. See [docs/STEAM_DECK.md](docs/STEAM_DECK.md) for installation, Steam artwork assignment, upgrades and troubleshooting.
+
+*(Steam Deck compatibility is documented and owner-tested by the project; Mini Drifters is not Valve Steam Deck Verified and implies no Valve endorsement. Standalone packaging is Linux x64 only — Windows and macOS players use the browser edition.)*
+
+**Current version: v0.12.0.** Full version history is in [CHANGELOG.md](CHANGELOG.md) and under [Releases](#releases).
 
 ## What's in it
 
@@ -232,6 +237,7 @@ npm test
 
 | Version | Highlights |
 |---|---|
+| [v0.12.0](docs/RELEASE-v0.12.0.md) | **Standalone Linux & Steam Deck Edition:** offline Linux x64 `.tar.gz` distribution (`Electron 45.6.1`) using the single canonical gameplay codebase, Gaming Mode launch, native Steam Deck controller & audio unlock, supplied Steam library artwork, safe `./install.sh` upgrade & save-preserving `./uninstall.sh`, and documented Steam Deck browser & standalone guides |
 | [v0.11.0](docs/RELEASE-v0.11.0.md) | **Four Drift Cars. Zero Good Ideas.** Four playable vehicles (Muscle, Roadster, Street, Sport), Production Garage, distinct engine audio, Sport Power Extended Recovery, vehicle-specific records and reference ghosts, multi-vehicle Circuit Tour with independent saves, and calibrated Gymkhana medals and Getaway pursuits |
 | [v0.10.0](https://github.com/libertaine/mini-drifters/releases/tag/v0.10.0) | Reliability release: more dependable Circuit Tour saves, impact and result feedback, paused and reduced-motion presentation, clearer Tour menus, and a supported qualification command |
 | [v0.9.0](https://github.com/libertaine/mini-drifters/releases/tag/v0.9.0) | Four new circuits (Runway 27, Redline Mesa, Headland Run, Nightshift Viaduct) for seven in all, a redesigned Tracks sheet, and Circuit Tour: a championship against five rivals with a Joker and a double-points final |
@@ -251,6 +257,8 @@ Full notes for published versions are on the [Releases page](https://github.com/
 | Document | About |
 |---|---|
 | [CHANGELOG](CHANGELOG.md) | Concise version-by-version changelog |
+| [STEAM_DECK](docs/STEAM_DECK.md) | Steam Deck & Linux guide: standalone installation, Steam library artwork, upgrades, removal, browser edition setup and troubleshooting |
+| [PACKAGING](docs/PACKAGING.md) | Standalone Linux x64 architecture, build process, CI safeguards, Electron security & maintenance policy |
 | [DEVELOPMENT](docs/DEVELOPMENT.md) | Running, testing, project layout, the vehicle models and tuning |
 | [CI-TESTING](docs/CI-TESTING.md) | Which tests a pull request runs, the three tiers, and `npm run test:qualify` |
 | [SWITCHBACK](docs/SWITCHBACK.md), [DOCKYARD](docs/DOCKYARD.md) | The second and third circuits |
@@ -267,6 +275,7 @@ Full notes for published versions are on the [Releases page](https://github.com/
 | [RADIO](docs/RADIO.md) | The radio and its provisional music |
 | [ANALYTICS](docs/ANALYTICS.md) | What the published game counts, the event contract, and how to opt out |
 | [ROADMAP](docs/ROADMAP.md) | Version milestones, known limitations, deferred backlog and future candidates |
+| [v0.12.0 release notes](docs/RELEASE-v0.12.0.md) | Standalone Linux x64 & Steam Deck edition, Steam library artwork, install/upgrade/removal, security and known limits |
 | [v0.11.0 release notes](docs/RELEASE-v0.11.0.md) | Four Drift Cars: vehicles, Garage, Circuit Tour, calibrated medals/pursuits, compatibility and known limits |
 | [v0.10.0 release notes](docs/RELEASE-v0.10.0.md) | Reliability and cleanup: Tour saves, feedback timing, presentation fixes, compatibility, qualification and known limits |
 | [v0.9.0 release notes](docs/RELEASE-v0.9.0.md) | Seven circuits, the Tracks redesign and Circuit Tour: compatibility, qualification and known limits |
@@ -277,7 +286,8 @@ Full notes for published versions are on the [Releases page](https://github.com/
 
 ## Known limitations
 
-- **Desktop browsers only:** Designed for desktop Chromium and Firefox (tested at 1024×600 through 1920×1080) with a keyboard or a standard-mapped controller. There are no touch controls.
+- **Desktop browsers & Linux x64 standalone:** The browser edition targets desktop Chromium and Firefox (tested at 1024×600 through 1920×1080) with a keyboard or standard-mapped controller. The standalone offline edition targets Linux x64 / Steam Deck (SteamOS 3.x) only; no Windows or macOS standalone binaries are published. There are no touch controls.
+- **Steam library artwork & manual updates (standalone):** Steam does not automatically import `.desktop` icons or library covers for Non-Steam games; assign the supplied artwork in `artwork/` once in Desktop Mode (preserved across `./install.sh` upgrades). There is no background auto-updater.
 - **Local-only browser storage & concurrency:** Vehicle choice, records, ghosts and Circuit Tours stay in this browser's `localStorage` with no sync and no in-game reset. `localStorage` lacks cross-process atomic compare-and-swap, so simultaneous same-millisecond writes to the same key remain a browser platform limitation (sequential multi-tab conflicts and stale snapshots are guarded).
 - **Shared non-Muscle record keys:** Roadster, Street and Sport share storage keys for circuit records, Gymkhana, Getaway Showmanship and Getaway Driver counts (isolated from Muscle; Circuit Tour and reference ghosts use separate per-vehicle keys).
 - **Worst-case reference ghost quota:** Filling all 56 vehicle × circuit × handling ghost slots with maximum-length (5-minute) laps can exceed a typical 5 MiB browser quota; quota exhaustion fails safely without evicting or corrupting other records.
@@ -292,7 +302,7 @@ Full notes for published versions are on the [Releases page](https://github.com/
 
 ## Privacy
 
-The published game counts visits, runs started and completed, valid laps and active play time with cookie-free [Umami](https://umami.is/) analytics. No scores, times, inputs, records, ghosts or identifiers are sent, and nothing is stored in your browser for it. Local play and automated tests are never counted, and Do Not Track is respected. To opt out, add `?analytics=off` to the address: [libertaine.github.io/mini-drifters/?analytics=off](https://libertaine.github.io/mini-drifters/?analytics=off). The details are in [ANALYTICS](docs/ANALYTICS.md).
+The published browser edition counts visits, runs started and completed, valid laps and active play time with cookie-free [Umami](https://umami.is/) analytics. No scores, times, inputs, records, ghosts or identifiers are sent, and nothing is stored in your browser for it. Local play, automated tests, and the offline standalone Linux edition are never counted (analytics is inactive and external network traffic is firewalled in the standalone app), and Do Not Track is respected. To opt out on the web, add `?analytics=off` to the address: [libertaine.github.io/mini-drifters/?analytics=off](https://libertaine.github.io/mini-drifters/?analytics=off). The details are in [ANALYTICS](docs/ANALYTICS.md).
 
 ## License
 
@@ -303,4 +313,5 @@ development lab's unused engine samples) are third-party CC0 recordings. The off
 announcer voice (`audio-lab/assets/busted-voice.wav`) was generated locally with Kokoro-82M
 under the Apache License 2.0 (see [`audio-lab/assets/ATTRIBUTION.md`](audio-lab/assets/ATTRIBUTION.md)).
 The Roadster, Street and Sport engine voices and the provisional radio music are synthesized
-locally in code and covered by the repository's MIT License.
+locally in code and covered by the repository's MIT License. The standalone Linux x64 edition
+bundles Electron (`MIT`) and Chromium/Node open-source components; see [`desktop/THIRD-PARTY-LICENSES.md`](desktop/THIRD-PARTY-LICENSES.md) for the complete runtime and asset license inventory.

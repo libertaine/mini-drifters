@@ -1,0 +1,349 @@
+// Unit tests for Mini Drifters standalone desktop wrapper security policy,
+// save-bundle validation, archive safety, artwork package, runtime pinning,
+// and standalone CI workflow safeguards.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const require = createRequire(import.meta.url);
+const policy = require('../desktop/policy.cjs');
+
+const REPO_ROOT = fileURLToPath(new URL('../', import.meta.url));
+const DESKTOP_ROOT = join(REPO_ROOT, 'desktop');
+
+function readPngHeader(filePath) {
+  const buf = readFileSync(filePath);
+  const sig = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+  assert.ok(buf.length >= 26 && buf.subarray(0, 8).equals(sig), `${filePath} must have PNG signature`);
+  assert.equal(buf.subarray(12, 16).toString('ascii'), 'IHDR', `${filePath} must start with IHDR`);
+  return {
+    width: buf.readUInt32BE(16),
+    height: buf.readUInt32BE(20),
+    colorType: buf[25],
+  };
+}
+
+test('network and navigation allowlists strictly isolate app://mini-drifters', () => {
+  assert.equal(policy.isAllowedNetworkUrl('app://mini-drifters/index.html'), true);
+  assert.equal(policy.isAllowedNetworkUrl('app://mini-drifters/src/main.js'), true);
+  assert.equal(policy.isAllowedNetworkUrl('https://cloud.umami.is/script.js'), false);
+  assert.equal(policy.isAllowedNetworkUrl('https://libertaine.github.io/mini-drifters/'), false);
+  assert.equal(policy.isAllowedNetworkUrl('http://127.0.0.1:4190/'), false);
+  assert.equal(policy.isAllowedNetworkUrl('file:///etc/passwd'), false);
+  assert.equal(policy.isAllowedNetworkUrl('app://other-host/index.html'), false);
+  assert.equal(policy.isAllowedNetworkUrl('app://mini-drifters:8080/index.html'), false);
+  assert.equal(policy.isAllowedNetworkUrl('app://user@mini-drifters/index.html'), false);
+
+  assert.equal(policy.isAllowedNavigation('app://mini-drifters/'), true);
+  assert.equal(policy.isAllowedNavigation('app://mini-drifters/index.html'), true);
+  assert.equal(policy.isAllowedNavigation('app://mini-drifters/src/main.js'), false);
+  assert.equal(policy.isAllowedNavigation('https://example.com/'), false);
+  assert.equal(policy.isAllowedNavigation('file:///tmp/evil.html'), false);
+});
+
+test('resolveGameRequest and resolveSafeFilePath enforce exact allowlist, HTTP method, MIME and traversal defense', () => {
+  const allow = new Set([
+    'index.html',
+    'style.css',
+    'src/main.js',
+    'audio-lab/assets/tire-foley.mp3',
+    'audio-lab/assets/coyote-local/idle.wav',
+    'radio/ATTRIBUTION.md',
+  ]);
+
+  const rootReq = policy.resolveGameRequest('app://mini-drifters/', allow, 'GET');
+  assert.equal(rootReq.ok, true);
+  assert.equal(rootReq.relativePath, 'index.html');
+  assert.equal(rootReq.contentType, 'text/html; charset=utf-8');
+  assert.equal(rootReq.isDocument, true);
+
+  const mp3Req = policy.resolveGameRequest('app://mini-drifters/audio-lab/assets/tire-foley.mp3', allow, 'HEAD');
+  assert.equal(mp3Req.ok, true);
+  assert.equal(mp3Req.contentType, 'audio/mpeg');
+  assert.equal(mp3Req.isDocument, false);
+
+  assert.equal(policy.resolveGameRequest('app://mini-drifters/index.html', allow, 'POST').status, 405);
+  assert.equal(policy.resolveGameRequest('app://mini-drifters/package.json', allow, 'GET').status, 404);
+  assert.equal(policy.resolveGameRequest('app://mini-drifters/server.mjs', allow, 'GET').status, 404);
+  assert.equal(policy.resolveGameRequest('app://mini-drifters/../main.cjs', allow, 'GET').ok, false);
+  assert.equal(policy.resolveGameRequest('app://mini-drifters/%2e%2e/main.cjs', allow, 'GET').status, 403);
+  assert.equal(policy.resolveGameRequest('app://mini-drifters/src%5cmain.js', allow, 'GET').status, 403);
+  assert.equal(policy.resolveGameRequest('app://mini-drifters/index.html%00.txt', allow, 'GET').status, 403);
+  assert.equal(policy.resolveGameRequest('https://evil.example/index.html', allow, 'GET').status, 403);
+  assert.equal(policy.resolveGameRequest('app://user@mini-drifters/index.html', allow, 'GET').status, 403);
+
+  assert.equal(policy.resolveSafeFilePath('/opt/app/game', '../main.cjs'), null);
+  assert.ok(policy.resolveSafeFilePath('/opt/app/game', 'src/main.js'));
+
+  const docHeaders = policy.responseHeaders('text/html; charset=utf-8', true);
+  assert.match(docHeaders['Content-Security-Policy'], /default-src 'none'/);
+  assert.match(docHeaders['Content-Security-Policy'], /script-src 'self'/);
+  assert.equal(docHeaders['X-Content-Type-Options'], 'nosniff');
+  assert.equal(docHeaders['Cache-Control'], 'no-store');
+});
+
+test('classifyInputEvent blocks browser interference while preserving all gameplay keys, quit and fullscreen', () => {
+  const gameKeys = [
+    { type: 'keyDown', key: 'ArrowUp' },
+    { type: 'keyDown', key: 'ArrowDown' },
+    { type: 'keyDown', key: 'ArrowLeft' },
+    { type: 'keyDown', key: 'ArrowRight' },
+    { type: 'keyDown', key: ' ' },
+    { type: 'keyDown', key: 'Enter' },
+    { type: 'keyDown', key: 'Escape' },
+    { type: 'keyDown', key: 'r' },
+    { type: 'keyDown', key: 'p' },
+    { type: 'keyDown', key: 'g' },
+    { type: 'keyDown', key: 'n' },
+    { type: 'keyDown', key: 'o' },
+    { type: 'keyDown', key: 'v' },
+    { type: 'keyDown', key: 'h' },
+    { type: 'keyDown', key: 'H', shift: true },
+    { type: 'keyDown', key: 'd' },
+    { type: 'keyDown', key: 'Tab' },
+  ];
+  for (const ev of gameKeys) {
+    assert.equal(policy.classifyInputEvent(ev), 'allow', JSON.stringify(ev));
+  }
+
+  assert.equal(policy.classifyInputEvent({ type: 'keyDown', key: 'F4', alt: true }), 'quit');
+  assert.equal(policy.classifyInputEvent({ type: 'keyDown', key: 'q', control: true }), 'quit');
+  assert.equal(policy.classifyInputEvent({ type: 'keyDown', key: 'F11' }), 'toggle-fullscreen');
+  assert.equal(policy.classifyInputEvent({ type: 'keyDown', key: 'Enter', alt: true }), 'toggle-fullscreen');
+
+  const blocked = [
+    { type: 'keyDown', key: 'ArrowLeft', alt: true },
+    { type: 'keyDown', key: 'ArrowRight', alt: true },
+    { type: 'keyDown', key: 'BrowserBack' },
+    { type: 'keyDown', key: 'BrowserForward' },
+    { type: 'keyDown', key: 'F5' },
+    { type: 'keyDown', key: 'r', control: true },
+    { type: 'keyDown', key: 'w', control: true },
+    { type: 'keyDown', key: 't', control: true },
+    { type: 'keyDown', key: 'l', control: true },
+    { type: 'keyDown', key: '+', control: true },
+    { type: 'keyDown', key: '-', control: true },
+    { type: 'keyDown', key: '0', control: true },
+    { type: 'keyDown', key: 'F12' },
+    { type: 'keyDown', key: 'I', control: true, shift: true },
+  ];
+  for (const ev of blocked) {
+    assert.equal(policy.classifyInputEvent(ev), 'block', JSON.stringify(ev));
+  }
+
+  assert.equal(policy.classifyInputEvent({ type: 'keyDown', key: 'F12' }, { devMode: true }), 'allow');
+  assert.equal(policy.classifyInputEvent({ type: 'keyDown', key: 'I', control: true, shift: true }, { devMode: true }), 'allow');
+  assert.equal(policy.classifyInputEvent({ type: 'keyUp', key: 'r', control: true }), 'allow');
+});
+
+test('verifyAssetManifest detects missing, size-mismatched, tampered and version-mismatched files', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'md-manifest-test-'));
+  try {
+    mkdirSync(join(dir, 'src'), { recursive: true });
+    const html = '<title>Mini Drifters v0.12.0</title><span class="release-version">v0.12.0</span>';
+    const js = 'export const ok = true;\n';
+    writeFileSync(join(dir, 'index.html'), html, 'utf8');
+    writeFileSync(join(dir, 'src', 'main.js'), js, 'utf8');
+
+    const manifest = {
+      gameVersion: '0.12.0',
+      files: [
+        { path: 'index.html', bytes: Buffer.byteLength(html), sha256: createHash('sha256').update(html).digest('hex') },
+        { path: 'src/main.js', bytes: Buffer.byteLength(js), sha256: createHash('sha256').update(js).digest('hex') },
+      ],
+    };
+
+    const good = policy.verifyAssetManifest(dir, manifest, { checkHashes: true });
+    assert.equal(good.ok, true);
+    assert.equal(good.checked, 2);
+
+    // Same-length byte mutation -> caught by SHA-256 check
+    writeFileSync(join(dir, 'src', 'main.js'), 'export const ok = 1234;\n'.slice(0, js.length), 'utf8');
+    const badHash = policy.verifyAssetManifest(dir, manifest, { checkHashes: true });
+    assert.equal(badHash.ok, false);
+    assert.equal(badHash.hashMismatches.length, 1);
+
+    // Missing file -> caught immediately
+    rmSync(join(dir, 'src', 'main.js'));
+    const missing = policy.verifyAssetManifest(dir, manifest, { checkHashes: false });
+    assert.equal(missing.ok, false);
+    assert.deepEqual(missing.missing, ['src/main.js']);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('save export and import validate schemas, refuse disallowed/malformed keys, and prevent silent overwrites', () => {
+  const bundle = policy.createSaveBundle({
+    'mini-drifters-vehicle': 'sport',
+    'mini-drifters-handling': 'revised',
+    'mini-drifters-records-v3': JSON.stringify({ version: 3, tracks: {} }),
+    'unrelated-secret': 'ignore-me',
+  }, { gameVersion: '0.12.0' });
+
+  assert.equal(bundle.format, 'mini-drifters-saves-v1');
+  assert.equal(bundle.keyCount, 3);
+  assert.deepEqual(
+    Object.keys(bundle.keys).sort(),
+    ['mini-drifters-handling', 'mini-drifters-records-v3', 'mini-drifters-vehicle'],
+  );
+
+  // Import into empty target succeeds
+  const cleanPlan = policy.planSaveImport({}, bundle);
+  assert.equal(cleanPlan.ok, true);
+  assert.deepEqual(cleanPlan.writes, bundle.keys);
+
+  // Import over conflicting value refuses without --overwrite
+  const conflictPlan = policy.planSaveImport({ 'mini-drifters-vehicle': 'muscle' }, bundle, { overwrite: false });
+  assert.equal(conflictPlan.ok, false);
+  assert.equal(conflictPlan.reason, 'conflicts');
+  assert.deepEqual(conflictPlan.conflicts, ['mini-drifters-vehicle']);
+
+  // Explicit overwrite permits replacing conflicting key
+  const overwritePlan = policy.planSaveImport({ 'mini-drifters-vehicle': 'muscle' }, bundle, { overwrite: true });
+  assert.equal(overwritePlan.ok, true);
+  assert.equal(overwritePlan.writes['mini-drifters-vehicle'], 'sport');
+
+  // Disallowed keys, invalid scalar values, malformed JSON, and prototype-pollution keys fail validation
+  assert.equal(policy.planSaveImport({}, { format: 'mini-drifters-saves-v1', keys: { 'evil-key': '1' } }).ok, false);
+  assert.equal(policy.planSaveImport({}, { format: 'mini-drifters-saves-v1', keys: { 'mini-drifters-vehicle': 'tank' } }).ok, false);
+  assert.equal(policy.planSaveImport({}, { format: 'mini-drifters-saves-v1', keys: { 'mini-drifters-records-v3': '{broken' } }).ok, false);
+  assert.equal(policy.planSaveImport({}, { format: 'mini-drifters-saves-v1', keys: { 'mini-drifters-records-v3': '[]' } }).ok, false);
+  const protoBundle = JSON.parse('{"format":"mini-drifters-saves-v1","keys":{"__proto__":"bad"}}');
+  assert.equal(policy.planSaveImport({}, protoBundle).ok, false);
+});
+
+test('validateTarEntries rejects traversal, absolute paths, escaping symlinks, missing executables, and default_app.asar', () => {
+  const root = 'mini-drifters-v0.12.0-linux-x64';
+  const goodEntries = [
+    { name: `${root}/`, type: 'dir', mode: 0o755 },
+    { name: `${root}/mini-drifters`, type: 'file', mode: 0o755 },
+    { name: `${root}/mini-drifters-bin`, type: 'file', mode: 0o755 },
+    { name: `${root}/install.sh`, type: 'file', mode: 0o755 },
+    { name: `${root}/install-desktop-entry.sh`, type: 'file', mode: 0o755 },
+    { name: `${root}/uninstall.sh`, type: 'file', mode: 0o755 },
+    { name: `${root}/LICENSE`, type: 'file', mode: 0o644 },
+    { name: `${root}/LICENSES.chromium.html`, type: 'file', mode: 0o644 },
+    { name: `${root}/README-STEAMDECK.txt`, type: 'file', mode: 0o644 },
+    { name: `${root}/licenses/THIRD-PARTY-LICENSES.md`, type: 'file', mode: 0o644 },
+    { name: `${root}/licenses/LICENSE-MINI-DRIFTERS.txt`, type: 'file', mode: 0o644 },
+    { name: `${root}/licenses/LICENSE-AUDIO.md`, type: 'file', mode: 0o644 },
+    { name: `${root}/licenses/AUDIO-ATTRIBUTION.md`, type: 'file', mode: 0o644 },
+    { name: `${root}/licenses/RADIO-ATTRIBUTION.md`, type: 'file', mode: 0o644 },
+    { name: `${root}/artwork/icon-256x256.png`, type: 'file', mode: 0o644 },
+    { name: `${root}/artwork/cover-portrait-600x900.png`, type: 'file', mode: 0o644 },
+    { name: `${root}/artwork/cover-landscape-920x430.png`, type: 'file', mode: 0o644 },
+    { name: `${root}/artwork/hero-3840x1240.png`, type: 'file', mode: 0o644 },
+    { name: `${root}/artwork/logo-1280x720.png`, type: 'file', mode: 0o644 },
+    { name: `${root}/artwork/README.txt`, type: 'file', mode: 0o644 },
+    { name: `${root}/resources/app/package.json`, type: 'file', mode: 0o644 },
+    { name: `${root}/resources/app/main.cjs`, type: 'file', mode: 0o644 },
+    { name: `${root}/resources/app/policy.cjs`, type: 'file', mode: 0o644 },
+    { name: `${root}/resources/app/manifest.json`, type: 'file', mode: 0o644 },
+    { name: `${root}/resources/app/assets/icon-512.png`, type: 'file', mode: 0o644 },
+    { name: `${root}/resources/app/assets/icon-256.png`, type: 'file', mode: 0o644 },
+    { name: `${root}/resources/app/game/index.html`, type: 'file', mode: 0o644 },
+  ];
+
+  assert.equal(policy.validateTarEntries(goodEntries, root).ok, true);
+  assert.equal(policy.validateTarEntries([...goodEntries, { name: `${root}/../escape`, type: 'file', mode: 0o644 }], root).ok, false);
+  assert.equal(policy.validateTarEntries([...goodEntries, { name: '/etc/passwd', type: 'file', mode: 0o644 }], root).ok, false);
+  assert.equal(policy.validateTarEntries([...goodEntries, { name: `${root}/badlink`, type: 'symlink', linkname: '../../etc/passwd' }], root).ok, false);
+  assert.equal(policy.validateTarEntries([...goodEntries, { name: `${root}/resources/default_app.asar`, type: 'file', mode: 0o644 }], root).ok, false);
+
+  const nonExec = goodEntries.map((e) => (e.name === `${root}/mini-drifters` ? { ...e, mode: 0o644 } : e));
+  assert.equal(policy.validateTarEntries(nonExec, root).ok, false);
+});
+
+test('desktop metadata, pinned Electron runtime, POSIX scripts and main.cjs security invariants hold', () => {
+  const rootPkg = JSON.parse(readFileSync(join(REPO_ROOT, 'package.json'), 'utf8'));
+  const desktopPkg = JSON.parse(readFileSync(join(DESKTOP_ROOT, 'package.json'), 'utf8'));
+  assert.equal(desktopPkg.version, rootPkg.version);
+  assert.equal(desktopPkg.dependencies, undefined);
+  assert.equal(desktopPkg.devDependencies, undefined);
+
+  const runtime = JSON.parse(readFileSync(join(DESKTOP_ROOT, 'electron-runtime.json'), 'utf8'));
+  assert.match(runtime.electronVersion, /^\d+\.\d+\.\d+$/);
+  assert.match(runtime.releases['linux-x64'].sha256, /^[0-9a-f]{64}$/);
+  assert.match(runtime.releases['win32-x64'].sha256, /^[0-9a-f]{64}$/);
+
+  for (const rel of [
+    'linux/mini-drifters',
+    'linux/install.sh',
+    'linux/install-desktop-entry.sh',
+    'linux/uninstall.sh',
+    'scripts/verify-linux-package.sh',
+  ]) {
+    const raw = readFileSync(join(DESKTOP_ROOT, rel), 'utf8');
+    assert.equal(raw.includes('\r'), false, `${rel} must use LF-only line endings`);
+    assert.doesNotMatch(raw, /exec\s+.*--no-sandbox/, `${rel} must never pass --no-sandbox`);
+  }
+
+  const mainSrc = readFileSync(join(DESKTOP_ROOT, 'main.cjs'), 'utf8');
+  assert.match(mainSrc, /app\.enableSandbox\(\)/);
+  assert.match(mainSrc, /sandbox:\s*true/);
+  assert.match(mainSrc, /contextIsolation:\s*true/);
+  assert.match(mainSrc, /nodeIntegration:\s*false/);
+  assert.match(mainSrc, /web-contents-created/);
+  assert.match(mainSrc, /powerMonitor/);
+  assert.match(mainSrc, /flushStorageData/);
+  assert.doesNotMatch(mainSrc, /no-sandbox/i);
+  assert.doesNotMatch(mainSrc, /preload\s*:/);
+});
+
+test('application icons and Steam library artwork exist with exact dimensions and valid formats', () => {
+  const expected = [
+    ['assets/icons/mini-drifters-512.png', 512, 512],
+    ['assets/icons/mini-drifters-256.png', 256, 256],
+    ['assets/steam-artwork/icon-256x256.png', 256, 256],
+    ['assets/steam-artwork/cover-portrait-600x900.png', 600, 900],
+    ['assets/steam-artwork/cover-landscape-920x430.png', 920, 430],
+    ['assets/steam-artwork/hero-3840x1240.png', 3840, 1240],
+    ['assets/steam-artwork/logo-1280x720.png', 1280, 720],
+  ];
+  for (const [rel, width, height] of expected) {
+    const full = join(DESKTOP_ROOT, rel);
+    assert.ok(existsSync(full), `Missing artwork asset desktop/${rel}`);
+    const hdr = readPngHeader(full);
+    assert.equal(hdr.width, width, `${rel} width`);
+    assert.equal(hdr.height, height, `${rel} height`);
+    if (rel.endsWith('logo-1280x720.png')) {
+      assert.equal(hdr.colorType, 6, 'Transparent Steam logo must be RGBA PNG (colorType 6)');
+    }
+  }
+  assert.ok(existsSync(join(DESKTOP_ROOT, 'assets/steam-artwork/README.txt')));
+});
+
+test('third-party license inventory covers Mini Drifters, audio terms, Electron, Chromium and Node', () => {
+  const licPath = join(DESKTOP_ROOT, 'THIRD-PARTY-LICENSES.md');
+  assert.ok(existsSync(licPath), 'desktop/THIRD-PARTY-LICENSES.md must exist');
+  const text = readFileSync(licPath, 'utf8');
+  const runtime = JSON.parse(readFileSync(join(DESKTOP_ROOT, 'electron-runtime.json'), 'utf8'));
+  assert.ok(text.includes(`v${runtime.electronVersion}`), 'must record exact Electron version');
+  assert.ok(text.includes(runtime.chromiumVersion), 'must record exact Chromium version');
+  assert.ok(text.includes(runtime.releases['linux-x64'].sha256), 'must record pinned Electron SHA-256');
+  assert.match(text, /NOT MIT and NOT CC0/i);
+  assert.match(text, /CC0 1\.0/);
+  assert.match(text, /Apache License 2\.0/);
+  assert.match(text, /LICENSES\.chromium\.html/);
+});
+
+test('standalone CI workflow isolates packaging from docs/research and never auto-publishes releases', () => {
+  const wfPath = join(REPO_ROOT, '.github/workflows/standalone-linux.yml');
+  assert.ok(existsSync(wfPath), 'standalone-linux.yml must exist');
+  const wf = readFileSync(wfPath, 'utf8').replace(/\r\n/g, '\n');
+
+  assert.match(wf, /^permissions:\n {2}contents: read\n/m);
+  assert.match(wf, /stage_draft_release:/);
+  assert.match(wf, /if: github\.event_name == 'workflow_dispatch' && inputs\.stage_draft_release == true/);
+  assert.match(wf, /--draft/);
+  assert.match(wf, /refusing to modify published release assets/i);
+  assert.doesNotMatch(wf, /research\/\*\*/);
+  assert.doesNotMatch(wf, /docs\/\*\*/);
+  assert.doesNotMatch(wf, /actions\/deploy-pages/);
+});
