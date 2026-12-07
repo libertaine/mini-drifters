@@ -76,6 +76,7 @@ with tarfile.open(tar_path, 'r:gz') as tf:
         assert not m.issym(), f'unexpected symlink in archive: {m.name} -> {m.linkname}'
         assert not m.islnk(), f'unexpected hardlink in archive: {m.name} -> {m.linkname}'
         assert m.isreg() or m.isdir(), f'unsupported special tar member type ({m.type}): {m.name}'
+        assert not m.mode & 0o7022, f'privileged or group/world-writable mode: {m.name} ({m.mode:o})'
     assert len(roots) == 1, f'expected 1 top-level root dir, got {roots}'
     print(f'Archive security audit passed: {len(members)} unique regular/dir entries under single root "{next(iter(roots))}"')
 PY
@@ -244,7 +245,9 @@ test ! -e "$FAKE_HOME/.config/mini-drifters"
 echo "Explicit --purge-saves removed app and save data cleanly."
 
 echo "=== 7. Native Linux binary execution check ==="
+HOSTED=false
 if [[ "${GITHUB_ACTIONS:-}" == true && "${RUNNER_ENVIRONMENT:-}" == github-hosted ]]; then
+  HOSTED=true
   echo "=== Hosted namespace diagnostics (read-only) ==="
   started="$(date -u '+%Y-%m-%d %H:%M:%S UTC')"
   hosted_diagnostics_cleanup() {
@@ -282,15 +285,49 @@ if [[ "${GITHUB_ACTIONS:-}" == true && "${RUNNER_ENVIRONMENT:-}" == github-hoste
   done
 fi
 if [ -z "$MISSING_LIBS" ]; then
+  if [ "$(id -u)" -eq 0 ]; then
+    echo "FAIL: Electron runtime verification requires an unprivileged user." >&2
+    exit 1
+  fi
   echo "All Linux shared libraries satisfied — running native Linux binary checks!"
-  "$APP_DIR/mini-drifters" --version
-  "$APP_DIR/mini-drifters" --help >/dev/null
-  "$APP_DIR/mini-drifters" --verify-assets >/dev/null
-  echo "Testing rootless network-disabled namespace (unshare -Urn)..."
-  unshare -Urn "$APP_DIR/mini-drifters" --version
-  unshare -Urn "$APP_DIR/mini-drifters" --verify-assets >/dev/null
+  LAUNCHER="$APP_DIR/mini-drifters"
+  run_env "$LAUNCHER" --version
+  run_env "$LAUNCHER" --help >/dev/null
+  run_env "$LAUNCHER" --verify-assets >/dev/null
+  RENDERER_CHECK="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)/verify-linux-renderer.py"
+  if "$HOSTED"; then
+    echo "=== Hosted renderer sandbox check ==="
+    run_env xvfb-run -a python3 "$RENDERER_CHECK" "$LAUNCHER" "$WORKDIR/connected-profile"
+  fi
+  echo "=== Sandboxed Electron in a rootless network-disabled namespace ==="
+  # An identity mapping preserves the non-root UID seen by Electron.
+  run_env unshare --map-current-user --net -- bash -euo pipefail -c '
+    launcher=$1
+    runner_uid=$2
+    host_netns=$3
+    test "$(id -u)" = "$runner_uid"
+    test "$runner_uid" != 0
+    netns="$(readlink /proc/self/ns/net)"
+    test "$netns" != "$host_netns"
+    printf "Host network namespace %s | isolated %s | UID %s\n" "$host_netns" "$netns" "$runner_uid"
+    ip -brief link show
+    test "$(ip -o link show | cut -d: -f2 | xargs)" = lo
+    test -z "$(ip -o link show up)"
+    test -z "$(ip -4 route show table all)"
+    test -z "$(ip -6 route show table all)"
+    "$launcher" --version
+    "$launcher" --verify-assets >/dev/null
+    if "$4"; then
+      xvfb-run -a python3 "$5" "$launcher" "$6"
+    fi
+  ' verify-offline "$LAUNCHER" "$(id -u)" "$(readlink /proc/self/ns/net)" "$HOSTED" "$RENDERER_CHECK" "$WORKDIR/offline-profile"
+  echo "OFFLINE_NAMESPACE_PASS"
   echo "NATIVE_LINUX_BINARY_EXECUTED=true"
 else
+  if "$HOSTED"; then
+    echo "FAIL: hosted qualification requires all Electron shared libraries." >&2
+    exit 1
+  fi
   echo "Host Linux environment lacks shared libraries required to execute Electron ELF binary directly:"
   printf '%s\n' "$MISSING_LIBS"
   echo "NATIVE_LINUX_BINARY_EXECUTED=false"

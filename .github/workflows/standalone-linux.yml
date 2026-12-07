@@ -7,7 +7,8 @@ name: Standalone Linux x64 Package
 # - Top-level and job permissions are strictly `contents: read`. This workflow
 #   NEVER creates, updates, uploads to, or publishes GitHub Releases or Pages.
 # - Research and documentation-only changes do NOT trigger this workflow.
-# - All actions are pinned by full commit SHA and runner OS is pinned to ubuntu-24.04.
+# - All actions are pinned by full commit SHA. Use the sandbox-capable GitHub
+#   Ubuntu 22.04 image for native portable executable verification.
 # - Draft-release promotion is isolated in `.github/workflows/stage-standalone-release.yml`
 #   and promotes the exact digest-verified artifact from a passing run of this workflow
 #   without rebuilding.
@@ -51,7 +52,7 @@ concurrency:
 
 jobs:
   package-linux-x64:
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-22.04
     timeout-minutes: 20
     permissions:
       contents: read
@@ -67,6 +68,9 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '24'
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
       - name: Verify version metadata and runner provenance
         id: meta
         run: |
