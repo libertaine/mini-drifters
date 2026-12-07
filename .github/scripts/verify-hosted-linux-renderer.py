@@ -168,12 +168,16 @@ def main():
                 time.sleep(0.25)
             if not verified:
                 raise SystemExit("Timed out waiting for the packaged graphical renderer")
-            # Confirm renderer remains stable briefly before graceful shutdown.
-            time.sleep(1)
-            if app.poll() is not None:
-                raise SystemExit(
-                    f"Packaged Electron exited unexpectedly after renderer verification: rc={app.returncode}"
-                )
+            # Allow initial app://mini-drifters/index.html loadURL() and software-GL startup
+            # to settle cleanly before graceful SIGTERM so shutdown exits with code 0.
+            settle_deadline = time.monotonic() + 6
+            while time.monotonic() < settle_deadline:
+                if app.poll() is not None:
+                    raise SystemExit(
+                        f"Packaged Electron exited unexpectedly after renderer verification: rc={app.returncode}"
+                    )
+                time.sleep(0.25)
+            assert check_renderer(app, launcher, expected_profile), "sandboxed renderer vanished during settle window"
         finally:
             if app.poll() is None:
                 app.terminate()
