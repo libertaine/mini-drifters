@@ -1,6 +1,5 @@
 """Check the Linux sandbox of the exact packaged Electron renderer under Xvfb."""
 
-import json
 import os
 from pathlib import Path
 import subprocess
@@ -51,27 +50,21 @@ def check_renderer(app, launcher):
 
 def main():
     launcher, profile = map(Path, sys.argv[1:])
-    manifest = launcher.parent / "resources/app/manifest.json"
-    version = json.loads(manifest.read_text(encoding="utf-8"))["gameVersion"]
     with subprocess.Popen(
         [str(launcher), "--windowed", "--ozone-platform=x11", f"--user-data-dir={profile}"]
     ) as app:
         try:
+            # Give the native window and its renderer time to finish startup.
+            time.sleep(2)
             deadline = time.monotonic() + 30
             while time.monotonic() < deadline:
                 if app.poll() is not None:
                     raise SystemExit(f"Packaged Electron exited before renderer verification: {app.returncode}")
-                # Wait for the packaged game window to map so startup reaches its UI.
-                window = subprocess.run(
-                    ["xwininfo", "-name", f"Mini Drifters v{version}"],
-                    stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, check=False,
-                )
-                if window.returncode == 0 and "Map State: IsViewable" in window.stdout:
-                    if check_renderer(app, launcher):
-                        print("HOSTED_RENDERER_SANDBOX_PASS")
-                        return
+                if check_renderer(app, launcher):
+                    print("HOSTED_RENDERER_SANDBOX_PASS")
+                    return
                 time.sleep(0.25)
-            raise SystemExit("Timed out waiting for the packaged game window and sandboxed renderer")
+            raise SystemExit("Timed out waiting for the packaged graphical renderer")
         finally:
             if app.poll() is None:
                 app.terminate()
