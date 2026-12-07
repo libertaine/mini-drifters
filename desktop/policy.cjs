@@ -118,6 +118,8 @@ const TOUR_KEY_VEHICLES = Object.freeze({
 const SAVE_KEY_SET = new Set(SAVE_KEY_ALLOWLIST);
 const FORBIDDEN_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
 const SAVE_BUNDLE_FORMAT = 'mini-drifters-saves-v1';
+const SAVE_JOURNAL_FORMAT = 'mini-drifters-save-journal-v1';
+const ALLOWED_JOURNAL_TOP_KEYS = new Set(['format', 'startedAt', 'keys', 'preImage']);
 const MAX_SAVE_BUNDLE_BYTES = 16 * 1024 * 1024; // 16 MiB
 const MAX_SAVE_VALUE_BYTES = 6 * 1024 * 1024;   // 6 MiB per key
 const MAX_GHOST_STORE_CHARS = 2_500_000;
@@ -1564,9 +1566,104 @@ function applyTransactionalStorageWrites(storage, writes) {
   }
 }
 
-function restoreStorageFromPreImage(storage, preImage) {
-  const entries = Object.entries(preImage);
+function validateSaveImportJournal(journal) {
   const errors = [];
+  if (!isPlainObject(journal)) {
+    return { ok: false, errors: ['Save import recovery journal must be a plain JSON object'] };
+  }
+  for (const topKey of Object.keys(journal)) {
+    if (!ALLOWED_JOURNAL_TOP_KEYS.has(topKey)) {
+      errors.push(`Unexpected save journal property: ${topKey}`);
+    }
+  }
+  if (journal.format !== SAVE_JOURNAL_FORMAT) {
+    errors.push(`Unsupported save journal format: ${String(journal.format)} (expected ${SAVE_JOURNAL_FORMAT})`);
+  }
+  if (Object.prototype.hasOwnProperty.call(journal, 'startedAt')) {
+    if (typeof journal.startedAt !== 'string' || journal.startedAt.trim().length === 0) {
+      errors.push('Save journal "startedAt" must be a non-empty string');
+    }
+  }
+  if (!isPlainObject(journal.preImage)) {
+    errors.push('Save journal "preImage" must be a plain object');
+    return { ok: false, errors };
+  }
+
+  const preKeys = Object.keys(journal.preImage);
+  if (preKeys.length === 0) {
+    errors.push('Save journal "preImage" must contain at least one key');
+    return { ok: false, errors };
+  }
+
+  if (Object.prototype.hasOwnProperty.call(journal, 'keys')) {
+    if (!Array.isArray(journal.keys) || journal.keys.length === 0) {
+      errors.push('Save journal "keys" must be a non-empty array when present');
+    } else {
+      const seenKeys = new Set();
+      for (const k of journal.keys) {
+        if (typeof k !== 'string' || FORBIDDEN_KEYS.has(k) || !SAVE_KEY_SET.has(k)) {
+          errors.push(`Invalid save journal key entry: ${String(k)}`);
+        } else if (seenKeys.has(k)) {
+          errors.push(`Duplicate save journal key entry: ${k}`);
+        } else {
+          seenKeys.add(k);
+        }
+      }
+      if (seenKeys.size !== preKeys.length || preKeys.some((k) => !seenKeys.has(k))) {
+        errors.push('Save journal "keys" must exactly match the keys in "preImage"');
+      }
+    }
+  }
+
+  let totalValueBytes = 0;
+  for (const k of preKeys) {
+    if (FORBIDDEN_KEYS.has(k) || !SAVE_KEY_SET.has(k)) {
+      errors.push(`Disallowed save journal key: ${k}`);
+      continue;
+    }
+    const v = journal.preImage[k];
+    if (v === null) continue;
+    if (typeof v !== 'string') {
+      errors.push(`Save journal preImage value for ${k} must be a string or null`);
+      continue;
+    }
+    const valueBytes = Buffer.byteLength(v, 'utf8');
+    totalValueBytes += valueBytes;
+    if (valueBytes > MAX_SAVE_VALUE_BYTES) {
+      errors.push(`Save journal value for ${k} exceeds maximum size (${MAX_SAVE_VALUE_BYTES} bytes)`);
+      continue;
+    }
+    if (Object.prototype.hasOwnProperty.call(SCALAR_SAVE_KEYS, k)) {
+      if (!SCALAR_SAVE_KEYS[k].includes(v)) {
+        errors.push(`Invalid save journal value for ${k}: ${JSON.stringify(v)}`);
+      }
+    } else {
+      validateStructuredSaveValue(k, v, errors);
+    }
+  }
+  if (totalValueBytes > MAX_SAVE_BUNDLE_BYTES) {
+    errors.push(`Total save journal payload exceeds maximum size (${MAX_SAVE_BUNDLE_BYTES} bytes)`);
+  }
+  return { ok: errors.length === 0, errors };
+}
+
+function restoreStorageFromPreImage(storage, preImage) {
+  if (!preImage || typeof preImage !== 'object' || Array.isArray(preImage)) {
+    return { ok: false, errors: ['preImage must be a plain object'] };
+  }
+  const entries = Object.entries(preImage);
+  if (entries.length === 0) {
+    return { ok: false, errors: ['preImage must not be empty'] };
+  }
+  const errors = [];
+  for (const [k, v] of entries) {
+    if (v !== null && typeof v !== 'string') {
+      errors.push(`${k}: invalid preImage value type (${typeof v})`);
+    }
+  }
+  if (errors.length > 0) {
+    return { ok: false, errors };
+  }
   for (const [k, v] of entries) {
     if (v === null) {
       try {
@@ -1723,6 +1820,7 @@ module.exports = {
   SCALAR_SAVE_KEYS,
   SAVE_KEY_SET,
   SAVE_BUNDLE_FORMAT,
+  SAVE_JOURNAL_FORMAT,
   MAX_SAVE_BUNDLE_BYTES,
   MAX_SAVE_VALUE_BYTES,
   DISALLOWED_CHROMIUM_SWITCHES,
@@ -1740,6 +1838,7 @@ module.exports = {
   verifyAssetManifest,
   createSaveBundle,
   validateSaveBundle,
+  validateSaveImportJournal,
   planSaveImport,
   applyTransactionalStorageWrites,
   restoreStorageFromPreImage,

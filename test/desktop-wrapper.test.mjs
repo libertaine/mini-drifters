@@ -347,6 +347,11 @@ test('desktop metadata, pinned Electron runtime, POSIX scripts and main.cjs secu
   assert.match(mainSrc, /powerMonitor/);
   assert.match(mainSrc, /flushStorageData/);
   assert.match(mainSrc, /recoverPendingSaveJournalIfPresent/);
+  assert.match(mainSrc, /validateSaveImportJournal/);
+  assert.match(mainSrc, /shutdownGracefully/);
+  assert.match(mainSrc, /releaseSingleInstanceLock/);
+  assert.match(mainSrc, /app\.on\('will-quit'/);
+  assert.match(mainSrc, /\}\)\.catch\(\(error\)/);
   assert.match(mainSrc, /writeFileAtomically/);
   assert.doesNotMatch(mainSrc, /no-sandbox/i);
   assert.doesNotMatch(mainSrc, /preload\s*:/);
@@ -454,5 +459,101 @@ test('draft-release staging workflow enforces environment approval, exact SHA/di
   assert.ok(uses.length >= 3);
   for (const ref of uses) {
     assert.match(ref, /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+@[0-9a-f]{40}$/, `unpinned action reference: ${ref}`);
+  }
+  assert.match(wf, /release not found\|HTTP 404/, 'must distinguish HTTP 404 from transient gh release view API errors');
+});
+
+test('standalone qualification upload and draft-staging download obey exact flat artifact LCA contract', () => {
+  const qualWf = readFileSync(join(REPO_ROOT, '.github/workflows/standalone-linux.yml'), 'utf8').replace(/\r\n/g, '\n');
+  const stageWf = readFileSync(join(REPO_ROOT, '.github/workflows/stage-standalone-release.yml'), 'utf8').replace(/\r\n/g, '\n');
+  const pkgVer = JSON.parse(readFileSync(join(REPO_ROOT, 'package.json'), 'utf8')).version;
+
+  // Verify the exact actions/upload-artifact v7.0.2 commit SHA (not the typo'd f4646cd9 digest).
+  assert.match(qualWf, /uses:\s*actions\/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9\b/);
+  assert.doesNotMatch(qualWf, /cf430e030ddbb5b0abf93d22962f4752f4646cd9/);
+
+  // Extract upload-artifact path input and download-artifact path input directly from YAML.
+  const uploadBlock = qualWf.slice(qualWf.indexOf('uses: actions/upload-artifact@'));
+  const uploadPathMatch = /path:\s*([^\n]+)\n/.exec(uploadBlock);
+  assert.ok(uploadPathMatch, 'upload-artifact must specify a single-line assembled directory path');
+  const uploadPath = uploadPathMatch[1].trim();
+  assert.notEqual(uploadPath, '|', 'upload-artifact must upload a single assembled directory rather than multi-directory paths');
+  assert.equal(uploadPath, 'dist/standalone-artifact');
+
+  const downloadBlock = stageWf.slice(stageWf.indexOf('uses: actions/download-artifact@'));
+  const downloadPathMatch = /path:\s*([^\n]+)\n/.exec(downloadBlock);
+  assert.ok(downloadPathMatch);
+  const downloadPath = downloadPathMatch[1].trim();
+  assert.equal(downloadPath, 'staged-release');
+
+  // Replicate actions/upload-artifact@v7.0.2 src/shared/search.ts LCA/rootDirectory resolution
+  // over an actual assembled temporary workspace and verify every path consumed by stage-standalone-release.yml.
+  const expectedFiles = [
+    `mini-drifters-v${pkgVer}-linux-x64.tar.gz`,
+    `mini-drifters-v${pkgVer}-linux-x64.tar.gz.sha256`,
+    `mini-drifters-v${pkgVer}-linux-x64.manifest.json`,
+    'runner-provenance.json',
+    'THIRD-PARTY-LICENSES.md',
+  ];
+
+  const computeUploadArchiveEntries = (workspaceRoot, searchPaths) => {
+    const absPaths = searchPaths.map((p) => join(workspaceRoot, p));
+    const normSplit = (p) => p.replace(/\\/g, '/').replace(/\/+$/, '').split('/');
+    let rootDir;
+    if (absPaths.length > 1) {
+      const splits = absPaths.map(normSplit);
+      const minLen = Math.min(...splits.map((s) => s.length));
+      const common = [];
+      for (let i = 0; i < minLen; i += 1) {
+        if (splits.every((s) => s[i] === splits[0][i])) common.push(splits[0][i]);
+        else break;
+      }
+      rootDir = common.join('/');
+    } else {
+      rootDir = absPaths[0].replace(/\\/g, '/').replace(/\/+$/, '');
+    }
+    const entries = [];
+    for (const relFile of expectedFiles) {
+      const full = join(workspaceRoot, uploadPath, relFile).replace(/\\/g, '/');
+      entries.push(full.slice(rootDir.length + 1));
+    }
+    return { rootDir, entries: entries.sort() };
+  };
+
+  const simWs = mkdtempSync(join(tmpdir(), 'md-artifact-contract-'));
+  try {
+    const assembledDir = join(simWs, uploadPath);
+    mkdirSync(assembledDir, { recursive: true });
+    for (const f of expectedFiles) writeFileSync(join(assembledDir, f), `fixture:${f}\n`, 'utf8');
+
+    const { entries } = computeUploadArchiveEntries(simWs, [uploadPath]);
+    assert.deepEqual(entries, [...expectedFiles].sort(), 'single assembled directory must yield flat root entries');
+
+    // Simulate download-artifact extracting into `staged-release` and verify every path expected by stage-standalone-release.yml.
+    const stagedDir = join(simWs, downloadPath);
+    mkdirSync(stagedDir, { recursive: true });
+    for (const rel of entries) {
+      writeFileSync(join(stagedDir, rel), readFileSync(join(assembledDir, rel)));
+    }
+    for (const rel of expectedFiles) {
+      assert.ok(existsSync(join(stagedDir, rel)), `downloaded staged-release missing ${rel}`);
+      assert.ok(stageWf.includes(`staged-release/${rel.replace(pkgVer, '${VER}')}`), `staging workflow must reference staged-release/${rel}`);
+    }
+
+    // Negative control: confirm old multi-path R3C layout (dist/standalone/* + desktop/THIRD-PARTY-LICENSES.md)
+    // produces repository-root LCA (non-flat paths), proving this contract test catches R3CV-01!
+    const oldMulti = [
+      `dist/standalone/mini-drifters-v${pkgVer}-linux-x64.tar.gz`,
+      'desktop/THIRD-PARTY-LICENSES.md',
+    ].map((p) => join(simWs, p).replace(/\\/g, '/').split('/'));
+    const minLen = Math.min(...oldMulti.map((s) => s.length));
+    const common = [];
+    for (let i = 0; i < minLen; i += 1) {
+      if (oldMulti.every((s) => s[i] === oldMulti[0][i])) common.push(oldMulti[0][i]);
+      else break;
+    }
+    assert.equal(common.join('/'), simWs.replace(/\\/g, '/'), 'multi-directory R3C upload paths had workspace-root LCA, breaking flat downloads');
+  } finally {
+    rmSync(simWs, { recursive: true, force: true });
   }
 });

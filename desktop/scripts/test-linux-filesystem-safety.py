@@ -369,6 +369,217 @@ def launcher_rejects_disallowed_flags_and_scrubs_env(s):
     s.assert_sentinels_intact()
 
 
+# --- R3D-3, R3D-4 & R3D-6 regression scenarios (lock ordering, empty-dir recovery, post-interruption uninstall, literal process match) ---
+
+def uninstall_with_active_lock_preserves_desktop_and_app(s):
+    s.install_marked_working()
+    sleeper = subprocess.Popen(["sleep", "30"])
+    try:
+        lock = s.target.parent / ".MiniDrifters.lock"
+        lock.mkdir()
+        (lock / "pid").write_text(f"{sleeper.pid}\n")
+        rc, out = s.run(s.target / "uninstall.sh")
+        assert rc != 0, f"expected active lock refusal, got rc=0 out={out}"
+        assert s.desktop.is_file() and s.icon256.is_file() and s.icon512.is_file(), "desktop entry/icons must remain intact on active lock refusal"
+        assert s.target.is_dir() and s.old_marker.is_file(), "app install must remain intact"
+        assert lock.is_dir() and (lock / "pid").read_text().strip() == str(sleeper.pid), "active lock must not be deleted"
+        s.assert_sentinels_intact()
+    finally:
+        sleeper.terminate()
+        sleeper.wait()
+
+
+def uninstall_with_stale_lock_recovers_and_removes_cleanly(s):
+    s.install_marked_working()
+    s.old_marker.unlink()
+    lock = s.target.parent / ".MiniDrifters.lock"
+    lock.mkdir()
+    (lock / "pid").write_text("999999\n")
+    rc, out = s.run(s.target / "uninstall.sh")
+    assert rc == 0, f"expected stale lock recovery to succeed: rc={rc} out={out}"
+    assert not s.target.exists() and not s.desktop.exists() and not lock.exists()
+    s.assert_sentinels_intact()
+
+
+def uninstall_with_malformed_and_symlink_lock_preserves_desktop(s):
+    s.install_marked_working()
+    lock = s.target.parent / ".MiniDrifters.lock"
+    # Case 1: malformed PID inside lock dir
+    lock.mkdir()
+    (lock / "pid").write_text("not-a-pid\n")
+    rc1, _ = s.run(s.target / "uninstall.sh")
+    assert rc1 != 0 and s.desktop.is_file() and s.target.is_dir() and lock.is_dir()
+    shutil.rmtree(lock)
+    # Case 2: regular file at lock path
+    lock.write_text("stray\n")
+    rc2, _ = s.run(s.target / "uninstall.sh")
+    assert rc2 != 0 and s.desktop.is_file() and s.target.is_dir() and lock.is_file()
+    lock.unlink()
+    # Case 3: symlink at lock path
+    lock.symlink_to(s.outside_sentinel.parent, target_is_directory=True)
+    rc3, _ = s.run(s.target / "uninstall.sh")
+    assert rc3 != 0 and s.desktop.is_file() and s.target.is_dir() and lock.is_symlink()
+    lock.unlink()
+    s.assert_sentinels_intact()
+
+
+def uninstall_with_readonly_parent_preserves_desktop(s):
+    s.install_marked_working()
+    parent = s.target.parent
+    parent.chmod(0o500)
+    try:
+        rc, _ = s.run(s.target / "uninstall.sh")
+        assert rc != 0, "uninstall must fail when target parent is not writable for locking/removal"
+        assert s.desktop.is_file() and s.icon256.is_file() and s.target.is_dir()
+    finally:
+        parent.chmod(0o700)
+    s.assert_sentinels_intact()
+
+
+def uninstall_desktop_only_and_repeated_uninstall(s):
+    s.install_marked_working()
+    s.old_marker.unlink()
+    # --desktop-only removes desktop entry/icons while keeping app & saves
+    rc1, out1 = s.run(s.target / "uninstall.sh", "--desktop-only")
+    assert rc1 == 0, out1
+    assert not s.desktop.exists() and not s.icon256.exists() and s.target.is_dir()
+    # Normal uninstall removes app & preserves saves
+    rc2, out2 = s.run(s.target / "uninstall.sh")
+    assert rc2 == 0, out2
+    assert not s.target.exists()
+    # Repeated uninstall against already-absent target succeeds cleanly
+    rc3, out3 = s.run(s.package / "uninstall.sh", "--dir", s.target)
+    assert rc3 == 0, out3
+    assert not s.target.exists()
+    s.assert_sentinels_intact()
+
+
+def empty_target_interrupted_swap_recovery(s):
+    s.target.mkdir(parents=True)
+    fault = (
+        'case "$2" in */.MiniDrifters.previous.*)\n'
+        '/usr/bin/mv "$@"\nkill -KILL "$PPID"\nexit 0 ;;\nesac\nexec /usr/bin/mv "$@"'
+    )
+    rc_kill, _ = s.install(env=s.inject_tool("mv", fault))
+    assert rc_kill != 0
+    assert not s.target.exists()
+    rc_retry, out_retry = s.install()
+    assert rc_retry == 0, f"retry after interrupted empty-target install failed: rc={rc_retry} out={out_retry}"
+    assert (s.target / "mini-drifters-bin").is_file()
+    siblings = [p.name for p in s.target.parent.iterdir() if p.name.startswith(".MiniDrifters.")]
+    assert siblings == [], f"leftover siblings after empty-target recovery: {siblings}"
+    s.assert_sentinels_intact()
+
+
+def unrelated_and_untracked_empty_backup_refused(s):
+    s.target.parent.mkdir(parents=True, exist_ok=True)
+    # Case 1: untracked empty .previous.* directory with NO .txn -> must refuse (distinguish from verified empty backup)
+    stray_empty = s.target.parent / ".MiniDrifters.previous.untracked"
+    stray_empty.mkdir()
+    rc1, _ = s.install()
+    assert rc1 != 0 and stray_empty.is_dir()
+    stray_empty.rmdir()
+
+    # Case 2: non-empty unrelated .previous.* directory even WITH matching previous_kind=empty .txn -> must refuse and preserve files!
+    stray_data = s.target.parent / ".MiniDrifters.previous.unrelated"
+    stray_data.mkdir()
+    precious = stray_data / "precious.txt"
+    precious.write_text("keep me\n")
+    txn = s.target.parent / ".MiniDrifters.txn"
+    txn.write_text(f"version=1\ntarget={s.target}\nstaging={s.target.parent / '.MiniDrifters.staging.unrelated'}\nbackup={stray_data}\nprevious_kind=empty\n")
+    rc2, _ = s.install()
+    assert rc2 != 0 and precious.read_text() == "keep me\n"
+    rc3, _ = s.run(s.package / "uninstall.sh", "--dir", s.target)
+    assert rc3 != 0 and precious.read_text() == "keep me\n"
+    s.assert_sentinels_intact()
+
+
+def uninstall_after_interrupted_swap_install_and_empty_cleans_orphans(s):
+    # Subcase A: interrupted upgrade over working install with an unowned user note -> uninstall cleans ~560 MiB of orphans and preserves user note
+    s.install_marked_working()
+    fault = (
+        'case "$2" in */.MiniDrifters.previous.*)\n'
+        '/usr/bin/mv "$@"\nkill -KILL "$PPID"\nexit 0 ;;\nesac\nexec /usr/bin/mv "$@"'
+    )
+    rc_kill, _ = s.install(env=s.inject_tool("mv", fault))
+    assert rc_kill != 0 and not s.target.exists()
+    rc_un, out_un = s.run(s.package / "uninstall.sh", "--dir", s.target)
+    assert rc_un == 0, out_un
+    orphans = [p.name for p in s.target.parent.iterdir() if p.name.startswith(".MiniDrifters.")]
+    assert orphans == [], f"orphans left after post-interruption uninstall: {orphans}"
+    assert not s.desktop.exists()
+    assert s.old_marker.read_text() == "working previous version\n", "unowned user file from previous install must be preserved"
+    assert not (s.target / "mini-drifters-bin").exists()
+
+    # Subcase B: interrupted fresh install over pre-existing empty dir -> uninstall cleans empty backup, staging, txn, lock completely
+    empty_t = s.home / "Applications/MiniDriftersEmpty"
+    empty_t.mkdir(parents=True)
+    fault_empty = (
+        'case "$2" in */.MiniDriftersEmpty.previous.*)\n'
+        '/usr/bin/mv "$@"\nkill -KILL "$PPID"\nexit 0 ;;\nesac\nexec /usr/bin/mv "$@"'
+    )
+    rc_k2, _ = s.install("--dir", empty_t, env=s.inject_tool("mv", fault_empty))
+    assert rc_k2 != 0 and not empty_t.exists()
+    rc_u2, out_u2 = s.run(s.package / "uninstall.sh", "--dir", empty_t)
+    assert rc_u2 == 0, out_u2
+    orphans2 = [p.name for p in empty_t.parent.iterdir() if p.name.startswith(".MiniDriftersEmpty.")]
+    assert orphans2 == [], f"orphans left after empty-target interrupted uninstall: {orphans2}"
+    s.assert_sentinels_intact()
+
+
+def uninstall_refuses_unsafe_or_ambiguous_interrupted_state(s):
+    s.install_marked_working()
+    # Plant two ambiguous backup dirs and verify uninstall refuses BEFORE deleting desktop entry or app
+    b1 = s.target.parent / ".MiniDrifters.previous.one"
+    b2 = s.target.parent / ".MiniDrifters.previous.two"
+    b1.mkdir()
+    b2.mkdir()
+    rc1, _ = s.run(s.target / "uninstall.sh")
+    assert rc1 != 0 and s.desktop.is_file() and s.target.is_dir()
+    b1.rmdir()
+    b2.rmdir()
+
+    # Plant an unrelated non-empty .staging.* directory with no .txn -> must refuse BEFORE deleting desktop entry or app
+    bad_stage = s.target.parent / ".MiniDrifters.staging.foreign"
+    bad_stage.mkdir()
+    keep = bad_stage / "user-stuff.txt"
+    keep.write_text("unrelated\n")
+    rc2, _ = s.run(s.target / "uninstall.sh")
+    assert rc2 != 0 and s.desktop.is_file() and s.target.is_dir() and keep.read_text() == "unrelated\n"
+    s.assert_sentinels_intact()
+
+
+def regex_metachar_path_running_process_blocked(s):
+    weird = s.home / "Games/Mini.Drifters+[v0.12.0]"
+    rc1, out1 = s.install("--dir", weird)
+    assert rc1 == 0, out1
+    # Spawn a harmless sleeper whose argv0 is literally `<weird>/mini-drifters-bin` to verify literal process detection!
+    sleeper = subprocess.Popen(
+        ["sleep", "30"],
+        executable=shutil.which("sleep"),
+    )
+    # Use python3 exec/argv0 override or a tiny wrapper script named mini-drifters-bin? Even simpler: pass weird/mini-drifters-bin as an arg!
+    sleeper.terminate()
+    sleeper.wait()
+    fake_proc = subprocess.Popen([shutil.which("sh"), "-c", "sleep 30", f"{weird}/mini-drifters-bin"])
+    try:
+        rc_up, out_up = s.install("--dir", weird)
+        assert rc_up != 0 and "appears to be running" in out_up, f"upgrade must detect running process with regex metacharacters: rc={rc_up} out={out_up}"
+        rc_un, out_un = s.run(weird / "uninstall.sh")
+        assert rc_un != 0 and "appears to be running" in out_un, f"uninstall must detect running process with regex metacharacters: rc={rc_un} out={out_un}"
+        assert s.desktop.is_file() and weird.is_dir()
+    finally:
+        fake_proc.terminate()
+        fake_proc.wait()
+    # Once process stops, upgrade and uninstall both succeed cleanly
+    rc_up2, out_up2 = s.install("--dir", weird)
+    assert rc_up2 == 0, out_up2
+    rc_un2, out_un2 = s.run(weird / "uninstall.sh")
+    assert rc_un2 == 0, out_un2
+    assert not weird.exists()
+    s.assert_sentinels_intact()
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("archive", type=pathlib.Path)
@@ -410,6 +621,16 @@ def main():
             fault_cleanup_failure_non_destructive,
             second_install_uninstall_preserves_first_desktop_entry,
             launcher_rejects_disallowed_flags_and_scrubs_env,
+            uninstall_with_active_lock_preserves_desktop_and_app,
+            uninstall_with_stale_lock_recovers_and_removes_cleanly,
+            uninstall_with_malformed_and_symlink_lock_preserves_desktop,
+            uninstall_with_readonly_parent_preserves_desktop,
+            uninstall_desktop_only_and_repeated_uninstall,
+            empty_target_interrupted_swap_recovery,
+            unrelated_and_untracked_empty_backup_refused,
+            uninstall_after_interrupted_swap_install_and_empty_cleans_orphans,
+            uninstall_refuses_unsafe_or_ambiguous_interrupted_state,
+            regex_metachar_path_running_process_blocked,
         )
         results = []
         for fn in cases:

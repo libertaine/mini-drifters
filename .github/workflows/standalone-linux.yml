@@ -123,15 +123,47 @@ jobs:
           python3 desktop/scripts/test-linux-filesystem-safety.py \
             --expected-sha256 "${{ steps.build.outputs.archive_sha256 }}" \
             "dist/standalone/${{ steps.meta.outputs.archive_name }}"
+      - name: Assemble flat qualification artifact directory
+        env:
+          VER: ${{ steps.meta.outputs.version }}
+          ARCHIVE_NAME: ${{ steps.meta.outputs.archive_name }}
+          ARCHIVE_SHA: ${{ steps.build.outputs.archive_sha256 }}
+        run: |
+          set -euo pipefail
+          STAGE_DIR="dist/standalone-artifact"
+          rm -rf "$STAGE_DIR"
+          mkdir -p "$STAGE_DIR"
+          cp "dist/standalone/${ARCHIVE_NAME}" "$STAGE_DIR/${ARCHIVE_NAME}"
+          cp "dist/standalone/${ARCHIVE_NAME}.sha256" "$STAGE_DIR/${ARCHIVE_NAME}.sha256"
+          cp "dist/standalone/mini-drifters-v${VER}-linux-x64.manifest.json" "$STAGE_DIR/mini-drifters-v${VER}-linux-x64.manifest.json"
+          cp "dist/standalone/runner-provenance.json" "$STAGE_DIR/runner-provenance.json"
+          cp "desktop/THIRD-PARTY-LICENSES.md" "$STAGE_DIR/THIRD-PARTY-LICENSES.md"
+          (cd "$STAGE_DIR" && sha256sum -c "${ARCHIVE_NAME}.sha256")
+          python3 - "$STAGE_DIR" "$VER" "$ARCHIVE_SHA" <<'PY'
+          import hashlib, os, sys
+          stage_dir, ver, expected_sha = sys.argv[1:4]
+          expected = sorted([
+              f"mini-drifters-v{ver}-linux-x64.tar.gz",
+              f"mini-drifters-v{ver}-linux-x64.tar.gz.sha256",
+              f"mini-drifters-v{ver}-linux-x64.manifest.json",
+              "runner-provenance.json",
+              "THIRD-PARTY-LICENSES.md",
+          ])
+          actual = sorted(os.listdir(stage_dir))
+          assert actual == expected, f"Artifact inventory mismatch: actual={actual} expected={expected}"
+          for name in actual:
+              p = os.path.join(stage_dir, name)
+              assert os.path.isfile(p) and not os.path.islink(p), f"Non-regular or symlinked artifact member: {name}"
+          tar_path = os.path.join(stage_dir, f"mini-drifters-v{ver}-linux-x64.tar.gz")
+          with open(tar_path, "rb") as f:
+              actual_sha = hashlib.file_digest(f, "sha256").hexdigest()
+          assert actual_sha == expected_sha, f"Assembled archive SHA mismatch: {actual_sha} != {expected_sha}"
+          print(f"Verified flat artifact directory ({len(actual)} files): {', '.join(actual)}")
+          PY
       - name: Upload standalone qualification artifacts
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: mini-drifters-v${{ steps.meta.outputs.version }}-linux-x64
-          path: |
-            dist/standalone/mini-drifters-v${{ steps.meta.outputs.version }}-linux-x64.tar.gz
-            dist/standalone/mini-drifters-v${{ steps.meta.outputs.version }}-linux-x64.tar.gz.sha256
-            dist/standalone/mini-drifters-v${{ steps.meta.outputs.version }}-linux-x64.manifest.json
-            dist/standalone/runner-provenance.json
-            desktop/THIRD-PARTY-LICENSES.md
+          path: dist/standalone-artifact
           retention-days: 14
           if-no-files-found: error

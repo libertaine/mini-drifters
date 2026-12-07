@@ -3,7 +3,7 @@
 // Runs against the isolated Windows Electron test harness using disposable profiles.
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
@@ -456,6 +456,122 @@ try {
       return exported.keys;
     });
   }
+
+  // 10. R3D-2: Active, stale, malformed, and inaccessible/non-regular transfer lock conditions
+  await check('transfer lock handles active, stale, malformed, and inaccessible lock cleanly without hanging', () => {
+    const profile = join(tempRoot, 'r3d-transfer-locks');
+    const initial = { 'mini-drifters-sound': 'off', 'mini-drifters-vehicle': 'street' };
+    assert.equal(importSaves(profile, 'r3d-lk-init', policy.createSaveBundle(initial, { gameVersion: '0.12.0' })).code, 0);
+    const lockFile = join(profile, '.mini-drifters-save-transfer.lock');
+
+    // Stale lock (dead PID) -> recovers cleanly
+    writeFileSync(lockFile, '999999\n', 'utf8');
+    assert.deepEqual(exportSaves(profile, 'r3d-lk-stale').keys, initial);
+    assert.equal(existsSync(lockFile), false, 'stale lock must be cleaned after recovery');
+
+    // Active lock (live PID) -> exits 1 promptly, preserves lock, releases single-instance lock, preserves saves
+    writeFileSync(lockFile, `${process.pid}\n`, 'utf8');
+    const t0 = Date.now();
+    const activeRes = runCli(exe, profile, `--export-saves=${join(tempRoot, 'r3d-lk-active.json')}`);
+    const elapsedMs = Date.now() - t0;
+    assert.equal(activeRes.code, 1, JSON.stringify(activeRes));
+    assert.match(activeRes.stderr, /currently in progress/i);
+    assert.ok(elapsedMs < 15000, `active lock must exit promptly, took ${elapsedMs}ms`);
+    assert.equal(readFileSync(lockFile, 'utf8').trim(), String(process.pid), 'active lock must not be removed or altered');
+    rmSync(lockFile, { force: true });
+
+    // Malformed locks (empty, non-numeric, negative) -> refuse with exit 1 without deleting lock
+    for (const [label, content] of [['empty', ''], ['garbage', 'corrupt-lock\n'], ['negative', '-42\n'], ['zero', '0\n']]) {
+      writeFileSync(lockFile, content, 'utf8');
+      const malRes = runCli(exe, profile, `--export-saves=${join(tempRoot, `r3d-lk-mal-${label}.json`)}`);
+      assert.equal(malRes.code, 1, `${label}: ${JSON.stringify(malRes)}`);
+      assert.match(malRes.stderr, /malformed/i);
+      assert.equal(existsSync(lockFile), true, `malformed lock (${label}) must not be silently deleted`);
+      rmSync(lockFile, { force: true });
+    }
+
+    // Inaccessible / non-regular lock (directory at lock path) -> refuses with exit 1 without deleting directory
+    mkdirSync(lockFile);
+    const dirRes = runCli(exe, profile, `--export-saves=${join(tempRoot, 'r3d-lk-dir.json')}`);
+    assert.equal(dirRes.code, 1, JSON.stringify(dirRes));
+    assert.match(dirRes.stderr, /non-regular|symlinked|inaccessible/i);
+    assert.equal(existsSync(lockFile), true);
+    rmSync(lockFile, { recursive: true, force: true });
+
+    // Confirm single-instance lock was released and saves remain intact
+    assert.deepEqual(exportSaves(profile, 'r3d-lk-after').keys, initial);
+    return { elapsedMs, activeRefused: true, staleRecovered: true, malformedRefused: true, dirLockRefused: true };
+  });
+
+  // 11. R3D-5: Recovery journal strict validation (array, null, empty, malformed, invalid entries) + evidence preservation
+  await check('recovery journal rejects array, null, empty, malformed, and invalid save entries while preserving evidence', () => {
+    const cases = [
+      ['array-preImage', JSON.stringify({ format: 'mini-drifters-save-journal-v1', preImage: [] })],
+      ['null-preImage', JSON.stringify({ format: 'mini-drifters-save-journal-v1', preImage: null })],
+      ['empty-preImage', JSON.stringify({ format: 'mini-drifters-save-journal-v1', preImage: {} })],
+      ['truncated-json', '{"format":"mini-drifters-save-journal-v1","preImage":{"mini-drifters-sound":'],
+      ['invalid-scalar', JSON.stringify({ format: 'mini-drifters-save-journal-v1', preImage: { 'mini-drifters-sound': 'invalid-enum' } })],
+      ['invalid-structured', JSON.stringify({ format: 'mini-drifters-save-journal-v1', preImage: { 'mini-drifters-audio': '{"station":"bogus"}' } })],
+      ['disallowed-key', JSON.stringify({ format: 'mini-drifters-save-journal-v1', preImage: { 'evil-key': '1' } })],
+      ['numeric-value', JSON.stringify({ format: 'mini-drifters-save-journal-v1', preImage: { 'mini-drifters-sound': 12345 } })],
+    ];
+    const summary = [];
+    for (const [label, raw] of cases) {
+      const profile = join(tempRoot, `r3d-j-${label}`);
+      const initial = { 'mini-drifters-sound': 'off', 'mini-drifters-vehicle': 'street' };
+      assert.equal(importSaves(profile, `r3d-j-init-${label}`, policy.createSaveBundle(initial, { gameVersion: '0.12.0' })).code, 0);
+      const jp = join(profile, 'save-import-journal.json');
+      writeFileSync(jp, raw, 'utf8');
+      const res = runCli(exe, profile, `--export-saves=${join(tempRoot, `r3d-j-out-${label}.json`)}`);
+      assert.equal(res.code, 1, `${label}: expected exit 1, got ${JSON.stringify(res)}`);
+      assert.equal(existsSync(jp), true, `${label}: invalid journal evidence must be preserved on disk`);
+      assert.equal(readFileSync(jp, 'utf8'), raw, `${label}: preserved journal must remain unmodified`);
+      rmSync(jp, { force: true });
+      assert.deepEqual(exportSaves(profile, `r3d-j-verify-${label}`).keys, initial);
+      summary.push({ label, code: res.code, preserved: true });
+    }
+    return summary;
+  });
+
+  // 12. R3D-5: Graceful shutdown exit codes (0, 1, 2) and durable persistence after journal recovery + relaunch
+  await check('graceful shutdown preserves exit codes 0, 1, 2 and durably persists recovered saves across relaunch', async () => {
+    const profile = join(tempRoot, 'r3d-graceful-shutdown');
+    const initial = { 'mini-drifters-sound': 'off', 'mini-drifters-vehicle': 'street' };
+    assert.equal(importSaves(profile, 'r3d-gs-init', policy.createSaveBundle(initial, { gameVersion: '0.12.0' })).code, 0);
+    // Write torn state then plant valid recovery journal
+    assert.equal(importSaves(profile, 'r3d-gs-torn', policy.createSaveBundle({ 'mini-drifters-sound': 'on', 'mini-drifters-handling': 'revised' }, { gameVersion: '0.12.0' }), true).code, 0);
+    writeFileSync(join(profile, 'save-import-journal.json'), JSON.stringify({
+      format: 'mini-drifters-save-journal-v1',
+      startedAt: new Date().toISOString(),
+      keys: ['mini-drifters-sound', 'mini-drifters-handling'],
+      preImage: { 'mini-drifters-sound': 'off', 'mini-drifters-handling': null },
+    }, null, 2), 'utf8');
+    // Trigger recovery followed immediately by exit 2 (conflict on 'mini-drifters-vehicle')
+    const conflictRes = importSaves(profile, 'r3d-gs-conflict', policy.createSaveBundle({ 'mini-drifters-vehicle': 'sport' }, { gameVersion: '0.12.0' }), false);
+    assert.equal(conflictRes.code, 2, JSON.stringify(conflictRes));
+    assert.equal(existsSync(join(profile, 'save-import-journal.json')), false);
+    // Relaunch GUI and verify recovered state durably persisted in live Chromium localStorage
+    const inst = await electron.launch({
+      executablePath: exe,
+      args: ['--windowed', '--size=1024x640', `--user-data-dir=${profile}`],
+      env,
+      timeout: 25000,
+    });
+    let liveState;
+    try {
+      const page = await inst.firstWindow();
+      await page.waitForFunction(() => Boolean(window.__miniDrifters));
+      liveState = await page.evaluate(() => ({
+        sound: localStorage.getItem('mini-drifters-sound'),
+        vehicle: localStorage.getItem('mini-drifters-vehicle'),
+        handling: localStorage.getItem('mini-drifters-handling'),
+      }));
+    } finally {
+      await inst.close();
+    }
+    assert.deepEqual(liveState, { sound: 'off', vehicle: 'street', handling: null });
+    return { conflictExitCode: conflictRes.code, liveState };
+  });
 } finally {
   try { rmSync(tempRoot, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }); } catch { /* ignore */ }
 }

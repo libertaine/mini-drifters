@@ -198,6 +198,47 @@ is_valid_existing_install() {
   return 0
 }
 
+is_empty_dir() {
+  _d="$1"
+  [ -d "$_d" ] && [ ! -L "$_d" ] && [ -z "$(ls -A "$_d" 2>/dev/null)" ]
+}
+
+read_txn_field() {
+  _file="$1"
+  _key="$2"
+  [ -f "$_file" ] && [ ! -L "$_file" ] || return 1
+  awk -v k="$_key" '
+    index($0, k "=") == 1 {
+      print substr($0, length(k) + 2)
+      found = 1
+      exit 0
+    }
+    END { if (!found) exit 1 }
+  ' "$_file"
+}
+
+is_binary_running() {
+  _needle="$1"
+  if command -v ps >/dev/null 2>&1; then
+    ps -eo pid=,ppid=,args= 2>/dev/null | MD_PROC_NEEDLE="$_needle" awk -v self="$$" '
+      BEGIN { needle = ENVIRON["MD_PROC_NEEDLE"]; found = 0; }
+      {
+        pid = $1; ppid = $2;
+        if (pid == self || ppid == self) next;
+        if (index($0, needle) > 0) { found = 1; exit 0; }
+      }
+      END { exit(found ? 0 : 1); }
+    '
+    return $?
+  fi
+  if command -v pgrep >/dev/null 2>&1; then
+    _escaped="$(printf '%s' "$_needle" | sed 's/\\/\\\\/g; s/[].^$*+?(){}|[]/\\&/g')"
+    [ -n "$_escaped" ] && pgrep -f "$_escaped" >/dev/null 2>&1
+    return $?
+  fi
+  return 1
+}
+
 # Strict full-tree verification of a source or staged Mini Drifters package:
 #   - Zero symlinks or special files anywhere in tree
 #   - Valid resources/app/install-inventory.sha256 format, no traversal/duplicates, core files present
@@ -526,18 +567,22 @@ acquire_lock() {
     printf 'Error: refusing symlinked lock path: %s\n' "$LOCK_DIR" >&2
     exit 1
   fi
+  if [ -e "$LOCK_DIR" ] && [ ! -d "$LOCK_DIR" ]; then
+    printf 'Error: refusing non-directory lock path: %s\n' "$LOCK_DIR" >&2
+    exit 1
+  fi
   if mkdir "$LOCK_DIR" 2>/dev/null; then
     printf '%s\n' "$$" > "$LOCK_DIR/pid"
     LOCK_HELD=1
     return 0
   fi
-  # Check for stale lock from a dead process.
+  # Check for stale lock from a confirmed-dead process.
   if [ -d "$LOCK_DIR" ] && [ ! -L "$LOCK_DIR" ] && [ -f "$LOCK_DIR/pid" ] && [ ! -L "$LOCK_DIR/pid" ]; then
     _lock_pid="$(cat "$LOCK_DIR/pid" 2>/dev/null || true)"
     case "$_lock_pid" in
-      ''|*[!0-9]*) _lock_pid="" ;;
+      ''|0|*[!0-9]*) _lock_pid="" ;;
     esac
-    if [ -n "$_lock_pid" ] && ! kill -0 "$_lock_pid" 2>/dev/null; then
+    if [ -n "$_lock_pid" ] && [ ! -d "/proc/$_lock_pid" ] && ! kill -0 "$_lock_pid" 2>/dev/null; then
       rm -f "$LOCK_DIR/pid" 2>/dev/null || true
       rmdir "$LOCK_DIR" 2>/dev/null || true
       if mkdir "$LOCK_DIR" 2>/dev/null; then
@@ -555,6 +600,7 @@ STAGING_DIR=""
 BACKUP_DIR=""
 TXN_FILE="$TARGET_PARENT/.${TARGET_BASE}.txn"
 SWAPPED=0
+PREVIOUS_KIND="none"
 
 safe_remove_managed_sibling() {
   _sib="$1"
@@ -568,13 +614,48 @@ safe_remove_managed_sibling() {
   rm -rf -- "$_sib"
 }
 
+is_recoverable_empty_backup() {
+  _dir="$1"
+  is_empty_dir "$_dir" || return 1
+  [ -f "$TXN_FILE" ] && [ ! -L "$TXN_FILE" ] || return 1
+  _txn_target="$(read_txn_field "$TXN_FILE" "target" 2>/dev/null || true)"
+  _txn_backup="$(read_txn_field "$TXN_FILE" "backup" 2>/dev/null || true)"
+  _txn_prev_kind="$(read_txn_field "$TXN_FILE" "previous_kind" 2>/dev/null || true)"
+  [ "$_txn_target" = "$LEX_TARGET" ] || return 1
+  [ "$_txn_backup" = "$_dir" ] || return 1
+  [ "$_txn_prev_kind" = "empty" ] || return 1
+  return 0
+}
+
+is_safe_managed_staging() {
+  _st="$1"
+  [ -d "$_st" ] && [ ! -L "$_st" ] || return 1
+  _st_bad="$(find "$_st" \( -type l -o \( ! -type f ! -type d \) \) -print 2>/dev/null | sed -n '1,3p' || true)"
+  [ -z "$_st_bad" ] || return 1
+  if [ -f "$TXN_FILE" ] && [ ! -L "$TXN_FILE" ]; then
+    _txn_target="$(read_txn_field "$TXN_FILE" "target" 2>/dev/null || true)"
+    _txn_staging="$(read_txn_field "$TXN_FILE" "staging" 2>/dev/null || true)"
+    if [ "$_txn_target" = "$LEX_TARGET" ] && [ "$_txn_staging" = "$_st" ]; then
+      return 0
+    fi
+  fi
+  if is_empty_dir "$_st" || is_valid_existing_install "$_st"; then
+    return 0
+  fi
+  return 1
+}
+
 cleanup_on_exit() {
   _rc=$?
   if [ -n "$STAGING_DIR" ] && [ -d "$STAGING_DIR" ] && [ ! -L "$STAGING_DIR" ]; then
     safe_remove_managed_sibling "$STAGING_DIR" 2>/dev/null || true
   fi
-  if [ "$_rc" -eq 0 ] && [ -f "$TXN_FILE" ] && [ ! -L "$TXN_FILE" ]; then
-    rm -f "$TXN_FILE" 2>/dev/null || true
+  if [ -f "$TXN_FILE" ] && [ ! -L "$TXN_FILE" ]; then
+    if [ "$_rc" -eq 0 ]; then
+      rm -f "$TXN_FILE" 2>/dev/null || true
+    elif [ "$SWAPPED" -eq 0 ] && { [ -z "$BACKUP_DIR" ] || { [ ! -e "$BACKUP_DIR" ] && [ ! -L "$BACKUP_DIR" ]; }; }; then
+      rm -f "$TXN_FILE" 2>/dev/null || true
+    fi
   fi
   if [ "$LOCK_HELD" -eq 1 ]; then
     rm -f "$LOCK_DIR/pid" 2>/dev/null || true
@@ -585,8 +666,20 @@ trap cleanup_on_exit EXIT
 
 acquire_lock
 
-# Deterministic recovery from any prior interrupted upgrade (e.g. SIGKILL mid-swap).
+# Deterministic recovery from any prior interrupted upgrade or install (e.g. SIGKILL mid-swap).
 recover_interrupted_upgrade() {
+  if [ -L "$TXN_FILE" ] || { [ -e "$TXN_FILE" ] && [ ! -f "$TXN_FILE" ]; }; then
+    printf 'Error: refusing unsafe or symlinked transaction file: %s\n' "$TXN_FILE" >&2
+    exit 1
+  fi
+  if [ -f "$TXN_FILE" ]; then
+    _txn_target_check="$(read_txn_field "$TXN_FILE" "target" 2>/dev/null || true)"
+    if [ "$_txn_target_check" != "$LEX_TARGET" ]; then
+      printf 'Error: transaction file %s is malformed or targets a different installation; refusing automatic recovery.\n' "$TXN_FILE" >&2
+      exit 1
+    fi
+  fi
+
   _backup_count=0
   _only_backup=""
   for _cand in "$TARGET_PARENT/.${TARGET_BASE}.previous."*; do
@@ -604,31 +697,40 @@ recover_interrupted_upgrade() {
     exit 1
   fi
 
-  # Remove any leftover staging directories from an interrupted prior copy.
+  # Validate any leftover staging directories before deleting them so unrelated files are never removed.
   for _old_stage in "$TARGET_PARENT/.${TARGET_BASE}.staging."*; do
     [ -e "$_old_stage" ] || [ -L "$_old_stage" ] || continue
     if [ -L "$_old_stage" ] || [ ! -d "$_old_stage" ]; then
       printf 'Error: unexpected symlink or file at staging path: %s\n' "$_old_stage" >&2
       exit 1
     fi
-    safe_remove_managed_sibling "$_old_stage"
+    if ! is_safe_managed_staging "$_old_stage"; then
+      printf 'Error: unexpected or unsafe staging directory found at %s; refusing automatic removal.\n' "$_old_stage" >&2
+      exit 1
+    fi
   done
 
   if [ "$_backup_count" -eq 1 ]; then
     if [ ! -e "$LEX_TARGET" ] && [ ! -L "$LEX_TARGET" ]; then
       # Interrupted between moving target->backup and moving staging->target: restore backup deterministically.
-      if ! is_valid_existing_install "$_only_backup"; then
-        printf 'Error: interrupted upgrade backup at %s is not a valid Mini Drifters installation; refusing automatic recovery.\n' "$_only_backup" >&2
+      if is_valid_existing_install "$_only_backup"; then
+        printf 'Recovering interrupted prior upgrade from %s...\n' "$_only_backup"
+        mv "$_only_backup" "$LEX_TARGET"
+      elif is_recoverable_empty_backup "$_only_backup"; then
+        printf 'Recovering interrupted prior installation over empty target from %s...\n' "$_only_backup"
+        mv "$_only_backup" "$LEX_TARGET"
+      else
+        printf 'Error: interrupted upgrade backup at %s is neither a valid Mini Drifters installation nor a verified empty-directory backup; refusing automatic recovery.\n' "$_only_backup" >&2
         exit 1
       fi
-      printf 'Recovering interrupted prior upgrade from %s...\n' "$_only_backup"
-      mv "$_only_backup" "$LEX_TARGET"
     elif is_valid_existing_install "$LEX_TARGET"; then
       # Interrupted after promotion before backup cleanup: verify target is intact before discarding old backup.
       if is_valid_existing_install "$_only_backup"; then
         safe_remove_managed_sibling "$_only_backup"
+      elif is_recoverable_empty_backup "$_only_backup"; then
+        rmdir -- "$_only_backup"
       else
-        printf 'Error: orphaned backup %s does not look like a Mini Drifters installation; refusing to delete it.\n' "$_only_backup" >&2
+        printf 'Error: orphaned backup %s is neither a valid Mini Drifters installation nor a verified empty-directory backup; refusing to delete it.\n' "$_only_backup" >&2
         exit 1
       fi
     else
@@ -636,6 +738,12 @@ recover_interrupted_upgrade() {
       exit 1
     fi
   fi
+
+  # Now remove verified leftover staging directories and clear the recovered transaction marker.
+  for _old_stage in "$TARGET_PARENT/.${TARGET_BASE}.staging."*; do
+    [ -e "$_old_stage" ] || [ -L "$_old_stage" ] || continue
+    safe_remove_managed_sibling "$_old_stage"
+  done
 
   if [ -f "$TXN_FILE" ] && [ ! -L "$TXN_FILE" ]; then
     rm -f "$TXN_FILE"
@@ -646,6 +754,7 @@ recover_interrupted_upgrade
 
 # Re-check target after recovery and guard against overwriting unrelated or partial directories.
 IS_UPGRADE=0
+PREVIOUS_KIND="none"
 if [ -L "$LEX_TARGET" ]; then
   printf 'Error: destination is a symbolic link: %s\n' "$LEX_TARGET" >&2
   exit 1
@@ -658,17 +767,20 @@ if [ -e "$LEX_TARGET" ]; then
   if [ -n "$(ls -A "$LEX_TARGET" 2>/dev/null)" ]; then
     if is_valid_existing_install "$LEX_TARGET"; then
       IS_UPGRADE=1
+      PREVIOUS_KIND="install"
     else
       printf 'Error: destination directory is not empty and does not look like an existing Mini Drifters installation: %s\n' "$LEX_TARGET" >&2
       printf 'Choose an empty or dedicated folder with --dir.\n' >&2
       exit 1
     fi
+  else
+    PREVIOUS_KIND="empty"
   fi
 fi
 
-# Refuse upgrading while this Mini Drifters binary is actively running.
-if [ "$IS_UPGRADE" -eq 1 ] && command -v pgrep >/dev/null 2>&1; then
-  if pgrep -f "$LEX_TARGET/mini-drifters-bin" >/dev/null 2>&1; then
+# Refuse upgrading while this Mini Drifters binary is actively running (literal fixed-string match).
+if [ "$IS_UPGRADE" -eq 1 ]; then
+  if is_binary_running "$LEX_TARGET/mini-drifters-bin"; then
     printf 'Error: Mini Drifters appears to be running from %s.\n' "$LEX_TARGET" >&2
     printf 'Close Mini Drifters first, then re-run ./install.sh to upgrade cleanly.\n' >&2
     exit 1
@@ -684,6 +796,15 @@ if [ -e "$BACKUP_DIR" ] || [ -L "$BACKUP_DIR" ]; then
   exit 1
 fi
 
+# Record transaction metadata before staging copy and directory transitions so even
+# SIGKILL during copy or swap leaves verifiable recovery metadata on disk.
+if [ -L "$TXN_FILE" ] || { [ -e "$TXN_FILE" ] && [ ! -f "$TXN_FILE" ]; }; then
+  printf 'Error: refusing unsafe or symlinked transaction file path: %s\n' "$TXN_FILE" >&2
+  exit 1
+fi
+printf 'version=1\ntarget=%s\nstaging=%s\nbackup=%s\nprevious_kind=%s\n' \
+  "$LEX_TARGET" "$STAGING_DIR" "$BACKUP_DIR" "$PREVIOUS_KIND" > "$TXN_FILE"
+
 # Copy payload into staging preserving permissions and timestamps.
 cp -a "$SRC_DIR/." "$STAGING_DIR/"
 
@@ -695,13 +816,6 @@ fi
 
 # Ensure staged directory itself has standard 0755 permissions (mktemp creates 0700).
 chmod 0755 "$STAGING_DIR"
-
-# Record transaction metadata before directory transitions.
-if [ -L "$TXN_FILE" ]; then
-  printf 'Error: refusing symlinked transaction file path: %s\n' "$TXN_FILE" >&2
-  exit 1
-fi
-printf 'target=%s\nstaging=%s\nbackup=%s\n' "$LEX_TARGET" "$STAGING_DIR" "$BACKUP_DIR" > "$TXN_FILE"
 
 rollback_to_backup() {
   _reason="$1"
@@ -746,7 +860,17 @@ fi
 
 # Step 4: Full success — safely discard backup and transaction marker.
 if [ -d "$BACKUP_DIR" ] && [ ! -L "$BACKUP_DIR" ]; then
-  safe_remove_managed_sibling "$BACKUP_DIR"
+  if [ "$PREVIOUS_KIND" = "empty" ] && is_empty_dir "$BACKUP_DIR"; then
+    if ! rmdir -- "$BACKUP_DIR"; then
+      printf 'Warning: installation succeeded at %s, but empty backup directory cleanup failed (%s). Re-run ./install.sh to finish cleanup.\n' "$LEX_TARGET" "$BACKUP_DIR" >&2
+      exit 1
+    fi
+  else
+    if ! safe_remove_managed_sibling "$BACKUP_DIR"; then
+      printf 'Warning: installation succeeded at %s, but previous backup cleanup failed (%s). Re-run ./install.sh to finish cleanup.\n' "$LEX_TARGET" "$BACKUP_DIR" >&2
+      exit 1
+    fi
+  fi
 fi
 rm -f "$TXN_FILE"
 SWAPPED=0

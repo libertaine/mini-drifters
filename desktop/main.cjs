@@ -21,6 +21,7 @@ const {
   APP_ORIGIN,
   APP_ENTRY_URL,
   SAVE_KEY_ALLOWLIST,
+  SAVE_JOURNAL_FORMAT,
   MAX_SAVE_BUNDLE_BYTES,
   findDisallowedChromiumSwitches,
   parseJsonStrict,
@@ -33,6 +34,7 @@ const {
   classifyInputEvent,
   verifyAssetManifest,
   createSaveBundle,
+  validateSaveImportJournal,
   planSaveImport,
   applyTransactionalStorageWrites,
   restoreStorageFromPreImage,
@@ -234,6 +236,7 @@ let mainWindow = null;
 let flushingOnQuit = false;
 let allowInternalTransferDocument = false;
 let inInternalTransferOrRecovery = false;
+let pendingExitCode = null;
 
 app.on('second-instance', () => {
   if (mainWindow && !mainWindow.isDestroyed()) {
@@ -256,19 +259,54 @@ app.on('web-contents-created', (_event, contents) => {
   });
 });
 
+function flushSessionStorage() {
+  try {
+    // Electron's Session.flushStorageData() returns void and schedules
+    // Chromium's StoragePartition DOMStorage flush to LevelDB.
+    session.defaultSession.flushStorageData();
+  } catch { /* ignore */ }
+}
+
+function shutdownGracefully(exitCode) {
+  pendingExitCode = exitCode;
+  process.exitCode = exitCode;
+  inInternalTransferOrRecovery = false;
+  flushSessionStorage();
+  try {
+    app.releaseSingleInstanceLock();
+  } catch { /* ignore */ }
+  for (const win of BrowserWindow.getAllWindows()) {
+    if (!win.isDestroyed()) {
+      try { win.destroy(); } catch { /* ignore */ }
+    }
+  }
+  app.quit();
+}
+
 // Flush Chromium localStorage cleanly before quitting (including Steam Gaming Mode
-// "Exit Game" SIGTERM shutdowns).
+// "Exit Game" SIGTERM shutdowns and headless save-transfer exits).
 app.on('before-quit', (event) => {
   if (flushingOnQuit) return;
   flushingOnQuit = true;
   if (!app.isReady()) return;
   event.preventDefault();
-  Promise.resolve()
-    .then(() => session.defaultSession.flushStorageData())
-    .catch(() => {})
-    .finally(() => {
-      app.quit();
-    });
+  flushSessionStorage();
+  setImmediate(() => {
+    app.quit();
+  });
+});
+
+// Electron's Browser::Quit() always exits with code 0 (ignoring Node's process.exitCode);
+// propagating a nonzero code via app.exit(code) inside will-quit runs after before-quit
+// and window teardown while still executing Browser::Shutdown() + StoragePartition::Flush().
+app.on('will-quit', (event) => {
+  flushSessionStorage();
+  if (pendingExitCode !== null && pendingExitCode !== 0) {
+    const code = pendingExitCode;
+    pendingExitCode = null;
+    event.preventDefault();
+    app.exit(code);
+  }
 });
 
 for (const sig of ['SIGTERM', 'SIGINT']) {
@@ -304,35 +342,72 @@ function acquireTransferLock(userDataDir) {
   const lockPath = path.join(userDataDir, SAVE_TRANSFER_LOCK_FILENAME);
   const tryOpen = () => {
     const fd = fs.openSync(lockPath, 'wx', 0o600);
-    fs.writeFileSync(fd, `${process.pid}\n`, 'utf8');
-    fs.closeSync(fd);
+    try {
+      fs.writeFileSync(fd, `${process.pid}\n`, 'utf8');
+    } finally {
+      fs.closeSync(fd);
+    }
     return lockPath;
   };
   try {
     return tryOpen();
   } catch (err) {
     if (err.code !== 'EEXIST') throw err;
+    let stat;
     try {
-      const existingPid = Number(fs.readFileSync(lockPath, 'utf8').trim());
-      if (Number.isInteger(existingPid) && existingPid > 0) {
-        try {
-          process.kill(existingPid, 0);
-          throw new Error('Another save transfer is currently in progress for this profile.');
-        } catch (killErr) {
-          if (killErr.code !== 'ESRCH') throw killErr;
-        }
+      stat = fs.lstatSync(lockPath);
+    } catch (statErr) {
+      if (statErr.code === 'ENOENT') {
+        return tryOpen();
       }
-      fs.rmSync(lockPath, { force: true });
-      return tryOpen();
-    } catch (innerErr) {
-      throw innerErr;
+      throw new Error(`Save transfer lock file is inaccessible (${statErr.code || statErr.message}).`);
     }
+    if (stat.isSymbolicLink() || !stat.isFile()) {
+      throw new Error(`Refusing non-regular or symlinked save transfer lock file: ${lockPath}`);
+    }
+    let rawPid;
+    try {
+      rawPid = fs.readFileSync(lockPath, 'utf8').trim();
+    } catch (readErr) {
+      if (readErr.code === 'ENOENT') {
+        return tryOpen();
+      }
+      throw new Error(`Save transfer lock file is inaccessible (${readErr.code || readErr.message}).`);
+    }
+    if (!/^[1-9]\d{0,9}$/.test(rawPid)) {
+      throw new Error(
+        `Save transfer lock file is malformed (${lockPath}); refusing to override automatically. Close any running Mini Drifters instance and remove the lock file manually if stale.`,
+      );
+    }
+    const existingPid = Number(rawPid);
+    if (!Number.isSafeInteger(existingPid) || existingPid <= 0 || existingPid > 2147483647) {
+      throw new Error(
+        `Save transfer lock file contains an invalid PID (${lockPath}); refusing to override automatically.`,
+      );
+    }
+    try {
+      process.kill(existingPid, 0);
+      throw new Error('Another save transfer is currently in progress for this profile.');
+    } catch (killErr) {
+      if (killErr.code === 'EPERM') {
+        throw new Error('Another save transfer is currently in progress for this profile (lock owned by an active process).');
+      }
+      if (killErr.code !== 'ESRCH') throw killErr;
+    }
+    // Confirmed stale PID (ESRCH): remove stale lock file and re-acquire atomically.
+    fs.unlinkSync(lockPath);
+    return tryOpen();
   }
 }
 
 function releaseTransferLock(lockPath) {
   if (!lockPath) return;
-  try { fs.rmSync(lockPath, { force: true }); } catch { /* ignore */ }
+  try {
+    const stat = fs.lstatSync(lockPath);
+    if (!stat.isSymbolicLink() && stat.isFile()) {
+      fs.unlinkSync(lockPath);
+    }
+  } catch { /* ignore */ }
 }
 
 function registerSecurityAndProtocol(manifest) {
@@ -416,9 +491,7 @@ function registerPowerHandlers() {
     // Before Steam Deck / Linux suspend or screen lock: flush saves and notify the
     // game window so an active run pauses immediately and Web Audio silences cleanly.
     const handleSuspend = () => {
-      try {
-        session.defaultSession.flushStorageData();
-      } catch { /* ignore */ }
+      flushSessionStorage();
       if (mainWindow && !mainWindow.isDestroyed()) {
         mainWindow.webContents.executeJavaScript("window.dispatchEvent(new Event('blur'))").catch(() => {});
       }
@@ -528,13 +601,22 @@ async function recoverPendingSaveJournalIfPresent() {
   const journalPath = path.join(userDataDir, SAVE_JOURNAL_FILENAME);
   if (!fs.existsSync(journalPath)) return;
 
-  const lockPath = acquireTransferLock(userDataDir);
+  let lockPath = null;
   try {
+    lockPath = acquireTransferLock(userDataDir);
     if (!fs.existsSync(journalPath)) return;
+    const stat = fs.lstatSync(journalPath);
+    if (stat.isSymbolicLink() || !stat.isFile()) {
+      throw new Error('Save import recovery journal is not a regular non-symlink file');
+    }
+    if (stat.size > MAX_SAVE_BUNDLE_BYTES) {
+      throw new Error(`Save import recovery journal exceeds maximum allowed size (${MAX_SAVE_BUNDLE_BYTES} bytes)`);
+    }
     const raw = fs.readFileSync(journalPath, 'utf8');
     const journal = parseJsonStrict(raw);
-    if (!journal || journal.format !== 'mini-drifters-save-journal-v1' || !journal.preImage || typeof journal.preImage !== 'object') {
-      throw new Error('Corrupted save import recovery journal');
+    const validation = validateSaveImportJournal(journal);
+    if (!validation.ok) {
+      throw new Error(`Corrupted or invalid save import recovery journal: ${validation.errors.join('; ')}`);
     }
     await withTransferWindow(async (win) => {
       const restoreScript = `((preImage) => {
@@ -545,7 +627,7 @@ async function recoverPendingSaveJournalIfPresent() {
       if (!outcome?.ok) {
         throw new Error(`Journal recovery failed: ${(outcome?.errors || []).join('; ')}`);
       }
-      await session.defaultSession.flushStorageData();
+      flushSessionStorage();
     });
     fs.rmSync(journalPath, { force: true });
     console.error('Notice: recovered from interrupted prior save import; pre-import save state restored.');
@@ -557,9 +639,10 @@ async function recoverPendingSaveJournalIfPresent() {
 async function runSaveTransfer(manifest) {
   const userDataDir = app.getPath('userData');
   const journalPath = path.join(userDataDir, SAVE_JOURNAL_FILENAME);
-  const lockPath = acquireTransferLock(userDataDir);
+  let lockPath = null;
   let exitCode = 1;
   try {
+    lockPath = acquireTransferLock(userDataDir);
     if (cli.exportSaves) {
       const existing = await withTransferWindow((win) => readAllowlistedStorage(win));
       const bundle = createSaveBundle(existing, { gameVersion: manifest.gameVersion, origin: APP_ORIGIN });
@@ -605,7 +688,7 @@ async function runSaveTransfer(manifest) {
             preImage[k] = Object.prototype.hasOwnProperty.call(existing, k) ? existing[k] : null;
           }
           const journal = {
-            format: 'mini-drifters-save-journal-v1',
+            format: SAVE_JOURNAL_FORMAT,
             startedAt: new Date().toISOString(),
             keys: writeKeys,
             preImage,
@@ -619,7 +702,7 @@ async function runSaveTransfer(manifest) {
 
           const outcome = await win.webContents.executeJavaScript(applyScript, true);
           if (!outcome || !outcome.ok) {
-            await session.defaultSession.flushStorageData();
+            flushSessionStorage();
             const postFailure = await readAllowlistedStorage(win);
             const restoredCleanly = outcome?.verified === true
               && writeKeys.every((k) => {
@@ -636,7 +719,7 @@ async function runSaveTransfer(manifest) {
             return 1;
           }
 
-          await session.defaultSession.flushStorageData();
+          flushSessionStorage();
           const postCommit = await readAllowlistedStorage(win);
           const committedCleanly = writeKeys.every((k) => postCommit[k] === plan.writes[k]);
           if (!committedCleanly) {
@@ -658,12 +741,7 @@ async function runSaveTransfer(manifest) {
   } finally {
     releaseTransferLock(lockPath);
   }
-  flushingOnQuit = true;
-  if (exitCode === 0) {
-    app.quit();
-  } else {
-    app.exit(exitCode);
-  }
+  shutdownGracefully(exitCode);
 }
 
 app.whenReady().then(async () => {
@@ -681,7 +759,7 @@ app.whenReady().then(async () => {
         `Required manifest.json could not be read (${error.message}). Please re-extract or reinstall the Mini Drifters archive cleanly.\n\nYour saved scores and ghosts in ${app.getPath('userData')} are untouched.`,
       );
     }
-    app.exit(1);
+    shutdownGracefully(1);
     return;
   }
 
@@ -707,7 +785,7 @@ app.whenReady().then(async () => {
         `Mini Drifters detected an incomplete or corrupted installation:\n\n${details}\n\nYour saved scores and ghosts in ${app.getPath('userData')} are untouched. Please re-extract or reinstall Mini Drifters cleanly.`,
       );
     }
-    app.exit(1);
+    shutdownGracefully(1);
     return;
   }
 
@@ -719,7 +797,7 @@ app.whenReady().then(async () => {
     await recoverPendingSaveJournalIfPresent();
   } catch (error) {
     console.error(`Mini Drifters save recovery error: ${error.message}`);
-    app.exit(1);
+    shutdownGracefully(1);
     return;
   }
 
@@ -750,6 +828,9 @@ app.whenReady().then(async () => {
   });
 
   await mainWindow.loadURL(APP_ENTRY_URL);
+}).catch((error) => {
+  console.error(`Mini Drifters fatal startup error: ${error?.message || error}`);
+  shutdownGracefully(1);
 });
 
 app.on('window-all-closed', () => {

@@ -246,3 +246,54 @@ test('restoreStorageFromPreImage recovers exact pre-import inventory after an in
     'mini-drifters-vehicle': 'street',
   });
 });
+
+test('validateSaveImportJournal rejects arrays, null, empty preImage, malformed structures, and invalid save entries (R3D-5)', () => {
+  const validFull = {
+    format: 'mini-drifters-save-journal-v1',
+    startedAt: '2026-12-07T00:00:00.000Z',
+    keys: ['mini-drifters-sound', 'mini-drifters-handling'],
+    preImage: { 'mini-drifters-sound': 'off', 'mini-drifters-handling': null },
+  };
+  assert.equal(policy.validateSaveImportJournal(validFull).ok, true);
+
+  const validMinimal = {
+    format: 'mini-drifters-save-journal-v1',
+    preImage: {
+      'mini-drifters-audio': JSON.stringify({ station: 'synth-fm', musicVolume: 50, effectsVolume: 80 }),
+      'mini-drifters-vehicle': 'roadster',
+    },
+  };
+  assert.equal(policy.validateSaveImportJournal(validMinimal).ok, true);
+
+  const invalidCases = [
+    ['null-journal', null],
+    ['array-journal', []],
+    ['wrong-format', { format: 'wrong-v99', preImage: { 'mini-drifters-sound': 'off' } }],
+    ['unexpected-top-key', { format: 'mini-drifters-save-journal-v1', extra: 1, preImage: { 'mini-drifters-sound': 'off' } }],
+    ['array-preImage', { format: 'mini-drifters-save-journal-v1', preImage: [] }],
+    ['null-preImage', { format: 'mini-drifters-save-journal-v1', preImage: null }],
+    ['empty-preImage', { format: 'mini-drifters-save-journal-v1', preImage: {} }],
+    ['string-preImage', { format: 'mini-drifters-save-journal-v1', preImage: 'off' }],
+    ['mismatched-keys', { format: 'mini-drifters-save-journal-v1', keys: ['mini-drifters-vehicle'], preImage: { 'mini-drifters-sound': 'off' } }],
+    ['duplicate-keys', { format: 'mini-drifters-save-journal-v1', keys: ['mini-drifters-sound', 'mini-drifters-sound'], preImage: { 'mini-drifters-sound': 'off' } }],
+    ['bad-startedAt', { format: 'mini-drifters-save-journal-v1', startedAt: 123, preImage: { 'mini-drifters-sound': 'off' } }],
+    ['disallowed-key', { format: 'mini-drifters-save-journal-v1', preImage: { 'evil-key': '1' } }],
+    ['numeric-value', { format: 'mini-drifters-save-journal-v1', preImage: { 'mini-drifters-sound': 12345 } }],
+    ['invalid-scalar-enum', { format: 'mini-drifters-save-journal-v1', preImage: { 'mini-drifters-sound': 'loud' } }],
+    ['invalid-structured-audio', { format: 'mini-drifters-save-journal-v1', preImage: { 'mini-drifters-audio': '{"station":"bogus"}' } }],
+    ['broken-structured-json', { format: 'mini-drifters-save-journal-v1', preImage: { 'mini-drifters-records-v3': '{broken' } }],
+  ];
+  for (const [label, candidate] of invalidCases) {
+    const res = policy.validateSaveImportJournal(candidate);
+    assert.equal(res.ok, false, `expected invalid journal case ${label} to fail`);
+    assert.ok(res.errors.length > 0, label);
+  }
+
+  // Defense in depth: restoreStorageFromPreImage itself rejects array, null, empty, and non-string/non-null entries
+  const mem = makeMemoryStorage({ 'mini-drifters-sound': 'off' });
+  assert.equal(policy.restoreStorageFromPreImage(mem, []).ok, false);
+  assert.equal(policy.restoreStorageFromPreImage(mem, null).ok, false);
+  assert.equal(policy.restoreStorageFromPreImage(mem, {}).ok, false);
+  assert.equal(policy.restoreStorageFromPreImage(mem, { 'mini-drifters-sound': 12345 }).ok, false);
+  assert.deepEqual(mem.snapshot(), { 'mini-drifters-sound': 'off' });
+});

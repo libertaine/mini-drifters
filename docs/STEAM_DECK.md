@@ -17,7 +17,7 @@ Mini Drifters v0.12.0 supports two ways to play on Steam Deck (SteamOS 3.x) and 
 | **Built-in Steam Deck controller** | Native out of the box (no Flatpak override) | Works after one-time Chrome Flatpak `/run/udev:ro` override (or Firefox 158+ Flatpak) |
 | **Controller-only Web Audio** | Unlocked automatically | May require touchscreen tap or `--autoplay-policy` flag |
 | **Fullscreen & browser chrome** | Dedicated fullscreen window, no tabs or shortcuts | Browser window or `--kiosk` shortcut |
-| **Download size** | ~122 MiB `.tar.gz` (~281 MiB installed) | None (uses installed browser) |
+| **Download size** | ~122 MiB `.tar.gz` (~280 MiB installed) | None (uses installed browser) |
 | **Save storage** | `~/.config/mini-drifters` (isolated from browser) | Browser `localStorage` for `https://libertaine.github.io` |
 | **Supported platforms** | Linux x64 (SteamOS 3.x / desktop Linux) | Desktop Chromium & Firefox (Windows, macOS, Linux) |
 
@@ -131,7 +131,7 @@ Because `install.sh` keeps the application path (`~/Applications/MiniDrifters/mi
 - **Offline operation:** All 81 gameplay modules, audio loops, tire foley, Busted announcer voice, and radio tracks are bundled inside the application. External network requests are blocked by a default-deny firewall, and Umami web analytics is completely inactive. Mini Drifters launches and plays in **Airplane Mode**.
 - **Application files:** `~/Applications/MiniDrifters` (or your custom `--dir` folder).
 - **Save data location:** **`~/.config/mini-drifters`** (`$XDG_CONFIG_HOME/mini-drifters`), completely separate from the application folder and from Chrome/Firefox browser profiles. Saves created with the DECK-R2 standalone prototype remain directly compatible with zero migration.
-- **Upgrading to a newer release:** Download and extract the newer `.tar.gz`, close Mini Drifters if running, and run `./install.sh`. Your saves in `~/.config/mini-drifters`, your Steam Non-Steam shortcut, your controller layout, and your Steam library artwork remain intact. *(Mini Drifters does not run a background auto-updater.)*
+- **Upgrading to a newer release:** Download and extract the newer `.tar.gz`, close Mini Drifters if running, and run `./install.sh`. Upgrades replace the application folder (`~/Applications/MiniDrifters`) with the newly verified release — **do not store personal files inside `~/Applications/MiniDrifters`**. Your persistent saves in `~/.config/mini-drifters`, your Steam Non-Steam shortcut, your controller layout, and your Steam library artwork remain intact. *(Mini Drifters does not run a background auto-updater.)*
 - **Exporting / importing saves (backup or browser migration):**
   ```bash
   # Export standalone saves to a JSON backup (use "$HOME/..." — bash does not expand ~ after =)
@@ -144,20 +144,37 @@ Because `install.sh` keeps the application path (`~/Applications/MiniDrifters/mi
   ~/Applications/MiniDrifters/mini-drifters --import-saves="$HOME/mini-drifters-saves.json" --overwrite
   ```
   Close Mini Drifters before running `--export-saves` or `--import-saves` (the tool holds the profile lock and refuses concurrent modification while the game is running).
-  To export saves from the browser edition (`https://libertaine.github.io/mini-drifters/`), open DevTools Console on the live game page and run this read-only snippet to copy a compatible `mini-drifters-saves-v1` JSON object:
+  To export saves from the browser edition (`https://libertaine.github.io/mini-drifters/`), open DevTools Console on the live game page and run this read-only snippet (explicitly filtered to the 23 allowlisted Mini Drifters save keys) to copy a compatible `mini-drifters-saves-v1` JSON object:
   ```javascript
-  copy(JSON.stringify({
-    format: 'mini-drifters-saves-v1',
-    gameVersion: '0.12.0',
-    origin: location.origin,
-    exportedAt: new Date().toISOString(),
-    keys: Object.fromEntries(
-      Object.keys(localStorage).filter((k) => k.startsWith('mini-drifters-')).map((k) => [k, localStorage.getItem(k)])
-    ),
-  }, null, 2));
+  (() => {
+    const allow = [
+      'mini-drifters-sound', 'mini-drifters-audio', 'mini-drifters-handling',
+      'mini-drifters-vehicle', 'mini-drifters-ghost-mode',
+      'mini-drifters-records-v3', 'mini-drifters-records-v2', 'mini-drifters-records',
+      'mini-drifters-vehicle-records-v1',
+      'mini-drifters-ghosts-v1', 'mini-drifters-ghosts-roadster-v1',
+      'mini-drifters-ghosts-street-v1', 'mini-drifters-ghosts-sport-v1',
+      'mini-drifters-gymkhana-v1', 'mini-drifters-vehicle-gymkhana-v1',
+      'mini-drifters-getaway-v1', 'mini-drifters-vehicle-getaway-v1',
+      'mini-drifters-getaway-driver-v1', 'mini-drifters-vehicle-getaway-driver-v1',
+      'mini-drifters-tour-v1', 'mini-drifters-tour-roadster-v1',
+      'mini-drifters-tour-street-v1', 'mini-drifters-tour-sport-v1',
+    ];
+    copy(JSON.stringify({
+      format: 'mini-drifters-saves-v1',
+      gameVersion: '0.12.0',
+      origin: location.origin,
+      exportedAt: new Date().toISOString(),
+      keys: Object.fromEntries(allow.map((k) => [k, localStorage.getItem(k)]).filter(([, v]) => v !== null)),
+    }, null, 2));
+  })();
   ```
   Paste the clipboard into `$HOME/browser-saves.json` and import it with `--import-saves="$HOME/browser-saves.json"`.
-- **Installation path restrictions:** For filesystem safety, `install.sh` and `uninstall.sh` reject symbolic links in the target directory, parent directories, desktop entry paths, or save directory (when purging), and refuse any overlap between the application directory and `$XDG_CONFIG_HOME/mini-drifters`. If you store files on another disk or partition, pass the real physical mount path to `--dir` rather than a symlinked path.
+- **Supported standalone launcher options:** `~/Applications/MiniDrifters/mini-drifters` enforces a strict CLI allowlist and rejects arbitrary Chromium/Node switches (including `--no-sandbox` and `--remote-debugging-port=*`) with exit code `2`. Supported flags: `--version` / `-v`, `--help` / `-h`, `--verify-assets`, `--windowed`, `--size=WxH`, `--export-saves=PATH`, `--import-saves=PATH`, `--overwrite`, `--user-data-dir=DIR`, `--dev`, and Linux/diagnostic flags `--ozone-platform={x11,wayland}`, `--ozone-platform-hint=auto`, `--log-net-log=PATH`, and `--remote-debugging-pipe`.
+- **System dependencies (Linux desktops & minimal installs):**
+  - **Shared libraries:** SteamOS 3.x and standard desktop Linux distributions include all required Chromium/Electron libraries. On minimal Linux or WSL2 images, check `ldd ~/Applications/MiniDrifters/mini-drifters-bin`; if NSS or ALSA libraries (`libnspr4.so`, `libnss3.so`, `libnssutil3.so`, `libsmime3.so`, `libasound.so.2`) are reported missing on Ubuntu/Debian, install `libnspr4`, `libnss3`, and `libasound2t64` (or `libasound2` on older releases).
+  - **Python 3 (recommended):** `python3` is pre-installed on SteamOS 3.x and desktop Ubuntu and enables strict `manifest.json` schema cross-checks in `install.sh` and kernel `O_NOFOLLOW`/`dir_fd` removal in `uninstall.sh`. Both scripts retain a POSIX fallback when `python3` is absent.
+- **Installation path restrictions:** For filesystem safety, `install.sh` and `uninstall.sh` reject symbolic links in the target directory, parent directories, source directory, `XDG_DATA_HOME` desktop/icon paths, and (when `--purge-saves` is passed) the save directory, and refuse any overlap between the application directory and `$XDG_CONFIG_HOME/mini-drifters` (including through symlink aliases). If you store files on another disk or partition, pass the real physical mount path to `--dir` rather than a symlinked path.
 - **Removing Mini Drifters (preserves saves and unowned files by default):**
   ```bash
   ~/Applications/MiniDrifters/uninstall.sh
@@ -209,7 +226,7 @@ On SteamOS, **Google Chrome** installed from Discover runs as a Flatpak (`com.go
    ```
    *(GUI alternative: in **Flatseal**, select **Google Chrome** → **Filesystem** → **Other files** → add `/run/udev:ro`. Revert anytime with `flatpak --user override --nofilesystem=/run/udev:ro com.google.Chrome`.)*
 3. Quit all Chrome windows completely.
-4. Add **Google Chrome** in Steam Desktop Mode (**Games → Add a Non-Steam Game**, leaving Compatibility/Proton unchecked). Optionally rename the shortcut to **Mini Drifters** and append to **Launch Options**:
+4. Add **Google Chrome** in Steam Desktop Mode (**Games → Add a Non-Steam Game**, leaving Compatibility/Proton unchecked). Optionally rename the shortcut to **Mini Drifters** and append these **Google Chrome browser Launch Options** *(these flags are for Google Chrome Flatpak only — do not pass them to the standalone `./mini-drifters` launcher)*:
    ```text
    --kiosk --autoplay-policy=no-user-gesture-required https://libertaine.github.io/mini-drifters/
    ```
