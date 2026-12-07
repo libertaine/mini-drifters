@@ -297,7 +297,7 @@ if [ -z "$MISSING_LIBS" ]; then
   RENDERER_CHECK="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)/verify-linux-renderer.py"
   if "$HOSTED"; then
     echo "=== Hosted renderer sandbox check ==="
-    run_env xvfb-run -a python3 "$RENDERER_CHECK" "$LAUNCHER" "$WORKDIR/connected-profile"
+    run_env dbus-run-session -- xvfb-run -a python3 "$RENDERER_CHECK" "$LAUNCHER" "$WORKDIR/connected-profile"
   fi
   echo "=== Sandboxed Electron in a rootless network-disabled namespace ==="
   # An identity mapping preserves the non-root UID seen by Electron.
@@ -318,7 +318,7 @@ if [ -z "$MISSING_LIBS" ]; then
     "$launcher" --version
     "$launcher" --verify-assets >/dev/null
     if "$4"; then
-      xvfb-run -a python3 "$5" "$launcher" "$6"
+      dbus-run-session -- xvfb-run -a python3 "$5" "$launcher" "$6"
     fi
   ' verify-offline "$LAUNCHER" "$(id -u)" "$(readlink /proc/self/ns/net)" "$HOSTED" "$RENDERER_CHECK" "$WORKDIR/offline-profile"
   echo "OFFLINE_NAMESPACE_PASS"

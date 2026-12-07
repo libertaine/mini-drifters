@@ -16,25 +16,28 @@ def status(pid):
     )
 
 
-def children(pid):
-    return Path(f"/proc/{pid}/task/{pid}/children").read_text().split()
-
-
 def check_renderer(app, launcher):
     main = status(app.pid)
     assert main["Uid"].split() == [str(os.getuid())] * 4 and os.getuid() != 0, main
-    pending = children(app.pid)
-    renderers = []
+    children = {}
+    for line in subprocess.check_output(["ps", "-e", "-o", "pid=,ppid="], text=True).splitlines():
+        pid, parent = map(int, line.split())
+        children.setdefault(parent, []).append(pid)
+    pending = children.get(app.pid, []).copy()
+    found = False
     while pending:
         pid = pending.pop()
+        pending.extend(children.get(pid, ()))
         try:
-            pending.extend(children(pid))
-            args = Path(f"/proc/{pid}/cmdline").read_bytes().split(b"\0")
-            if b"--type=renderer" not in args or args[0] != os.fsencode(launcher.with_name("mini-drifters-bin")):
+            # Chromium's zygote can write the full command into a single argv field.
+            command = Path(f"/proc/{pid}/cmdline").read_bytes().replace(b"\0", b" ")
+            args = command.split()
+            if b"--type=renderer" not in args:
                 continue
             renderer = status(pid)
         except (FileNotFoundError, ProcessLookupError):
             continue
+        assert command.startswith(os.fsencode(launcher.with_name("mini-drifters-bin")) + b" "), command
         fields = ("Uid", "NSpid", "NoNewPrivs", "Seccomp", "Seccomp_filters", "CapEff")
         observed = {field: renderer[field] for field in fields}
         print(f"Renderer {pid}: {observed}", flush=True)
@@ -44,8 +47,8 @@ def check_renderer(app, launcher):
         assert int(renderer["Seccomp_filters"]) > int(main["Seccomp_filters"]), observed
         assert renderer["CapEff"] == "0000000000000000", observed
         assert len(renderer["NSpid"].split()) > len(main["NSpid"].split()), observed
-        renderers.append(pid)
-    return renderers
+        found = True
+    return found
 
 
 def main():
