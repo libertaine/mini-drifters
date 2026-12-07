@@ -414,9 +414,12 @@ test('standalone qualification workflow is strictly read-only, pinned, and isola
   assert.doesNotMatch(wf, /gh release/, 'qualification workflow must never interact with GitHub Releases');
   assert.doesNotMatch(wf, /stage-draft-release/, 'release staging must be isolated in its own workflow');
   assert.doesNotMatch(wf, /ubuntu-latest/, 'runner OS must be pinned rather than floating ubuntu-latest');
-  assert.match(wf, /runs-on:\s*ubuntu-22\.04/);
+  assert.match(wf, /runs-on:\s*ubuntu-24\.04/);
   assert.match(wf, /--require-clean-git/);
+  assert.match(wf, /--github-hosted/);
   assert.match(wf, /--expected-sha256/);
+  assert.match(wf, /\.github\/scripts\/\*\*/);
+  assert.match(wf, /\.github\/workflows\/stage-standalone-release\.yml/);
   assert.match(wf, /persist-credentials:\s*false/);
   assert.doesNotMatch(wf, /research\/\*\*/);
   assert.doesNotMatch(wf, /docs\/\*\*/);
@@ -452,6 +455,7 @@ test('draft-release staging workflow enforces environment approval, exact SHA/di
   assert.doesNotMatch(wf, /build-linux-x64\.mjs/, 'staging workflow must promote the already-qualified artifact without rebuilding');
   assert.doesNotMatch(wf, /ubuntu-latest/);
   assert.match(wf, /runs-on:\s*ubuntu-24\.04/);
+  assert.match(wf, /--github-hosted/);
   assert.match(wf, /persist-credentials:\s*false/);
   assert.doesNotMatch(wf, /actions\/deploy-pages/);
 
@@ -556,4 +560,35 @@ test('standalone qualification upload and draft-staging download obey exact flat
   } finally {
     rmSync(simWs, { recursive: true, force: true });
   }
+});
+
+test('shared GitHub-hosted Ubuntu 24.04 sandbox verifier stays scoped, unprivileged, and never weakens host AppArmor globally', () => {
+  const runtimePath = join(REPO_ROOT, '.github/scripts/verify-hosted-linux-runtime.sh');
+  const rendererPath = join(REPO_ROOT, '.github/scripts/verify-hosted-linux-renderer.py');
+  assert.ok(existsSync(runtimePath), '.github/scripts/verify-hosted-linux-runtime.sh must exist');
+  assert.ok(existsSync(rendererPath), '.github/scripts/verify-hosted-linux-renderer.py must exist');
+
+  const rt = readFileSync(runtimePath, 'utf8');
+  const rd = readFileSync(rendererPath, 'utf8');
+  assert.ok(!rt.includes('\r'), 'verify-hosted-linux-runtime.sh must use LF-only line endings');
+  assert.ok(!rd.includes('\r'), 'verify-hosted-linux-renderer.py must use LF-only line endings');
+
+  // Must remain strictly scoped to disposable GitHub-hosted runners and non-root execution.
+  assert.match(rt, /GITHUB_ACTIONS:-.*!= true/);
+  assert.match(rt, /RUNNER_ENVIRONMENT:-.*!= github-hosted/);
+  assert.match(rt, /runner_uid.*== 0/);
+  assert.match(rt, /abi <abi\/4\.0>/);
+  assert.match(rt, /apparmor_parser --skip-cache --replace/);
+  assert.match(rt, /apparmor_parser --remove/);
+  assert.match(rt, /0:0:755/);
+  assert.doesNotMatch(rt, /4755/, 'must never configure setuid chrome-sandbox');
+  assert.doesNotMatch(rt, /apparmor_restrict_unprivileged_userns\s*=\s*0/, 'must never globally disable Ubuntu AppArmor userns restriction');
+  assert.doesNotMatch(rt, /systemctl\s+(stop|disable)\s+apparmor/i, 'must never disable AppArmor service');
+
+  // Renderer audit must prove active Chromium sandbox layers without --no-sandbox.
+  assert.match(rd, /renderer\["NoNewPrivs"\] == "1"/);
+  assert.match(rd, /renderer\["Seccomp"\] == "2"/);
+  assert.match(rd, /renderer\["CapEff"\] == "0000000000000000"/);
+  assert.match(rd, /len\(renderer\["NSpid"\]\.split\(\)\) > len\(main\["NSpid"\]\.split\(\)\)/);
+  assert.match(rd, /b"--no-sandbox" not in args/);
 });

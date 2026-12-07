@@ -6,9 +6,14 @@ set -euo pipefail
 
 EXPECTED_SHA=""
 TAR_PATH=""
+GITHUB_HOSTED=false
 
 while [ "$#" -gt 0 ]; do
   case "$1" in
+    --github-hosted)
+      GITHUB_HOSTED=true
+      shift
+      ;;
     --expected-sha256)
       EXPECTED_SHA="${2:?--expected-sha256 requires a 64-char hex digest}"
       shift 2
@@ -18,12 +23,12 @@ while [ "$#" -gt 0 ]; do
       shift
       ;;
     -*)
-      echo "Usage: verify-linux-package.sh [--expected-sha256 <sha256>] <path-to-tar.gz>" >&2
+      echo "Usage: verify-linux-package.sh [--github-hosted] [--expected-sha256 <sha256>] <path-to-tar.gz>" >&2
       exit 2
       ;;
     *)
       if [ -n "$TAR_PATH" ]; then
-        echo "Usage: verify-linux-package.sh [--expected-sha256 <sha256>] <path-to-tar.gz>" >&2
+        echo "Usage: verify-linux-package.sh [--github-hosted] [--expected-sha256 <sha256>] <path-to-tar.gz>" >&2
         exit 2
       fi
       TAR_PATH="$1"
@@ -33,7 +38,7 @@ while [ "$#" -gt 0 ]; do
 done
 
 if [ -z "$TAR_PATH" ]; then
-  echo "Usage: verify-linux-package.sh [--expected-sha256 <sha256>] <path-to-tar.gz>" >&2
+  echo "Usage: verify-linux-package.sh [--github-hosted] [--expected-sha256 <sha256>] <path-to-tar.gz>" >&2
   exit 2
 fi
 
@@ -245,46 +250,15 @@ test ! -e "$FAKE_HOME/.config/mini-drifters"
 echo "Explicit --purge-saves removed app and save data cleanly."
 
 echo "=== 7. Native Linux binary execution check ==="
-HOSTED=false
-if [[ "${GITHUB_ACTIONS:-}" == true && "${RUNNER_ENVIRONMENT:-}" == github-hosted ]]; then
-  HOSTED=true
-  echo "=== Hosted namespace diagnostics (read-only) ==="
-  started="$(date -u '+%Y-%m-%d %H:%M:%S UTC')"
-  hosted_diagnostics_cleanup() {
-    local result=$?
-    echo "=== AppArmor and kernel sandbox messages ==="
-    if sudo -n journalctl -k --since "$started" --no-pager > "$WORKDIR/kernel.log"; then
-      grep -E 'apparmor=|audit:|mini-drifters-bin|seccomp' "$WORKDIR/kernel.log" || true
-    else
-      echo "Kernel journal unavailable"
-    fi
-    rm -rf "$WORKDIR"
-    exit "$result"
-  }
-  trap hosted_diagnostics_cleanup EXIT
-  ulimit -c 0
-  cat /etc/os-release
-  uname -a
-  printf 'ImageOS=%s ImageVersion=%s\n' "${ImageOS:-unknown}" "${ImageVersion:-unknown}"
-  id
-  cat /proc/self/attr/current || true
-  sudo -n aa-status || true
-  if [[ -r "/boot/config-$(uname -r)" ]]; then
-    grep -E '^CONFIG_(USER_NS|PID_NS|NET_NS|SECURITY_APPARMOR|SECCOMP_FILTER)=' "/boot/config-$(uname -r)" || true
+if "$GITHUB_HOSTED"; then
+  if [ -z "$EXPECTED_SHA" ] || [ -n "$MISSING_LIBS" ]; then
+    echo "FAIL: hosted runtime verification requires a pinned archive digest and all Electron shared libraries." >&2
+    exit 1
   fi
-  for key in kernel.apparmor_restrict_unprivileged_userns kernel.unprivileged_userns_clone \
-      user.max_user_namespaces user.max_pid_namespaces user.max_net_namespaces; do
-    sysctl "$key" || true
-  done
-  findmnt -T "$APP_DIR" -no TARGET,FSTYPE,OPTIONS
-  stat -c '%U:%G %a %n' "$APP_DIR/mini-drifters-bin" "$APP_DIR/chrome-sandbox"
-  for namespace in --user --pid --net; do
-    probe_rc=0
-    unshare --map-current-user "$namespace" --fork -- /usr/bin/true || probe_rc=$?
-    printf 'Unprivileged namespace probe %s exit=%s\n' "$namespace" "$probe_rc"
-  done
-fi
-if [ -z "$MISSING_LIBS" ]; then
+  CI_SCRIPTS="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../../.github/scripts" && pwd -P)"
+  bash "$CI_SCRIPTS/verify-hosted-linux-runtime.sh" "$APP_DIR" "$WORKDIR"
+  echo "NATIVE_LINUX_BINARY_EXECUTED=true"
+elif [ -z "$MISSING_LIBS" ]; then
   if [ "$(id -u)" -eq 0 ]; then
     echo "FAIL: Electron runtime verification requires an unprivileged user." >&2
     exit 1
@@ -294,13 +268,7 @@ if [ -z "$MISSING_LIBS" ]; then
   run_env "$LAUNCHER" --version
   run_env "$LAUNCHER" --help >/dev/null
   run_env "$LAUNCHER" --verify-assets >/dev/null
-  RENDERER_CHECK="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)/verify-linux-renderer.py"
-  if "$HOSTED"; then
-    echo "=== Hosted renderer sandbox check ==="
-    run_env dbus-run-session -- xvfb-run -a python3 "$RENDERER_CHECK" "$LAUNCHER" "$WORKDIR/connected-profile"
-  fi
-  echo "=== Sandboxed Electron in a rootless network-disabled namespace ==="
-  # An identity mapping preserves the non-root UID seen by Electron.
+  echo "Testing rootless network-disabled namespace preserving caller UID..."
   run_env unshare --map-current-user --net -- bash -euo pipefail -c '
     launcher=$1
     runner_uid=$2
@@ -309,25 +277,12 @@ if [ -z "$MISSING_LIBS" ]; then
     test "$runner_uid" != 0
     netns="$(readlink /proc/self/ns/net)"
     test "$netns" != "$host_netns"
-    printf "Host network namespace %s | isolated %s | UID %s\n" "$host_netns" "$netns" "$runner_uid"
-    ip -brief link show
-    test "$(ip -o link show | cut -d: -f2 | xargs)" = lo
-    test -z "$(ip -o link show up)"
-    test -z "$(ip -4 route show table all)"
-    test -z "$(ip -6 route show table all)"
     "$launcher" --version
     "$launcher" --verify-assets >/dev/null
-    if "$4"; then
-      dbus-run-session -- xvfb-run -a python3 "$5" "$launcher" "$6"
-    fi
-  ' verify-offline "$LAUNCHER" "$(id -u)" "$(readlink /proc/self/ns/net)" "$HOSTED" "$RENDERER_CHECK" "$WORKDIR/offline-profile"
+  ' verify-offline "$LAUNCHER" "$(id -u)" "$(readlink /proc/self/ns/net)"
   echo "OFFLINE_NAMESPACE_PASS"
   echo "NATIVE_LINUX_BINARY_EXECUTED=true"
 else
-  if "$HOSTED"; then
-    echo "FAIL: hosted qualification requires all Electron shared libraries." >&2
-    exit 1
-  fi
   echo "Host Linux environment lacks shared libraries required to execute Electron ELF binary directly:"
   printf '%s\n' "$MISSING_LIBS"
   echo "NATIVE_LINUX_BINARY_EXECUTED=false"

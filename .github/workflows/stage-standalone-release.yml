@@ -195,6 +195,7 @@ jobs:
           PY
 
           bash desktop/scripts/verify-linux-package.sh \
+            --github-hosted \
             --expected-sha256 "$EXPECTED_ARCHIVE_SHA" \
             "$ARCHIVE"
       - name: Stage immutable assets to DRAFT GitHub Release (never publishes, never clobbers)
