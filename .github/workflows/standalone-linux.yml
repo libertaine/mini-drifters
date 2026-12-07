@@ -26,6 +26,7 @@ on:
       - 'LICENSE'
       - 'LICENSE-AUDIO.md'
       - '.github/workflows/standalone-linux.yml'
+      - 'test/desktop-wrapper.test.mjs'
   push:
     branches:
       - main
@@ -41,6 +42,7 @@ on:
       - 'LICENSE'
       - 'LICENSE-AUDIO.md'
       - '.github/workflows/standalone-linux.yml'
+      - 'test/desktop-wrapper.test.mjs'
   workflow_dispatch:
 
 permissions:

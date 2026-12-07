@@ -414,7 +414,7 @@ test('standalone qualification workflow is strictly read-only, pinned, and isola
   assert.doesNotMatch(wf, /gh release/, 'qualification workflow must never interact with GitHub Releases');
   assert.doesNotMatch(wf, /stage-draft-release/, 'release staging must be isolated in its own workflow');
   assert.doesNotMatch(wf, /ubuntu-latest/, 'runner OS must be pinned rather than floating ubuntu-latest');
-  assert.match(wf, /runs-on:\s*ubuntu-24\.04/);
+  assert.match(wf, /runs-on:\s*ubuntu-22\.04/);
   assert.match(wf, /--require-clean-git/);
   assert.match(wf, /--expected-sha256/);
   assert.match(wf, /persist-credentials:\s*false/);
