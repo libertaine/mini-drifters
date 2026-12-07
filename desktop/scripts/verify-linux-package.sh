@@ -244,6 +244,43 @@ test ! -e "$FAKE_HOME/.config/mini-drifters"
 echo "Explicit --purge-saves removed app and save data cleanly."
 
 echo "=== 7. Native Linux binary execution check ==="
+if [[ "${GITHUB_ACTIONS:-}" == true && "${RUNNER_ENVIRONMENT:-}" == github-hosted ]]; then
+  echo "=== Hosted namespace diagnostics (read-only) ==="
+  started="$(date -u '+%Y-%m-%d %H:%M:%S UTC')"
+  hosted_diagnostics_cleanup() {
+    local result=$?
+    echo "=== AppArmor and kernel sandbox messages ==="
+    if sudo -n journalctl -k --since "$started" --no-pager > "$WORKDIR/kernel.log"; then
+      grep -E 'apparmor=|audit:|mini-drifters-bin|seccomp' "$WORKDIR/kernel.log" || true
+    else
+      echo "Kernel journal unavailable"
+    fi
+    rm -rf "$WORKDIR"
+    exit "$result"
+  }
+  trap hosted_diagnostics_cleanup EXIT
+  ulimit -c 0
+  cat /etc/os-release
+  uname -a
+  printf 'ImageOS=%s ImageVersion=%s\n' "${ImageOS:-unknown}" "${ImageVersion:-unknown}"
+  id
+  cat /proc/self/attr/current || true
+  sudo -n aa-status || true
+  if [[ -r "/boot/config-$(uname -r)" ]]; then
+    grep -E '^CONFIG_(USER_NS|PID_NS|NET_NS|SECURITY_APPARMOR|SECCOMP_FILTER)=' "/boot/config-$(uname -r)" || true
+  fi
+  for key in kernel.apparmor_restrict_unprivileged_userns kernel.unprivileged_userns_clone \
+      user.max_user_namespaces user.max_pid_namespaces user.max_net_namespaces; do
+    sysctl "$key" || true
+  done
+  findmnt -T "$APP_DIR" -no TARGET,FSTYPE,OPTIONS
+  stat -c '%U:%G %a %n' "$APP_DIR/mini-drifters-bin" "$APP_DIR/chrome-sandbox"
+  for namespace in --user --pid --net; do
+    probe_rc=0
+    unshare --map-current-user "$namespace" --fork -- /usr/bin/true || probe_rc=$?
+    printf 'Unprivileged namespace probe %s exit=%s\n' "$namespace" "$probe_rc"
+  done
+fi
 if [ -z "$MISSING_LIBS" ]; then
   echo "All Linux shared libraries satisfied — running native Linux binary checks!"
   "$APP_DIR/mini-drifters" --version
