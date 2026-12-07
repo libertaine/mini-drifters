@@ -1,0 +1,226 @@
+name: Stage Standalone Draft Release
+
+# Protected, manual-only draft-release promotion workflow.
+#
+# Safeguards:
+# - Strictly separated from `.github/workflows/standalone-linux.yml` (qualification)
+#   and `.github/workflows/ci.yml` (GitHub Pages deployment).
+# - Triggered ONLY by explicit manual `workflow_dispatch`.
+# - Gated to `refs/heads/main` or the exact matching release tag `refs/tags/<release_tag>`
+#   and requires approval through the protected `standalone-release-staging` environment.
+# - Binds `release_tag`, `expected_source_sha`, peeled Git tag commit (if tag exists),
+#   passing `qualification_run_id`, and `expected_archive_sha256` together.
+# - Promotes the EXACT already-qualified archive artifact from `qualification_run_id`
+#   (NEVER silently rebuilds a new tarball during staging).
+# - Serialized per release tag; refuses to modify published releases and refuses to
+#   overwrite existing draft assets (immutable upload only).
+# - Stages a DRAFT release only; final release publication requires a separate owner action.
+on:
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: 'Exact release tag to stage (must match v<package.json version>, e.g. v0.12.0)'
+        type: string
+        required: true
+      expected_source_sha:
+        description: 'Exact 40-char source commit SHA that was qualified'
+        type: string
+        required: true
+      qualification_run_id:
+        description: 'Passing Standalone Linux x64 Package workflow run ID for this exact commit'
+        type: string
+        required: true
+      expected_archive_sha256:
+        description: 'Exact 64-char SHA-256 of the qualified tarball artifact to promote'
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: standalone-release-stage-${{ inputs.release_tag }}
+  cancel-in-progress: false
+
+jobs:
+  stage-draft-release:
+    if: >-
+      github.event_name == 'workflow_dispatch' &&
+      (github.ref == 'refs/heads/main' || github.ref == format('refs/tags/{0}', inputs.release_tag))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    environment:
+      name: standalone-release-staging
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+          fetch-tags: true
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+      - name: Validate ref, source SHA, peeled tag binding, and qualification run provenance
+        id: validate
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.release_tag }}
+          EXPECTED_SHA: ${{ inputs.expected_source_sha }}
+          QUAL_RUN_ID: ${{ inputs.qualification_run_id }}
+          EXPECTED_ARCHIVE_SHA: ${{ inputs.expected_archive_sha256 }}
+          CURRENT_SHA: ${{ github.sha }}
+          CURRENT_REF: ${{ github.ref }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          if ! printf '%s' "$EXPECTED_SHA" | grep -Eq '^[0-9a-f]{40}$'; then
+            echo "Error: expected_source_sha must be a 40-character lowercase hex commit SHA." >&2
+            exit 1
+          fi
+          if ! printf '%s' "$EXPECTED_ARCHIVE_SHA" | grep -Eq '^[0-9a-f]{64}$'; then
+            echo "Error: expected_archive_sha256 must be a 64-character lowercase hex SHA-256." >&2
+            exit 1
+          fi
+          if ! printf '%s' "$QUAL_RUN_ID" | grep -Eq '^[0-9]+$'; then
+            echo "Error: qualification_run_id must be a numeric Actions workflow run ID." >&2
+            exit 1
+          fi
+          if [ "$CURRENT_SHA" != "$EXPECTED_SHA" ]; then
+            echo "Error: checked-out commit ($CURRENT_SHA) does not match expected_source_sha ($EXPECTED_SHA)." >&2
+            exit 1
+          fi
+
+          VER="$(node -p "JSON.parse(require('node:fs').readFileSync('package.json','utf8')).version")"
+          EXPECTED_TAG="v${VER}"
+          if [ "$TAG" != "$EXPECTED_TAG" ]; then
+            echo "Error: release_tag ('$TAG') must match package.json version ('$EXPECTED_TAG')." >&2
+            exit 1
+          fi
+
+          # If the Git tag already exists, require its peeled commit SHA to match expected_source_sha.
+          if git rev-parse --verify --quiet "refs/tags/$TAG" >/dev/null; then
+            PEELED_SHA="$(git rev-list -n 1 "refs/tags/$TAG")"
+            if [ "$PEELED_SHA" != "$EXPECTED_SHA" ]; then
+              echo "Error: existing tag '$TAG' peels to $PEELED_SHA, not expected_source_sha ($EXPECTED_SHA)." >&2
+              exit 1
+            fi
+          fi
+
+          # Verify the qualification workflow run passed for the exact workflow & commit SHA.
+          RUN_JSON="$(gh api "repos/${REPO}/actions/runs/${QUAL_RUN_ID}")"
+          python3 - "$RUN_JSON" "$EXPECTED_SHA" <<'PY'
+          import json, sys
+          run = json.loads(sys.argv[1])
+          expected_sha = sys.argv[2]
+          path = run.get('path')
+          head_sha = run.get('head_sha')
+          status = run.get('status')
+          conclusion = run.get('conclusion')
+          assert path == '.github/workflows/standalone-linux.yml', f'unexpected workflow path: {path}'
+          assert head_sha == expected_sha, f'qualification run head_sha ({head_sha}) != expected_source_sha ({expected_sha})'
+          assert status == 'completed' and conclusion == 'success', f'qualification run did not succeed (status={status}, conclusion={conclusion})'
+          print(f'Verified qualification run {run.get("id")} ({path}) succeeded at {head_sha}')
+          PY
+
+          echo "version=$VER" >> "$GITHUB_OUTPUT"
+          echo "artifact_name=mini-drifters-v${VER}-linux-x64" >> "$GITHUB_OUTPUT"
+      - name: Download exact previously qualified artifact (no rebuild)
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: ${{ steps.validate.outputs.artifact_name }}
+          run-id: ${{ inputs.qualification_run_id }}
+          github-token: ${{ github.token }}
+          path: staged-release
+      - name: Verify artifact digest, manifest provenance, and runtime pin before staging
+        env:
+          VER: ${{ steps.validate.outputs.version }}
+          EXPECTED_SHA: ${{ inputs.expected_source_sha }}
+          EXPECTED_ARCHIVE_SHA: ${{ inputs.expected_archive_sha256 }}
+        run: |
+          set -euo pipefail
+          ARCHIVE="staged-release/mini-drifters-v${VER}-linux-x64.tar.gz"
+          MANIFEST="staged-release/mini-drifters-v${VER}-linux-x64.manifest.json"
+          SHA_FILE="${ARCHIVE}.sha256"
+
+          ACTUAL_SHA="$(sha256sum "$ARCHIVE" | awk '{print $1}')"
+          if [ "$ACTUAL_SHA" != "$EXPECTED_ARCHIVE_SHA" ]; then
+            echo "Error: downloaded artifact SHA-256 ($ACTUAL_SHA) does not match expected_archive_sha256 ($EXPECTED_ARCHIVE_SHA)." >&2
+            exit 1
+          fi
+          (cd staged-release && sha256sum -c "$(basename "$SHA_FILE")")
+
+          python3 - "$MANIFEST" "desktop/electron-runtime.json" "$EXPECTED_SHA" "$EXPECTED_ARCHIVE_SHA" "$VER" <<'PY'
+          import json, sys
+          manifest = json.load(open(sys.argv[1], 'r', encoding='utf-8'))
+          runtime = json.load(open(sys.argv[2], 'r', encoding='utf-8'))
+          expected_sha, expected_archive_sha, ver = sys.argv[3:6]
+          assert manifest.get('gameVersion') == ver, 'version mismatch in manifest'
+          assert manifest.get('sourceCommit') == expected_sha, 'sourceCommit mismatch in manifest'
+          assert manifest.get('sourceDirty') is False, 'refusing artifact built from dirty working tree'
+          assert manifest.get('electronLinuxSha256') == runtime['releases']['linux-x64']['sha256'], 'runtime SHA-256 mismatch'
+          assert manifest.get('artifact', {}).get('sha256') == expected_archive_sha, 'artifact.sha256 mismatch in manifest'
+          print(f'Verified artifact provenance: v{ver}, commit {expected_sha}, archive {expected_archive_sha}')
+          PY
+
+          bash desktop/scripts/verify-linux-package.sh \
+            --expected-sha256 "$EXPECTED_ARCHIVE_SHA" \
+            "$ARCHIVE"
+      - name: Stage immutable assets to DRAFT GitHub Release (never publishes, never clobbers)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.release_tag }}
+          VER: ${{ steps.validate.outputs.version }}
+          EXPECTED_SHA: ${{ inputs.expected_source_sha }}
+          EXPECTED_ARCHIVE_SHA: ${{ inputs.expected_archive_sha256 }}
+          QUAL_RUN_ID: ${{ inputs.qualification_run_id }}
+        run: |
+          set -euo pipefail
+          ASSETS=(
+            "staged-release/mini-drifters-v${VER}-linux-x64.tar.gz"
+            "staged-release/mini-drifters-v${VER}-linux-x64.tar.gz.sha256"
+            "staged-release/mini-drifters-v${VER}-linux-x64.manifest.json"
+            "staged-release/THIRD-PARTY-LICENSES.md"
+          )
+
+          if EXISTING_JSON="$(gh release view "$TAG" --json isDraft,targetCommitish,assets 2>/dev/null)"; then
+            python3 - "$EXISTING_JSON" "$EXPECTED_SHA" "${ASSETS[@]}" <<'PY'
+          import json, os, sys
+          rel = json.loads(sys.argv[1])
+          expected_sha = sys.argv[2]
+          incoming = {os.path.basename(p) for p in sys.argv[3:]}
+          if rel.get('isDraft') is not True:
+              raise SystemExit('Error: release is already published; refusing to modify published release assets.')
+          target = rel.get('targetCommitish') or ''
+          if target and target != expected_sha:
+              raise SystemExit(f'Error: existing draft release targets {target}, not {expected_sha}; refusing to mix commits.')
+          existing_names = {a.get('name') for a in rel.get('assets', [])}
+          overlap = sorted(incoming & existing_names)
+          if overlap:
+              raise SystemExit(f'Error: draft release already has asset(s) {", ".join(overlap)}; implicit clobbering is disabled.')
+          PY
+            # Immutable upload only so existing assets can never be replaced even under a concurrent race.
+            gh release upload "$TAG" "${ASSETS[@]}"
+          else
+            NOTES_ARG=()
+            if [ -f "docs/RELEASE-v${VER}.md" ]; then
+              NOTES_ARG=(--notes-file "docs/RELEASE-v${VER}.md")
+            else
+              NOTES_ARG=(--notes "Draft release candidate for Mini Drifters v${VER} (commit ${EXPECTED_SHA}, qualification run ${QUAL_RUN_ID}, archive SHA-256 ${EXPECTED_ARCHIVE_SHA}).")
+            fi
+            gh release create "$TAG" "${ASSETS[@]}" \
+              --draft \
+              --target "$EXPECTED_SHA" \
+              --title "Mini Drifters v${VER}" \
+              "${NOTES_ARG[@]}"
+          fi
+
+          # Post-condition check: confirm release remains a draft.
+          FINAL_DRAFT="$(gh release view "$TAG" --json isDraft --jq '.isDraft')"
+          if [ "$FINAL_DRAFT" != "true" ]; then
+            echo "Error: post-stage verification found isDraft=$FINAL_DRAFT (expected true)." >&2
+            exit 1
+          fi
+          echo "Staged immutable draft release for $TAG (commit $EXPECTED_SHA, archive SHA-256 $EXPECTED_ARCHIVE_SHA)."

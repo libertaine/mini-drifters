@@ -4,7 +4,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -71,6 +71,9 @@ test('resolveGameRequest and resolveSafeFilePath enforce exact allowlist, HTTP m
   assert.equal(policy.resolveGameRequest('app://mini-drifters/package.json', allow, 'GET').status, 404);
   assert.equal(policy.resolveGameRequest('app://mini-drifters/server.mjs', allow, 'GET').status, 404);
   assert.equal(policy.resolveGameRequest('app://mini-drifters/../main.cjs', allow, 'GET').ok, false);
+  assert.equal(policy.resolveGameRequest('app://mini-drifters/src/../index.html', allow, 'GET').status, 403);
+  assert.equal(policy.resolveGameRequest('app://mini-drifters/./index.html', allow, 'GET').status, 403);
+  assert.equal(policy.resolveGameRequest('app://mini-drifters/src//main.js', allow, 'GET').status, 403);
   assert.equal(policy.resolveGameRequest('app://mini-drifters/%2e%2e/main.cjs', allow, 'GET').status, 403);
   assert.equal(policy.resolveGameRequest('app://mini-drifters/src%5cmain.js', allow, 'GET').status, 403);
   assert.equal(policy.resolveGameRequest('app://mini-drifters/index.html%00.txt', allow, 'GET').status, 403);
@@ -168,8 +171,45 @@ test('verifyAssetManifest detects missing, size-mismatched, tampered and version
     assert.equal(badHash.ok, false);
     assert.equal(badHash.hashMismatches.length, 1);
 
+    // Unexpected extra file -> caught when checkUnexpected is enabled
+    writeFileSync(join(dir, 'src', 'main.js'), js, 'utf8');
+    writeFileSync(join(dir, 'src', 'extra.js'), '// unexpected\n', 'utf8');
+    const unexpected = policy.verifyAssetManifest(dir, manifest, { checkHashes: true, checkUnexpected: true });
+    assert.equal(unexpected.ok, false);
+    assert.deepEqual(unexpected.unexpectedFiles, ['src/extra.js']);
+    rmSync(join(dir, 'src', 'extra.js'));
+
+    // Duplicate manifest path -> rejected by schema validation
+    const dupManifest = { ...manifest, files: [manifest.files[0], manifest.files[0]] };
+    assert.equal(policy.verifyAssetManifest(dir, dupManifest, { checkHashes: true }).ok, false);
+
+    // Intermediate directory symlink -> rejected by resolveContainedFilePath (when OS permits symlinks)
+    const outsideDir = mkdtempSync(join(tmpdir(), 'md-outside-'));
+    try {
+      writeFileSync(join(outsideDir, 'main.js'), js, 'utf8');
+      rmSync(join(dir, 'src'), { recursive: true, force: true });
+      let linkCreated = false;
+      try {
+        symlinkSync(outsideDir, join(dir, 'src'), 'dir');
+        linkCreated = true;
+      } catch {
+        // Windows without Developer Mode / symlink privilege may deny directory symlinks; tested unconditionally in WSL2/Linux.
+      }
+      if (linkCreated) {
+        const symCheck = policy.resolveContainedFilePath(dir, 'src/main.js');
+        assert.equal(symCheck.ok, false);
+        assert.equal(symCheck.reason, 'symlink-parent');
+        const manifestSym = policy.verifyAssetManifest(dir, manifest, { checkHashes: true });
+        assert.equal(manifestSym.ok, false);
+        assert.ok(manifestSym.escaped.includes('src/main.js'));
+      }
+    } finally {
+      rmSync(outsideDir, { recursive: true, force: true });
+    }
+
     // Missing file -> caught immediately
-    rmSync(join(dir, 'src', 'main.js'));
+    rmSync(join(dir, 'src'), { recursive: true, force: true });
+    mkdirSync(join(dir, 'src'), { recursive: true });
     const missing = policy.verifyAssetManifest(dir, manifest, { checkHashes: false });
     assert.equal(missing.ok, false);
     assert.deepEqual(missing.missing, ['src/main.js']);
@@ -227,6 +267,8 @@ test('validateTarEntries rejects traversal, absolute paths, escaping symlinks, m
     { name: `${root}/install.sh`, type: 'file', mode: 0o755 },
     { name: `${root}/install-desktop-entry.sh`, type: 'file', mode: 0o755 },
     { name: `${root}/uninstall.sh`, type: 'file', mode: 0o755 },
+    { name: `${root}/chrome-sandbox`, type: 'file', mode: 0o755 },
+    { name: `${root}/chrome_crashpad_handler`, type: 'file', mode: 0o755 },
     { name: `${root}/LICENSE`, type: 'file', mode: 0o644 },
     { name: `${root}/LICENSES.chromium.html`, type: 'file', mode: 0o644 },
     { name: `${root}/README-STEAMDECK.txt`, type: 'file', mode: 0o644 },
@@ -245,6 +287,7 @@ test('validateTarEntries rejects traversal, absolute paths, escaping symlinks, m
     { name: `${root}/resources/app/main.cjs`, type: 'file', mode: 0o644 },
     { name: `${root}/resources/app/policy.cjs`, type: 'file', mode: 0o644 },
     { name: `${root}/resources/app/manifest.json`, type: 'file', mode: 0o644 },
+    { name: `${root}/resources/app/install-inventory.sha256`, type: 'file', mode: 0o644 },
     { name: `${root}/resources/app/assets/icon-512.png`, type: 'file', mode: 0o644 },
     { name: `${root}/resources/app/assets/icon-256.png`, type: 'file', mode: 0o644 },
     { name: `${root}/resources/app/game/index.html`, type: 'file', mode: 0o644 },
@@ -255,9 +298,14 @@ test('validateTarEntries rejects traversal, absolute paths, escaping symlinks, m
   assert.equal(policy.validateTarEntries([...goodEntries, { name: '/etc/passwd', type: 'file', mode: 0o644 }], root).ok, false);
   assert.equal(policy.validateTarEntries([...goodEntries, { name: `${root}/badlink`, type: 'symlink', linkname: '../../etc/passwd' }], root).ok, false);
   assert.equal(policy.validateTarEntries([...goodEntries, { name: `${root}/resources/default_app.asar`, type: 'file', mode: 0o644 }], root).ok, false);
+  assert.equal(policy.validateTarEntries([...goodEntries, { name: `${root}/LICENSE`, type: 'file', mode: 0o644 }], root).ok, false);
+  assert.equal(policy.validateTarEntries([...goodEntries, { name: `${root}/hardlink`, type: 'hardlink', linkname: `${root}/LICENSE` }], root).ok, false);
+  assert.equal(policy.validateTarEntries([...goodEntries, { name: `${root}/fifo`, type: 'special', mode: 0o644 }], root).ok, false);
 
   const nonExec = goodEntries.map((e) => (e.name === `${root}/mini-drifters` ? { ...e, mode: 0o644 } : e));
   assert.equal(policy.validateTarEntries(nonExec, root).ok, false);
+  const nonExecSandbox = goodEntries.map((e) => (e.name === `${root}/chrome-sandbox` ? { ...e, mode: 0o644 } : e));
+  assert.equal(policy.validateTarEntries(nonExecSandbox, root).ok, false);
 });
 
 test('desktop metadata, pinned Electron runtime, POSIX scripts and main.cjs security invariants hold', () => {
@@ -287,13 +335,31 @@ test('desktop metadata, pinned Electron runtime, POSIX scripts and main.cjs secu
   const mainSrc = readFileSync(join(DESKTOP_ROOT, 'main.cjs'), 'utf8');
   assert.match(mainSrc, /app\.enableSandbox\(\)/);
   assert.match(mainSrc, /sandbox:\s*true/);
+  assert.match(mainSrc, /spellcheck:\s*false/);
+  assert.match(mainSrc, /setSpellCheckerEnabled\(false\)/);
+  assert.match(mainSrc, /disable-background-networking/);
+  assert.match(mainSrc, /disable-component-update/);
+  assert.match(mainSrc, /disable-domain-reliability/);
+  assert.match(mainSrc, /findDisallowedChromiumSwitches/);
   assert.match(mainSrc, /contextIsolation:\s*true/);
   assert.match(mainSrc, /nodeIntegration:\s*false/);
   assert.match(mainSrc, /web-contents-created/);
   assert.match(mainSrc, /powerMonitor/);
   assert.match(mainSrc, /flushStorageData/);
+  assert.match(mainSrc, /recoverPendingSaveJournalIfPresent/);
+  assert.match(mainSrc, /writeFileAtomically/);
   assert.doesNotMatch(mainSrc, /no-sandbox/i);
   assert.doesNotMatch(mainSrc, /preload\s*:/);
+
+  const launcherSrc = readFileSync(join(DESKTOP_ROOT, 'linux', 'mini-drifters'), 'utf8');
+  assert.match(launcherSrc, /NODE_OPTIONS/);
+  assert.match(launcherSrc, /ELECTRON_EXTRA_LAUNCH_ARGS/);
+  assert.match(launcherSrc, /Unsupported or disallowed launch argument/);
+
+  assert.deepEqual(policy.findDisallowedChromiumSwitches((sw) => sw === 'disable-web-security'), ['disable-web-security']);
+  assert.deepEqual(policy.findDisallowedChromiumSwitches((sw) => sw === 'remote-debugging-port', () => '9222'), ['remote-debugging-port']);
+  assert.deepEqual(policy.findDisallowedChromiumSwitches((sw) => sw === 'remote-debugging-port', () => '0'), []);
+  assert.deepEqual(policy.findDisallowedChromiumSwitches(() => false), []);
 });
 
 test('application icons and Steam library artwork exist with exact dimensions and valid formats', () => {
@@ -333,17 +399,60 @@ test('third-party license inventory covers Mini Drifters, audio terms, Electron,
   assert.match(text, /LICENSES\.chromium\.html/);
 });
 
-test('standalone CI workflow isolates packaging from docs/research and never auto-publishes releases', () => {
+test('standalone qualification workflow is strictly read-only, pinned, and isolated from release staging', () => {
   const wfPath = join(REPO_ROOT, '.github/workflows/standalone-linux.yml');
   assert.ok(existsSync(wfPath), 'standalone-linux.yml must exist');
   const wf = readFileSync(wfPath, 'utf8').replace(/\r\n/g, '\n');
 
   assert.match(wf, /^permissions:\n {2}contents: read\n/m);
-  assert.match(wf, /stage_draft_release:/);
-  assert.match(wf, /if: github\.event_name == 'workflow_dispatch' && inputs\.stage_draft_release == true/);
-  assert.match(wf, /--draft/);
-  assert.match(wf, /refusing to modify published release assets/i);
+  assert.doesNotMatch(wf, /:\s*write\b/, 'qualification workflow must have zero write permissions');
+  assert.doesNotMatch(wf, /gh release/, 'qualification workflow must never interact with GitHub Releases');
+  assert.doesNotMatch(wf, /stage-draft-release/, 'release staging must be isolated in its own workflow');
+  assert.doesNotMatch(wf, /ubuntu-latest/, 'runner OS must be pinned rather than floating ubuntu-latest');
+  assert.match(wf, /runs-on:\s*ubuntu-24\.04/);
+  assert.match(wf, /--require-clean-git/);
+  assert.match(wf, /--expected-sha256/);
+  assert.match(wf, /persist-credentials:\s*false/);
   assert.doesNotMatch(wf, /research\/\*\*/);
   assert.doesNotMatch(wf, /docs\/\*\*/);
   assert.doesNotMatch(wf, /actions\/deploy-pages/);
+
+  // Every `uses:` action reference must be pinned to a full 40-char commit SHA.
+  const uses = [...wf.matchAll(/uses:\s*([^\s#]+)/g)].map((m) => m[1]);
+  assert.ok(uses.length >= 3, 'expected pinned checkout, setup-node, upload-artifact');
+  for (const ref of uses) {
+    assert.match(ref, /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+@[0-9a-f]{40}$/, `unpinned action reference: ${ref}`);
+  }
+});
+
+test('draft-release staging workflow enforces environment approval, exact SHA/digest binding, and zero clobbering', () => {
+  const wfPath = join(REPO_ROOT, '.github/workflows/stage-standalone-release.yml');
+  assert.ok(existsSync(wfPath), 'stage-standalone-release.yml must exist');
+  const wf = readFileSync(wfPath, 'utf8').replace(/\r\n/g, '\n');
+
+  assert.match(wf, /^on:\n {2}workflow_dispatch:/m);
+  assert.doesNotMatch(wf, /^\s+(push|pull_request):/m, 'staging workflow must be manual workflow_dispatch only');
+  assert.match(wf, /^permissions:\n {2}contents: read\n/m);
+  assert.match(wf, /group:\s*standalone-release-stage-\$\{\{\s*inputs\.release_tag\s*\}\}/);
+  assert.match(wf, /cancel-in-progress:\s*false/);
+  assert.match(wf, /environment:\n\s+name:\s*standalone-release-staging/);
+  assert.match(wf, /github\.ref == 'refs\/heads\/main' \|\| github\.ref == format\('refs\/tags\/\{0\}', inputs\.release_tag\)/);
+  assert.match(wf, /expected_source_sha:/);
+  assert.match(wf, /qualification_run_id:/);
+  assert.match(wf, /expected_archive_sha256:/);
+  assert.match(wf, /git rev-list -n 1 "refs\/tags\/\$TAG"/);
+  assert.match(wf, /--draft/);
+  assert.match(wf, /refusing to modify published release assets/i);
+  assert.doesNotMatch(wf, /--clobber/, 'implicit asset clobbering must be forbidden');
+  assert.doesNotMatch(wf, /build-linux-x64\.mjs/, 'staging workflow must promote the already-qualified artifact without rebuilding');
+  assert.doesNotMatch(wf, /ubuntu-latest/);
+  assert.match(wf, /runs-on:\s*ubuntu-24\.04/);
+  assert.match(wf, /persist-credentials:\s*false/);
+  assert.doesNotMatch(wf, /actions\/deploy-pages/);
+
+  const uses = [...wf.matchAll(/uses:\s*([^\s#]+)/g)].map((m) => m[1]);
+  assert.ok(uses.length >= 3);
+  for (const ref of uses) {
+    assert.match(ref, /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+@[0-9a-f]{40}$/, `unpinned action reference: ${ref}`);
+  }
 });

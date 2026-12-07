@@ -183,14 +183,27 @@ async function ensureElectronZip(target) {
   return { zipPath, spec };
 }
 
-async function collectGameInventory(version, artworkInventory) {
-  let sourceCommit = 'unknown';
-  let sourceRef = 'unknown';
+async function collectGameInventory(version, artworkInventory, { requireCleanGit = false, allowNoGit = false } = {}) {
+  let sourceCommit;
+  let sourceRef;
+  let sourceDirty = false;
   try {
     sourceCommit = execFileSync('git', ['-C', REPO_ROOT, 'rev-parse', 'HEAD'], { encoding: 'utf8' }).trim();
     sourceRef = execFileSync('git', ['-C', REPO_ROOT, 'rev-parse', '--abbrev-ref', 'HEAD'], { encoding: 'utf8' }).trim();
-  } catch {
-    // Fallback if .git is unavailable
+    const dirtyOut = execFileSync('git', ['-C', REPO_ROOT, 'status', '--porcelain', '--untracked-files=no'], { encoding: 'utf8' }).trim();
+    sourceDirty = dirtyOut.length > 0;
+  } catch (err) {
+    if (!allowNoGit) {
+      throw new Error(`Unable to determine exact git source commit (pass --allow-no-git only for non-release local tests): ${err.message}`);
+    }
+    sourceCommit = 'unknown';
+    sourceRef = 'unknown';
+  }
+  if (!allowNoGit && !/^[0-9a-f]{40}$/.test(sourceCommit)) {
+    throw new Error(`Invalid git source commit SHA: ${sourceCommit}`);
+  }
+  if (requireCleanGit && sourceDirty) {
+    throw new Error('Refusing --require-clean-git build from a dirty working tree; commit or stash tracked changes first.');
   }
 
   const siteFiles = [...await publishedSiteFiles()].sort();
@@ -220,6 +233,7 @@ async function collectGameInventory(version, artworkInventory) {
     electronLinuxSha256: RUNTIME_CONFIG.releases['linux-x64'].sha256,
     sourceCommit,
     sourceRef,
+    sourceDirty,
     builtAt: new Date().toISOString(),
     fileCount: files.length,
     totalBytes,
@@ -316,8 +330,8 @@ function stageDocsArtworkAndLicenses(stageDir, manifest) {
     'CLI DIAGNOSTICS & SAVE TRANSFER:',
     '  ./mini-drifters --version',
     '  ./mini-drifters --verify-assets',
-    '  ./mini-drifters --export-saves=~/mini-drifters-saves.json',
-    '  ./mini-drifters --import-saves=~/mini-drifters-saves.json',
+    '  ./mini-drifters --export-saves="$HOME/mini-drifters-saves.json"',
+    '  ./mini-drifters --import-saves="$HOME/mini-drifters-saves.json"',
     '',
     'LICENSES:',
     '  - Complete runtime and asset license inventory: licenses/THIRD-PARTY-LICENSES.md',
@@ -363,7 +377,7 @@ function buildLinuxX64(zipPath, manifest) {
   const linuxTar = useWsl ? toWslPath(tarHost) : resolve(tarHost);
 
   const pyExtractAndPack = `
-import json, os, shutil, stat, subprocess, tarfile, zipfile
+import hashlib, json, os, shutil, stat, subprocess, tarfile, zipfile
 
 linux_work = ${JSON.stringify(linuxWork)}
 linux_stage = ${JSON.stringify(linuxStage)}
@@ -433,12 +447,30 @@ for folder in ('licenses', 'artwork'):
         for f in files:
             os.chmod(os.path.join(root, f), 0o644)
 
+# Generate complete package ownership & integrity inventory (SHA-256 of every regular file).
+inv_rel = 'resources/app/install-inventory.sha256'
+inv_lines = []
 unpacked = 0
 for root, dirs, files in os.walk(linux_stage):
-    for f in files:
+    dirs.sort()
+    for f in sorted(files):
         p = os.path.join(root, f)
-        if not os.path.islink(p):
-            unpacked += os.path.getsize(p)
+        rel = os.path.relpath(p, linux_stage).replace(os.sep, '/')
+        if os.path.islink(p):
+            raise RuntimeError(f'Unexpected symlink inside staged package: {rel}')
+        if rel == inv_rel:
+            continue
+        with open(p, 'rb') as fp:
+            data = fp.read()
+        unpacked += len(data)
+        inv_lines.append(f'{hashlib.sha256(data).hexdigest()}  {rel}')
+inv_lines.sort(key=lambda line: line[66:])
+inv_path = os.path.join(linux_stage, inv_rel)
+inv_bytes = ('\\n'.join(inv_lines) + '\\n').encode('utf-8')
+with open(inv_path, 'wb') as fp:
+    fp.write(inv_bytes)
+os.chmod(inv_path, 0o644)
+unpacked += len(inv_bytes)
 
 os.makedirs(os.path.dirname(linux_tar), exist_ok=True)
 subprocess.run([
@@ -452,16 +484,25 @@ subprocess.run([
     bundle_name,
 ], check=True)
 
-# Inspect the built archive immediately to verify structure, permissions and symlink safety.
+# Inspect the built archive immediately with strict member-type classification.
 entries = []
 with tarfile.open(linux_tar, 'r:gz') as tf:
     for m in tf.getmembers():
-        kind = 'symlink' if m.issym() else ('dir' if m.isdir() else 'file')
+        if m.issym():
+            kind = 'symlink'
+        elif m.islnk():
+            kind = 'hardlink'
+        elif m.isdir():
+            kind = 'dir'
+        elif m.isreg():
+            kind = 'file'
+        else:
+            kind = 'special'
         entries.append({
             'name': m.name,
             'type': kind,
             'mode': m.mode,
-            'linkname': m.linkname if m.issym() else '',
+            'linkname': m.linkname if (m.issym() or m.islnk()) else '',
         })
 
 print('UNPACKED_BYTES=' + str(unpacked))
@@ -559,11 +600,13 @@ function buildWin32TestHarness(zipPath, manifest) {
 
 async function main() {
   const targetArg = process.argv.find((a) => a.startsWith('--target='))?.slice('--target='.length) || 'linux-x64';
+  const requireCleanGit = process.argv.includes('--require-clean-git');
+  const allowNoGit = process.argv.includes('--allow-no-git');
   const targets = targetArg === 'all' ? ['linux-x64', 'win32-x64'] : [targetArg];
   const { version, artworkInventory } = verifyDesktopPreconditions();
-  const manifest = await collectGameInventory(version, artworkInventory);
+  const manifest = await collectGameInventory(version, artworkInventory, { requireCleanGit, allowNoGit });
   console.log(
-    `Verified ${manifest.fileCount} canonical game assets (${manifest.totalBytes} bytes, v${manifest.gameVersion}, commit ${manifest.sourceCommit.slice(0, 12)})`,
+    `Verified ${manifest.fileCount} canonical game assets (${manifest.totalBytes} bytes, v${manifest.gameVersion}, commit ${manifest.sourceCommit.slice(0, 12)}, dirty=${manifest.sourceDirty})`,
   );
 
   const results = [];

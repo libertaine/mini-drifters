@@ -1,12 +1,16 @@
 name: Standalone Linux x64 Package
 
-# Repeatable Linux x64 standalone packaging and controlled draft-release staging.
+# Strictly READ-ONLY qualification and packaging workflow for the Mini Drifters
+# standalone Linux x64 edition.
+#
+# Safeguards:
+# - Top-level and job permissions are strictly `contents: read`. This workflow
+#   NEVER creates, updates, uploads to, or publishes GitHub Releases or Pages.
 # - Research and documentation-only changes do NOT trigger this workflow.
-# - Pull requests and pushes to main build, verify and upload qualification artifacts only;
-#   they NEVER publish or overwrite GitHub Releases.
-# - Draft release staging occurs ONLY via explicit workflow_dispatch with
-#   stage_draft_release=true and a matching release_tag, and fails closed if a published
-#   (non-draft) release already exists for that tag.
+# - All actions are pinned by full commit SHA and runner OS is pinned to ubuntu-24.04.
+# - Draft-release promotion is isolated in `.github/workflows/stage-standalone-release.yml`
+#   and promotes the exact digest-verified artifact from a passing run of this workflow
+#   without rebuilding.
 on:
   pull_request:
     branches: [main]
@@ -35,15 +39,6 @@ on:
       - 'LICENSE-AUDIO.md'
       - '.github/workflows/standalone-linux.yml'
   workflow_dispatch:
-    inputs:
-      stage_draft_release:
-        description: 'Stage a DRAFT GitHub Release with the built Linux x64 assets (never publishes automatically)'
-        type: boolean
-        default: false
-      release_tag:
-        description: 'Release tag to stage (must match v<package.json version>, e.g. v0.12.0)'
-        type: string
-        default: ''
 
 permissions:
   contents: read
@@ -54,102 +49,89 @@ concurrency:
 
 jobs:
   package-linux-x64:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
+    permissions:
+      contents: read
     outputs:
       version: ${{ steps.meta.outputs.version }}
       archive_name: ${{ steps.meta.outputs.archive_name }}
+      archive_sha256: ${{ steps.build.outputs.archive_sha256 }}
+      source_commit: ${{ steps.meta.outputs.source_commit }}
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          node-version: 24
-      - name: Verify version metadata
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+      - name: Verify version metadata and runner provenance
         id: meta
         run: |
           set -euo pipefail
           VER="$(node -p "JSON.parse(require('node:fs').readFileSync('package.json','utf8')).version")"
+          SHA="$(git rev-parse HEAD)"
           echo "version=$VER" >> "$GITHUB_OUTPUT"
           echo "archive_name=mini-drifters-v${VER}-linux-x64.tar.gz" >> "$GITHUB_OUTPUT"
-      - name: Run standalone wrapper and packaging unit tests
-        run: node --test test/desktop-wrapper.test.mjs test/publish.test.mjs
-      - name: Build and verify Linux x64 standalone package
+          echo "source_commit=$SHA" >> "$GITHUB_OUTPUT"
+          echo "Runner: $(uname -srm) | Node: $(node -v) | Python: $(python3 --version) | Commit: $SHA"
+      - name: Run standalone wrapper, save transaction, and publishing unit tests
+        run: node --test test/desktop-wrapper.test.mjs test/save-transaction.test.mjs test/publish.test.mjs
+      - name: Build Linux x64 standalone candidate from clean source commit
+        id: build
+        env:
+          SOURCE_COMMIT: ${{ steps.meta.outputs.source_commit }}
+          ARCHIVE_NAME: ${{ steps.meta.outputs.archive_name }}
         run: |
           set -euo pipefail
-          node desktop/scripts/build-linux-x64.mjs --target=linux-x64
+          node desktop/scripts/build-linux-x64.mjs --target=linux-x64 --require-clean-git
+          ARCHIVE="dist/standalone/${ARCHIVE_NAME}"
+          ARCHIVE_SHA="$(sha256sum "$ARCHIVE" | awk '{print $1}')"
+          export ARCHIVE_SHA
+          echo "archive_sha256=$ARCHIVE_SHA" >> "$GITHUB_OUTPUT"
+          node -e '
+            const fs = require("node:fs");
+            const os = require("node:os");
+            const provenance = {
+              workflow: process.env.GITHUB_WORKFLOW,
+              runId: process.env.GITHUB_RUN_ID,
+              runAttempt: process.env.GITHUB_RUN_ATTEMPT,
+              eventName: process.env.GITHUB_EVENT_NAME,
+              ref: process.env.GITHUB_REF,
+              sourceCommit: process.env.SOURCE_COMMIT,
+              archiveName: process.env.ARCHIVE_NAME,
+              archiveSha256: process.env.ARCHIVE_SHA,
+              nodeVersion: process.version,
+              platform: process.platform,
+              arch: process.arch,
+              kernel: os.release(),
+              runnerImageOs: process.env.ImageOS || null,
+              runnerImageVersion: process.env.ImageVersion || null,
+              recordedAt: new Date().toISOString(),
+            };
+            fs.writeFileSync("dist/standalone/runner-provenance.json", JSON.stringify(provenance, null, 2) + "\n", "utf8");
+          '
       - name: Verify checksum, archive security, permissions, install, upgrade and removal
         run: |
           set -euo pipefail
-          bash desktop/scripts/verify-linux-package.sh "dist/standalone/${{ steps.meta.outputs.archive_name }}"
+          bash desktop/scripts/verify-linux-package.sh \
+            --expected-sha256 "${{ steps.build.outputs.archive_sha256 }}" \
+            "dist/standalone/${{ steps.meta.outputs.archive_name }}"
+      - name: Run Linux filesystem safety and fault-injection regression suite
+        run: |
+          set -euo pipefail
+          python3 desktop/scripts/test-linux-filesystem-safety.py \
+            --expected-sha256 "${{ steps.build.outputs.archive_sha256 }}" \
+            "dist/standalone/${{ steps.meta.outputs.archive_name }}"
       - name: Upload standalone qualification artifacts
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: mini-drifters-v${{ steps.meta.outputs.version }}-linux-x64
           path: |
             dist/standalone/mini-drifters-v${{ steps.meta.outputs.version }}-linux-x64.tar.gz
             dist/standalone/mini-drifters-v${{ steps.meta.outputs.version }}-linux-x64.tar.gz.sha256
             dist/standalone/mini-drifters-v${{ steps.meta.outputs.version }}-linux-x64.manifest.json
+            dist/standalone/runner-provenance.json
             desktop/THIRD-PARTY-LICENSES.md
           retention-days: 14
           if-no-files-found: error
-
-  stage-draft-release:
-    if: github.event_name == 'workflow_dispatch' && inputs.stage_draft_release == true
-    needs: [package-linux-x64]
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/checkout@v7
-      - name: Validate release tag against source commit and reject overwriting published releases
-        env:
-          GH_TOKEN: ${{ github.token }}
-          TAG: ${{ inputs.release_tag }}
-          EXPECTED_TAG: v${{ needs.package-linux-x64.outputs.version }}
-        run: |
-          set -euo pipefail
-          if [ -z "$TAG" ] || [ "$TAG" != "$EXPECTED_TAG" ]; then
-            echo "Error: release_tag ('$TAG') must match package.json version ('$EXPECTED_TAG')." >&2
-            exit 1
-          fi
-          if gh release view "$TAG" --json isDraft --jq '.isDraft' >/tmp/release-draft-state.txt 2>/dev/null; then
-            STATE="$(cat /tmp/release-draft-state.txt)"
-            if [ "$STATE" != "true" ]; then
-              echo "Error: release '$TAG' is already published (isDraft=$STATE); refusing to modify published release assets." >&2
-              exit 1
-            fi
-          fi
-      - name: Download verified build artifacts
-        uses: actions/download-artifact@v8
-        with:
-          name: mini-drifters-v${{ needs.package-linux-x64.outputs.version }}-linux-x64
-          path: staged-release
-      - name: Stage draft GitHub Release (manual review required before publishing)
-        env:
-          GH_TOKEN: ${{ github.token }}
-          TAG: ${{ inputs.release_tag }}
-          VER: ${{ needs.package-linux-x64.outputs.version }}
-        run: |
-          set -euo pipefail
-          ASSETS=(
-            "staged-release/mini-drifters-v${VER}-linux-x64.tar.gz"
-            "staged-release/mini-drifters-v${VER}-linux-x64.tar.gz.sha256"
-            "staged-release/mini-drifters-v${VER}-linux-x64.manifest.json"
-            "staged-release/THIRD-PARTY-LICENSES.md"
-          )
-          if gh release view "$TAG" >/dev/null 2>&1; then
-            gh release upload "$TAG" "${ASSETS[@]}" --clobber
-          else
-            NOTES_ARG=()
-            if [ -f "docs/RELEASE-v${VER}.md" ]; then
-              NOTES_ARG=(--notes-file "docs/RELEASE-v${VER}.md")
-            else
-              NOTES_ARG=(--notes "Draft release candidate for Mini Drifters v${VER} (commit ${GITHUB_SHA}).")
-            fi
-            gh release create "$TAG" "${ASSETS[@]}" \
-              --draft \
-              --target "$GITHUB_SHA" \
-              --title "Mini Drifters v${VER}" \
-              "${NOTES_ARG[@]}"
-          fi

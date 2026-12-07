@@ -2,11 +2,17 @@
 
 // Hardened Electron main process for Mini Drifters standalone edition.
 // Zero third-party npm dependencies; serves the canonical Mini Drifters
-// gameplay runtime over an allowlisted app://mini-drifters/ origin with
-// Chromium sandboxing enabled, no preload/IPC bridge, a default-deny external
-// network policy, controller-only Web Audio unlock, suspend/resume safety,
-// and clean save-data flushing on exit.
+// gameplay runtime over an allowlisted app://mini-drifters/ origin with:
+//   - Chromium sandboxing enforced unconditionally, zero preload/IPC bridge
+//   - Full startup & per-request SHA-256 integrity and intermediate-symlink containment
+//   - Default-deny external network firewall AND disabled Chromium background services
+//     (spellcheck, dictionary downloads, component updates, domain reliability, sync,
+//     telemetry/metrics upload, crashpad upload, autofill/media-router/translate)
+//   - Profile-serialized transactional save import with write-ahead rollback journal
+//     and atomic save export
+//   - Controller-only Web Audio unlock and focus-preserving suspend/resume wake recovery.
 
+const crypto = require('node:crypto');
 const fs = require('node:fs');
 const path = require('node:path');
 const { app, BrowserWindow, dialog, Menu, powerMonitor, protocol, session } = require('electron');
@@ -16,21 +22,30 @@ const {
   APP_ENTRY_URL,
   SAVE_KEY_ALLOWLIST,
   MAX_SAVE_BUNDLE_BYTES,
+  findDisallowedChromiumSwitches,
+  parseJsonStrict,
+  parseSaveBundleJson,
   isAllowedNetworkUrl,
   isAllowedNavigation,
   resolveGameRequest,
-  resolveSafeFilePath,
+  resolveContainedFilePath,
   responseHeaders,
   classifyInputEvent,
   verifyAssetManifest,
   createSaveBundle,
   planSaveImport,
+  applyTransactionalStorageWrites,
+  restoreStorageFromPreImage,
 } = require('./policy.cjs');
 
 const APP_ROOT = __dirname;
 const GAME_ROOT = path.join(APP_ROOT, 'game');
 const MANIFEST_PATH = path.join(APP_ROOT, 'manifest.json');
 const ICON_PATH = path.join(APP_ROOT, 'assets', 'icon-512.png');
+const INTERNAL_TRANSFER_PATH = '__save_transfer__.html';
+const INTERNAL_TRANSFER_URL = `${APP_ORIGIN}/${INTERNAL_TRANSFER_PATH}`;
+const SAVE_JOURNAL_FILENAME = 'save-import-journal.json';
+const SAVE_TRANSFER_LOCK_FILENAME = '.mini-drifters-save-transfer.lock';
 
 function parseCli(argv) {
   const opts = {
@@ -72,8 +87,12 @@ function parseWindowSize(sizeSpec) {
 }
 
 function loadManifest() {
+  const stat = fs.lstatSync(MANIFEST_PATH);
+  if (!stat.isFile() || stat.isSymbolicLink()) {
+    throw new Error('manifest.json must be a regular non-symlink file');
+  }
   const raw = fs.readFileSync(MANIFEST_PATH, 'utf8');
-  return JSON.parse(raw);
+  return parseJsonStrict(raw);
 }
 
 function printHelp() {
@@ -98,6 +117,16 @@ function printHelp() {
 
 const cli = parseCli(process.argv.slice(1));
 
+// Refuse to run with sandbox-disabling or security-weakening Chromium flags.
+const badSwitches = findDisallowedChromiumSwitches(
+  (sw) => app.commandLine.hasSwitch(sw),
+  (sw) => app.commandLine.getSwitchValue(sw),
+);
+if (badSwitches.length > 0) {
+  console.error(`Mini Drifters error: refusing disallowed runtime switch(es): ${badSwitches.join(', ')}`);
+  app.exit(1);
+}
+
 // Preserve stable application storage identity (`~/.config/mini-drifters` on Linux)
 // across upgrades and from the accepted DECK-R2 prototype.
 app.setName('mini-drifters');
@@ -105,10 +134,32 @@ if (cli.userDataDir) {
   app.setPath('userData', path.resolve(cli.userDataDir));
 }
 
-// Enforce Chromium sandboxing globally and unlock Web Audio for controller-only
-// handheld sessions (Chromium does not treat Gamepad API presses as user gestures).
+// Enforce Chromium sandboxing globally, unlock Web Audio for controller-only
+// handheld sessions, and disable background Chromium network services cleanly.
 app.enableSandbox();
 app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required');
+app.commandLine.appendSwitch('disable-background-networking');
+app.commandLine.appendSwitch('disable-component-update');
+app.commandLine.appendSwitch('disable-domain-reliability');
+app.commandLine.appendSwitch('disable-sync');
+app.commandLine.appendSwitch('disable-breakpad');
+app.commandLine.appendSwitch('disable-default-apps');
+app.commandLine.appendSwitch('no-first-run');
+app.commandLine.appendSwitch('no-pings');
+app.commandLine.appendSwitch('metrics-recording-only');
+app.commandLine.appendSwitch(
+  'disable-features',
+  [
+    'AutofillServerCommunication',
+    'MediaRouter',
+    'OptimizationHints',
+    'Translate',
+    'SpellCheck',
+    'InterestFeedContentSuggestions',
+    'NetworkTimeServiceQuerying',
+    'SafeBrowsingEnhancedProtection',
+  ].join(','),
+);
 
 // Register privileged app:// origin before app is ready so localStorage, fetch(),
 // ES modules, Web Audio decodeAudioData and secure-context Gamepad API work offline.
@@ -147,7 +198,11 @@ if (cli.version) {
 if (cli.verifyAssets) {
   try {
     const manifest = loadManifest();
-    const report = verifyAssetManifest(GAME_ROOT, manifest, { checkHashes: true });
+    const report = verifyAssetManifest(GAME_ROOT, manifest, {
+      checkHashes: true,
+      checkUnexpected: true,
+      requireFullMetadata: true,
+    });
     console.log(JSON.stringify({
       gameVersion: manifest.gameVersion,
       edition: manifest.edition,
@@ -162,15 +217,23 @@ if (cli.verifyAssets) {
 }
 
 const headlessTransfer = Boolean(cli.exportSaves || cli.importSaves);
-if (!headlessTransfer) {
-  const gotLock = app.requestSingleInstanceLock();
-  if (!gotLock) {
+
+// Serialize access to the selected userData profile across BOTH GUI sessions
+// and headless save export/import operations.
+const gotLock = app.requestSingleInstanceLock();
+if (!gotLock) {
+  if (headlessTransfer) {
+    console.error('Save transfer failed: another Mini Drifters instance is currently using this profile. Close it first.');
+    app.exit(1);
+  } else {
     app.quit();
   }
 }
 
 let mainWindow = null;
 let flushingOnQuit = false;
+let allowInternalTransferDocument = false;
+let inInternalTransferOrRecovery = false;
 
 app.on('second-instance', () => {
   if (mainWindow && !mainWindow.isDestroyed()) {
@@ -214,9 +277,76 @@ for (const sig of ['SIGTERM', 'SIGINT']) {
   });
 }
 
+function writeFileAtomically(destPath, content) {
+  const resolvedDest = path.resolve(destPath);
+  const parentDir = path.dirname(resolvedDest);
+  fs.mkdirSync(parentDir, { recursive: true });
+  const tmpPath = `${resolvedDest}.tmp.${process.pid}.${Date.now()}`;
+  let fd;
+  try {
+    fd = fs.openSync(tmpPath, 'wx', 0o600);
+    fs.writeFileSync(fd, content, 'utf8');
+    fs.fsyncSync(fd);
+    fs.closeSync(fd);
+    fd = null;
+    fs.renameSync(tmpPath, resolvedDest);
+  } catch (err) {
+    if (fd !== null && fd !== undefined) {
+      try { fs.closeSync(fd); } catch { /* ignore */ }
+    }
+    try { fs.rmSync(tmpPath, { force: true }); } catch { /* ignore */ }
+    throw err;
+  }
+}
+
+function acquireTransferLock(userDataDir) {
+  fs.mkdirSync(userDataDir, { recursive: true });
+  const lockPath = path.join(userDataDir, SAVE_TRANSFER_LOCK_FILENAME);
+  const tryOpen = () => {
+    const fd = fs.openSync(lockPath, 'wx', 0o600);
+    fs.writeFileSync(fd, `${process.pid}\n`, 'utf8');
+    fs.closeSync(fd);
+    return lockPath;
+  };
+  try {
+    return tryOpen();
+  } catch (err) {
+    if (err.code !== 'EEXIST') throw err;
+    try {
+      const existingPid = Number(fs.readFileSync(lockPath, 'utf8').trim());
+      if (Number.isInteger(existingPid) && existingPid > 0) {
+        try {
+          process.kill(existingPid, 0);
+          throw new Error('Another save transfer is currently in progress for this profile.');
+        } catch (killErr) {
+          if (killErr.code !== 'ESRCH') throw killErr;
+        }
+      }
+      fs.rmSync(lockPath, { force: true });
+      return tryOpen();
+    } catch (innerErr) {
+      throw innerErr;
+    }
+  }
+}
+
+function releaseTransferLock(lockPath) {
+  if (!lockPath) return;
+  try { fs.rmSync(lockPath, { force: true }); } catch { /* ignore */ }
+}
+
 function registerSecurityAndProtocol(manifest) {
   const allowlistSet = new Set(manifest.files.map((entry) => entry.path));
+  const expectedHashes = new Map(manifest.files.map((entry) => [entry.path, entry.sha256]));
   const defaultSession = session.defaultSession;
+
+  // Disable Electron/Chromium spellcheck and Hunspell dictionary downloads cleanly.
+  if (typeof defaultSession.setSpellCheckerEnabled === 'function') {
+    defaultSession.setSpellCheckerEnabled(false);
+  }
+  if (typeof defaultSession.setSpellCheckerLanguages === 'function') {
+    try { defaultSession.setSpellCheckerLanguages([]); } catch { /* ignore */ }
+  }
 
   // Default-deny every browser permission request (camera, mic, geolocation, etc.).
   // The W3C Gamepad API does not require a permission prompt.
@@ -231,6 +361,15 @@ function registerSecurityAndProtocol(manifest) {
   });
 
   protocol.handle(APP_SCHEME, async (request) => {
+    // Minimal internal blank document on app://mini-drifters used ONLY during headless
+    // save transfer or startup journal recovery (never exposed during normal gameplay).
+    if (allowInternalTransferDocument && request.url === INTERNAL_TRANSFER_URL && request.method.toUpperCase() === 'GET') {
+      return new Response('<!doctype html><meta charset="utf-8"><title>Mini Drifters Storage</title>', {
+        status: 200,
+        headers: responseHeaders('text/html; charset=utf-8', true),
+      });
+    }
+
     const resolved = resolveGameRequest(request.url, allowlistSet, request.method);
     if (!resolved.ok) {
       return new Response('Not found', {
@@ -238,22 +377,27 @@ function registerSecurityAndProtocol(manifest) {
         headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' },
       });
     }
-    const targetPath = resolveSafeFilePath(GAME_ROOT, resolved.relativePath);
-    if (!targetPath) {
-      return new Response('Forbidden', {
-        status: 403,
+
+    const contained = resolveContainedFilePath(GAME_ROOT, resolved.relativePath);
+    if (!contained.ok) {
+      const status = contained.reason === 'missing' ? 500 : 403;
+      return new Response(status === 403 ? 'Forbidden' : 'Asset unavailable', {
+        status,
         headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' },
       });
     }
+
     try {
-      const stat = await fs.promises.lstat(targetPath);
-      if (!stat.isFile() || stat.isSymbolicLink()) {
+      const bytes = await fs.promises.readFile(contained.path);
+      const expectedHash = expectedHashes.get(resolved.relativePath);
+      const actualHash = crypto.createHash('sha256').update(bytes).digest('hex');
+      if (actualHash !== expectedHash) {
         return new Response('Forbidden', {
           status: 403,
           headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' },
         });
       }
-      const body = request.method.toUpperCase() === 'HEAD' ? null : await fs.promises.readFile(targetPath);
+      const body = request.method.toUpperCase() === 'HEAD' ? null : bytes;
       return new Response(body, {
         status: 200,
         headers: responseHeaders(resolved.contentType, resolved.isDocument),
@@ -269,23 +413,37 @@ function registerSecurityAndProtocol(manifest) {
 
 function registerPowerHandlers() {
   try {
-    // Before Steam Deck / Linux suspend: flush saves and notify the game window so
-    // an active run pauses immediately and Web Audio silences cleanly before sleep.
-    powerMonitor.on('suspend', () => {
+    // Before Steam Deck / Linux suspend or screen lock: flush saves and notify the
+    // game window so an active run pauses immediately and Web Audio silences cleanly.
+    const handleSuspend = () => {
       try {
         session.defaultSession.flushStorageData();
       } catch { /* ignore */ }
       if (mainWindow && !mainWindow.isDestroyed()) {
         mainWindow.webContents.executeJavaScript("window.dispatchEvent(new Event('blur'))").catch(() => {});
       }
-    });
-    // On wake: restore window focus cleanly. Mini Drifters' focus handler re-arms
-    // the controller neutral gate and leaves the run paused until the player resumes.
-    powerMonitor.on('resume', () => {
+    };
+
+    // On wake / unlock: restore window focus and send an explicit idempotent renderer
+    // focus notification when the window is already visible & focused. On focus-preserving
+    // hosts (Steam Gaming Mode / simulated wake), OS focus() emits no DOM focus event,
+    // which would otherwise leave controller polling paused after our synthetic suspend blur.
+    // The game stays paused with the controller neutral gate re-armed until deliberate resume.
+    const handleWake = () => {
       if (mainWindow && !mainWindow.isDestroyed()) {
+        if (mainWindow.isMinimized()) mainWindow.restore();
         mainWindow.focus();
+        mainWindow.webContents.focus();
+        mainWindow.webContents.executeJavaScript(
+          "if (!document.hidden && document.hasFocus()) { window.dispatchEvent(new Event('focus')); }",
+        ).catch(() => {});
       }
-    });
+    };
+
+    powerMonitor.on('suspend', handleSuspend);
+    powerMonitor.on('lock-screen', handleSuspend);
+    powerMonitor.on('resume', handleWake);
+    powerMonitor.on('unlock-screen', handleWake);
   } catch {
     // Minimal environments without systemd-logind / D-Bus simply skip powerMonitor hooks.
   }
@@ -314,6 +472,7 @@ function createHardenedWindow({ show, fullscreen, width, height }) {
       allowRunningInsecureContent: false,
       webviewTag: false,
       navigateOnDragDrop: false,
+      spellcheck: false,
       devTools: cli.devMode,
       autoplayPolicy: 'no-user-gesture-required',
     },
@@ -339,79 +498,176 @@ function createHardenedWindow({ show, fullscreen, width, height }) {
   return win;
 }
 
-async function runSaveTransfer(manifest) {
+async function withTransferWindow(fn) {
+  allowInternalTransferDocument = true;
   const win = createHardenedWindow({ show: false, fullscreen: false, width: 1024, height: 640 });
   try {
-    await win.loadURL(APP_ENTRY_URL);
-    const readAllScript = `(() => {
-      const keys = ${JSON.stringify(SAVE_KEY_ALLOWLIST)};
-      const out = {};
-      for (const k of keys) {
-        const v = window.localStorage.getItem(k);
-        if (v !== null) out[k] = v;
+    await win.loadURL(INTERNAL_TRANSFER_URL);
+    return await fn(win);
+  } finally {
+    allowInternalTransferDocument = false;
+    if (!win.isDestroyed()) win.destroy();
+  }
+}
+
+async function readAllowlistedStorage(win) {
+  const readAllScript = `(() => {
+    const keys = ${JSON.stringify(SAVE_KEY_ALLOWLIST)};
+    const out = {};
+    for (const k of keys) {
+      const v = window.localStorage.getItem(k);
+      if (v !== null) out[k] = v;
+    }
+    return out;
+  })()`;
+  return win.webContents.executeJavaScript(readAllScript, true);
+}
+
+async function recoverPendingSaveJournalIfPresent() {
+  const userDataDir = app.getPath('userData');
+  const journalPath = path.join(userDataDir, SAVE_JOURNAL_FILENAME);
+  if (!fs.existsSync(journalPath)) return;
+
+  const lockPath = acquireTransferLock(userDataDir);
+  try {
+    if (!fs.existsSync(journalPath)) return;
+    const raw = fs.readFileSync(journalPath, 'utf8');
+    const journal = parseJsonStrict(raw);
+    if (!journal || journal.format !== 'mini-drifters-save-journal-v1' || !journal.preImage || typeof journal.preImage !== 'object') {
+      throw new Error('Corrupted save import recovery journal');
+    }
+    await withTransferWindow(async (win) => {
+      const restoreScript = `((preImage) => {
+        const restore = ${restoreStorageFromPreImage.toString()};
+        return restore(window.localStorage, preImage);
+      })(${JSON.stringify(journal.preImage)})`;
+      const outcome = await win.webContents.executeJavaScript(restoreScript, true);
+      if (!outcome?.ok) {
+        throw new Error(`Journal recovery failed: ${(outcome?.errors || []).join('; ')}`);
       }
-      return out;
-    })()`;
+      await session.defaultSession.flushStorageData();
+    });
+    fs.rmSync(journalPath, { force: true });
+    console.error('Notice: recovered from interrupted prior save import; pre-import save state restored.');
+  } finally {
+    releaseTransferLock(lockPath);
+  }
+}
 
-    const existing = await win.webContents.executeJavaScript(readAllScript, true);
-
+async function runSaveTransfer(manifest) {
+  const userDataDir = app.getPath('userData');
+  const journalPath = path.join(userDataDir, SAVE_JOURNAL_FILENAME);
+  const lockPath = acquireTransferLock(userDataDir);
+  let exitCode = 1;
+  try {
     if (cli.exportSaves) {
+      const existing = await withTransferWindow((win) => readAllowlistedStorage(win));
       const bundle = createSaveBundle(existing, { gameVersion: manifest.gameVersion, origin: APP_ORIGIN });
       const dest = path.resolve(cli.exportSaves);
-      fs.mkdirSync(path.dirname(dest), { recursive: true });
-      fs.writeFileSync(dest, `${JSON.stringify(bundle, null, 2)}\n`, 'utf8');
+      writeFileAtomically(dest, `${JSON.stringify(bundle, null, 2)}\n`);
       console.log(`Exported ${bundle.keyCount} Mini Drifters save key(s) to ${dest}`);
-      app.exit(0);
-      return;
-    }
-
-    if (cli.importSaves) {
+      exitCode = 0;
+    } else if (cli.importSaves) {
       const src = path.resolve(cli.importSaves);
       const stat = fs.statSync(src);
       if (!stat.isFile()) {
         console.error(`Save import path is not a regular file: ${src}`);
-        app.exit(1);
-        return;
-      }
-      if (stat.size > MAX_SAVE_BUNDLE_BYTES) {
+        exitCode = 1;
+      } else if (stat.size > MAX_SAVE_BUNDLE_BYTES) {
         console.error(`Save bundle exceeds maximum allowed size (${MAX_SAVE_BUNDLE_BYTES} bytes): ${src}`);
-        app.exit(1);
-        return;
+        exitCode = 1;
+      } else {
+        const bundle = parseSaveBundleJson(fs.readFileSync(src, 'utf8'));
+
+        exitCode = await withTransferWindow(async (win) => {
+          const existing = await readAllowlistedStorage(win);
+          const plan = planSaveImport(existing, bundle, { overwrite: cli.overwrite });
+          if (!plan.ok) {
+            if (plan.reason === 'conflicts') {
+              console.error(
+                `Refusing to overwrite existing save keys without --overwrite: ${plan.conflicts.join(', ')}`,
+              );
+              return 2;
+            }
+            console.error(`Invalid save bundle: ${plan.errors.join('; ')}`);
+            return 1;
+          }
+
+          const writeKeys = Object.keys(plan.writes);
+          if (writeKeys.length === 0) {
+            console.log(`Imported 0 Mini Drifters save key(s) from ${src}`);
+            return 0;
+          }
+
+          // Write durable rollback journal to disk BEFORE modifying localStorage.
+          const preImage = {};
+          for (const k of writeKeys) {
+            preImage[k] = Object.prototype.hasOwnProperty.call(existing, k) ? existing[k] : null;
+          }
+          const journal = {
+            format: 'mini-drifters-save-journal-v1',
+            startedAt: new Date().toISOString(),
+            keys: writeKeys,
+            preImage,
+          };
+          writeFileAtomically(journalPath, `${JSON.stringify(journal, null, 2)}\n`);
+
+          const applyScript = `((writes) => {
+            const apply = ${applyTransactionalStorageWrites.toString()};
+            return apply(window.localStorage, writes);
+          })(${JSON.stringify(plan.writes)})`;
+
+          const outcome = await win.webContents.executeJavaScript(applyScript, true);
+          if (!outcome || !outcome.ok) {
+            await session.defaultSession.flushStorageData();
+            const postFailure = await readAllowlistedStorage(win);
+            const restoredCleanly = outcome?.verified === true
+              && writeKeys.every((k) => {
+                const observed = Object.prototype.hasOwnProperty.call(postFailure, k) ? postFailure[k] : null;
+                return observed === preImage[k];
+              });
+            if (restoredCleanly) {
+              fs.rmSync(journalPath, { force: true });
+            }
+            const detail = outcome
+              ? `${outcome.errorName}: ${outcome.errorMessage} (key=${outcome.failedKey})`
+              : 'unknown storage write failure';
+            console.error(`Save transfer failed (${detail}); existing saves preserved.`);
+            return 1;
+          }
+
+          await session.defaultSession.flushStorageData();
+          const postCommit = await readAllowlistedStorage(win);
+          const committedCleanly = writeKeys.every((k) => postCommit[k] === plan.writes[k]);
+          if (!committedCleanly) {
+            // Leave journal on disk so next startup deterministically restores preImage.
+            console.error('Save transfer failed post-flush verification; rollback journal retained for recovery.');
+            return 1;
+          }
+
+          // Commit point: all writes persisted and verified; discard rollback journal.
+          fs.rmSync(journalPath, { force: true });
+          console.log(`Imported ${outcome.written} Mini Drifters save key(s) from ${src}`);
+          return 0;
+        });
       }
-      const bundle = JSON.parse(fs.readFileSync(src, 'utf8'));
-      const plan = planSaveImport(existing, bundle, { overwrite: cli.overwrite });
-      if (!plan.ok) {
-        if (plan.reason === 'conflicts') {
-          console.error(
-            `Refusing to overwrite existing save keys without --overwrite: ${plan.conflicts.join(', ')}`,
-          );
-          app.exit(2);
-          return;
-        }
-        console.error(`Invalid save bundle: ${plan.errors.join('; ')}`);
-        app.exit(1);
-        return;
-      }
-      const writeScript = `((entries) => {
-        for (const [k, v] of Object.entries(entries)) {
-          window.localStorage.setItem(k, v);
-        }
-        return Object.keys(entries).length;
-      })(${JSON.stringify(plan.writes)})`;
-      const written = await win.webContents.executeJavaScript(writeScript, true);
-      await session.defaultSession.flushStorageData();
-      console.log(`Imported ${written} Mini Drifters save key(s) from ${src}`);
-      win.destroy();
-      flushingOnQuit = true;
-      app.quit();
     }
   } catch (error) {
     console.error(`Save transfer failed: ${error.message}`);
-    app.exit(1);
+    exitCode = 1;
+  } finally {
+    releaseTransferLock(lockPath);
+  }
+  flushingOnQuit = true;
+  if (exitCode === 0) {
+    app.quit();
+  } else {
+    app.exit(exitCode);
   }
 }
 
 app.whenReady().then(async () => {
+  if (!gotLock) return;
   Menu.setApplicationMenu(null);
 
   let manifest;
@@ -429,12 +685,19 @@ app.whenReady().then(async () => {
     return;
   }
 
-  const check = verifyAssetManifest(GAME_ROOT, manifest, { checkHashes: false });
+  const check = verifyAssetManifest(GAME_ROOT, manifest, {
+    checkHashes: true,
+    checkUnexpected: true,
+    requireFullMetadata: true,
+  });
   if (!check.ok) {
     const details = [
+      check.schemaErrors.length ? `Manifest schema errors (${check.schemaErrors.length}): ${check.schemaErrors.slice(0, 4).join('; ')}` : '',
       check.missing.length ? `Missing files (${check.missing.length}): ${check.missing.slice(0, 6).join(', ')}` : '',
       check.sizeMismatches.length ? `Size mismatches (${check.sizeMismatches.length}): ${check.sizeMismatches.slice(0, 4).map((m) => m.path).join(', ')}` : '',
-      check.escaped.length ? `Invalid paths (${check.escaped.length}): ${check.escaped.slice(0, 4).join(', ')}` : '',
+      check.hashMismatches.length ? `Hash mismatches (${check.hashMismatches.length}): ${check.hashMismatches.slice(0, 4).map((m) => m.path).join(', ')}` : '',
+      check.escaped.length ? `Invalid or symlinked paths (${check.escaped.length}): ${check.escaped.slice(0, 4).join(', ')}` : '',
+      check.unexpectedFiles.length ? `Unexpected files (${check.unexpectedFiles.length}): ${check.unexpectedFiles.slice(0, 4).join(', ')}` : '',
       !check.versionMatch ? `Version mismatch in index.html (expected v${manifest.gameVersion})` : '',
     ].filter(Boolean).join('\n');
     console.error(`Mini Drifters integrity check failed:\n${details}`);
@@ -450,6 +713,16 @@ app.whenReady().then(async () => {
 
   registerSecurityAndProtocol(manifest);
 
+  // Recover from any prior crashed/interrupted save import before serving gameplay or transfer CLI.
+  inInternalTransferOrRecovery = true;
+  try {
+    await recoverPendingSaveJournalIfPresent();
+  } catch (error) {
+    console.error(`Mini Drifters save recovery error: ${error.message}`);
+    app.exit(1);
+    return;
+  }
+
   if (headlessTransfer) {
     await runSaveTransfer(manifest);
     return;
@@ -460,6 +733,7 @@ app.whenReady().then(async () => {
   const { width, height } = parseWindowSize(cli.size);
   const fullscreen = !cli.windowed;
   mainWindow = createHardenedWindow({ show: false, fullscreen, width, height });
+  inInternalTransferOrRecovery = false;
 
   let shown = false;
   const reveal = () => {
@@ -479,5 +753,6 @@ app.whenReady().then(async () => {
 });
 
 app.on('window-all-closed', () => {
+  if (inInternalTransferOrRecovery) return;
   app.quit();
 });

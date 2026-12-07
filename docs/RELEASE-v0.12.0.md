@@ -27,11 +27,11 @@ Version 0.12.0 introduces an officially documented, self-contained **Linux x64 s
 
 - **Single canonical gameplay source:** Both GitHub Pages and the standalone package consume the exact same 81-file `publishedSiteFiles()` inventory, verified by SHA-256 parity.
 - **Hardened Electron `v45.6.1` runtime (`Chromium 156.0.8078.129`, `Node 24.23.0`):**
-  - `app.enableSandbox()` + `sandbox: true`, `contextIsolation: true`, `nodeIntegration: false`, zero preload/IPC bridge, allowlisted `app://mini-drifters/` scheme, CSP `default-src 'none'`, default-deny `webRequest` external network firewall, `web-contents-created` navigation/popup locks, and `powerMonitor` suspend/resume handling.
+  - `app.enableSandbox()` + `sandbox: true`, `contextIsolation: true`, `nodeIntegration: false`, zero preload/IPC bridge, allowlisted `app://mini-drifters/` scheme with intermediate-symlink containment and SHA-256 verification, CSP `default-src 'none'`, default-deny `webRequest` firewall with Chromium background services/spellcheck disabled, `web-contents-created` navigation/popup locks, launcher CLI allowlist & env scrubbing, transactional save import with write-ahead rollback journal, and `powerMonitor` suspend/resume wake handling.
   - Zero third-party npm dependencies added to `package.json` or `desktop/package.json`.
 - **Repeatable packaging & controlled CI automation:**
   - `desktop/scripts/build-linux-x64.mjs` pins Electron `v45.6.1` by SHA-256 (`desktop/electron-runtime.json`), builds and validates `.tar.gz`, `.sha256`, and machine-readable `.manifest.json`, and ships complete third-party notices (`LICENSE`, `LICENSES.chromium.html`, `licenses/THIRD-PARTY-LICENSES.md`).
-  - `.github/workflows/standalone-linux.yml` builds and verifies qualification artifacts on runtime/packaging changes without touching `.github/workflows/ci.yml` Pages safeguards or auto-publishing releases.
+  - `.github/workflows/standalone-linux.yml` runs strictly read-only qualification and artifact verification (pinned Ubuntu 24.04 & full-SHA Actions) without touching `.github/workflows/ci.yml` Pages safeguards; controlled draft-release promotion is isolated in `.github/workflows/stage-standalone-release.yml` behind environment approval, exact commit/digest binding, and immutable asset uploads.
 
 ## Documentation
 

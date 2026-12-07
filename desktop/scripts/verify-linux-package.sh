@@ -4,36 +4,80 @@
 # the Mini Drifters standalone .tar.gz release candidate.
 set -euo pipefail
 
-TAR_PATH="${1:?Usage: verify-linux-package.sh <path-to-tar.gz>}"
+EXPECTED_SHA=""
+TAR_PATH=""
+
+while [ "$#" -gt 0 ]; do
+  case "$1" in
+    --expected-sha256)
+      EXPECTED_SHA="${2:?--expected-sha256 requires a 64-char hex digest}"
+      shift 2
+      ;;
+    --expected-sha256=*)
+      EXPECTED_SHA="${1#--expected-sha256=}"
+      shift
+      ;;
+    -*)
+      echo "Usage: verify-linux-package.sh [--expected-sha256 <sha256>] <path-to-tar.gz>" >&2
+      exit 2
+      ;;
+    *)
+      if [ -n "$TAR_PATH" ]; then
+        echo "Usage: verify-linux-package.sh [--expected-sha256 <sha256>] <path-to-tar.gz>" >&2
+        exit 2
+      fi
+      TAR_PATH="$1"
+      shift
+      ;;
+  esac
+done
+
+if [ -z "$TAR_PATH" ]; then
+  echo "Usage: verify-linux-package.sh [--expected-sha256 <sha256>] <path-to-tar.gz>" >&2
+  exit 2
+fi
+
 SHA_PATH="${TAR_PATH}.sha256"
 
 WORKDIR="$(mktemp -d /tmp/md-standalone-verify-XXXXXX)"
 trap 'rm -rf "$WORKDIR"' EXIT
 
 echo "=== 1. Checksum verification ==="
+ACTUAL_SHA="$(sha256sum "$TAR_PATH" | awk '{print $1}')"
+if [ -n "$EXPECTED_SHA" ]; then
+  if [ "$ACTUAL_SHA" != "$EXPECTED_SHA" ]; then
+    echo "FAIL: archive SHA-256 mismatch: expected $EXPECTED_SHA, got $ACTUAL_SHA" >&2
+    exit 1
+  fi
+  echo "Pinned SHA-256 matched: $ACTUAL_SHA"
+fi
 (cd "$(dirname "$TAR_PATH")" && sha256sum -c "$(basename "$SHA_PATH")")
 
 echo "=== 2. Archive security & structure audit ==="
 python3 - "$TAR_PATH" <<'PY'
-import os, posixpath, sys, tarfile
+import sys, tarfile
 
 tar_path = sys.argv[1]
 with tarfile.open(tar_path, 'r:gz') as tf:
     members = tf.getmembers()
     assert len(members) > 0, 'archive is empty'
     roots = set()
+    seen = set()
     for m in members:
         assert '\x00' not in m.name, f'NUL byte in {m.name}'
         assert not m.name.startswith('/'), f'absolute path in tar: {m.name}'
-        parts = [p for p in m.name.split('/') if p]
-        assert '..' not in parts, f'path traversal in tar: {m.name}'
+        assert '\\' not in m.name, f'backslash in tar: {m.name}'
+        parts = m.name.rstrip('/').split('/')
+        assert all(p not in ('', '.', '..') for p in parts), f'unsafe path segment in tar: {m.name}'
+        clean = '/'.join(parts)
+        assert clean not in seen, f'duplicate tar member: {clean}'
+        seen.add(clean)
         roots.add(parts[0])
-        if m.issym():
-            assert not m.linkname.startswith('/'), f'absolute symlink: {m.name} -> {m.linkname}'
-            resolved = posixpath.normpath(posixpath.join(posixpath.dirname(m.name), m.linkname))
-            assert resolved == parts[0] or resolved.startswith(parts[0] + '/'), f'escaping symlink: {m.name} -> {m.linkname}'
+        assert not m.issym(), f'unexpected symlink in archive: {m.name} -> {m.linkname}'
+        assert not m.islnk(), f'unexpected hardlink in archive: {m.name} -> {m.linkname}'
+        assert m.isreg() or m.isdir(), f'unsupported special tar member type ({m.type}): {m.name}'
     assert len(roots) == 1, f'expected 1 top-level root dir, got {roots}'
-    print(f'Archive security audit passed: {len(members)} entries under single root "{next(iter(roots))}"')
+    print(f'Archive security audit passed: {len(members)} unique regular/dir entries under single root "{next(iter(roots))}"')
 PY
 
 echo "=== 3. Clean extraction into path containing spaces & POSIX layout ==="
@@ -43,7 +87,7 @@ tar -xzf "$TAR_PATH" -C "$EXTRACT_DIR"
 APP_DIR="$(find "$EXTRACT_DIR" -mindepth 1 -maxdepth 1 -type d | head -n 1)"
 echo "Extracted: $APP_DIR"
 
-for bin in mini-drifters mini-drifters-bin install.sh install-desktop-entry.sh uninstall.sh; do
+for bin in mini-drifters mini-drifters-bin install.sh install-desktop-entry.sh uninstall.sh chrome-sandbox chrome_crashpad_handler; do
   if [ ! -x "$APP_DIR/$bin" ]; then
     echo "FAIL: expected executable missing or not +x: $bin" >&2
     exit 1
@@ -82,6 +126,7 @@ for req in \
   artwork/logo-1280x720.png \
   artwork/README.txt \
   resources/app/manifest.json \
+  resources/app/install-inventory.sha256 \
   resources/app/assets/icon-512.png \
   resources/app/assets/icon-256.png; do
   if [ ! -f "$APP_DIR/$req" ]; then
@@ -90,7 +135,8 @@ for req in \
   fi
 done
 
-echo "=== 4. Manifest & 81-file canonical gameplay SHA-256 verification ==="
+echo "=== 4. Complete package inventory & 81-file canonical gameplay SHA-256 verification ==="
+(cd "$APP_DIR" && sha256sum -c resources/app/install-inventory.sha256 >/dev/null)
 python3 - "$APP_DIR/resources/app" <<'PY'
 import hashlib, json, os, sys
 

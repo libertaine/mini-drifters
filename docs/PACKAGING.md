@@ -21,10 +21,10 @@ desktop/
 │   ├── icons/                    # 512x512 and 256x256 desktop application icons
 │   └── steam-artwork/            # 256x256 icon, 600x900 & 920x430 covers, 3840x1240 hero, 1280x720 logo
 ├── linux/
-│   ├── mini-drifters             # POSIX launcher (handles spaces, unset ELECTRON_RUN_AS_NODE, sandbox intact)
-│   ├── install.sh                # Atomic user-local installer/upgrader (default ~/Applications/MiniDrifters)
-│   ├── install-desktop-entry.sh  # User-local .desktop + hicolor icon installer
-│   └── uninstall.sh              # Removes app + desktop entry while preserving ~/.config/mini-drifters by default
+│   ├── mini-drifters             # Hardened POSIX launcher (env scrub, CLI allowlist, sandbox intact)
+│   ├── install.sh                # Recoverable staged user-local installer/upgrader (default ~/Applications/MiniDrifters)
+│   ├── install-desktop-entry.sh  # Symlink-safe staged .desktop + hicolor icon installer
+│   └── uninstall.sh              # Ownership-verified, symlink-safe uninstaller (preserves saves & unowned files)
 └── scripts/
     ├── generate-artwork.mjs      # Deterministic artwork generator from src/render.js & style.css tokens
     ├── build-linux-x64.mjs       # Repeatable Linux x64 .tar.gz builder (native Linux + Windows/WSL2)
@@ -38,11 +38,11 @@ All differences between the browser edition and standalone edition live strictly
 | Area | Browser Edition (GitHub Pages) | Standalone Edition (`desktop/`) | Tested By |
 |---|---|---|---|
 | **Origin & transport** | `https://libertaine.github.io/mini-drifters/` over HTTPS | `app://mini-drifters/` privileged custom protocol serving the exact 81 allowlisted local files | `test/desktop-wrapper.test.mjs`, `test/standalone-electron-qualify.mjs` |
-| **Network policy** | Browser default; Umami loads on `libertaine.github.io` unless `?analytics=off` or DNT | Default-deny `webRequest.onBeforeRequest` firewall + CSP `default-src 'none'`; Umami never activates | `test/desktop-wrapper.test.mjs`, `test/standalone-electron-qualify.mjs` |
+| **Network policy** | Browser default; Umami loads on `libertaine.github.io` unless `?analytics=off` or DNT | Default-deny `webRequest.onBeforeRequest` firewall + CSP `default-src 'none'` + disabled Electron/Chromium background services (spellcheck/dictionary downloads, component updates, domain reliability, sync, crash uploads, autofill/media-router); Umami never activates | `test/desktop-wrapper.test.mjs`, `test/standalone-electron-qualify.mjs` |
 | **Audio autoplay** | Browser gesture policy (may require touch/click on controller-only start) | `autoplay-policy=no-user-gesture-required` unlocks Web Audio on pure gamepad start | `test/standalone-electron-qualify.mjs` |
 | **Window & shortcuts** | Host browser window, tabs, zoom and browser shortcuts | Frameless fullscreen by default, no menu bar, visual zoom locked `1:1`, browser shortcuts (`F5`, `Ctrl+R/W/T/+/-`, `Alt+Left`, `F12`) blocked; `F11`/`Alt+Enter` fullscreen, `Alt+F4`/`Ctrl+Q` quit | `test/desktop-wrapper.test.mjs`, `test/standalone-electron-qualify.mjs` |
-| **Persistence & shutdown** | Browser `localStorage` | Isolated `$XDG_CONFIG_HOME/mini-drifters` (`~/.config/mini-drifters`), `before-quit`/`SIGTERM` `flushStorageData()`, plus `--export-saves`/`--import-saves` CLI | `test/standalone-electron-qualify.mjs`, `desktop/scripts/verify-linux-package.sh` |
-| **Suspend / resume** | Browser visibility/blur events | Adds Electron `powerMonitor` `suspend` (flush storage + blur pause/silence) and `resume` (restore focus paused) | `desktop/main.cjs`, `test/desktop-wrapper.test.mjs` |
+| **Persistence & shutdown** | Browser `localStorage` | Isolated `$XDG_CONFIG_HOME/mini-drifters` (`~/.config/mini-drifters`), `before-quit`/`SIGTERM` `flushStorageData()`, profile-locked transactional `--import-saves` (strict JSON + semantic validation + write-ahead rollback journal) and atomic `--export-saves` | `test/save-transaction.test.mjs`, `test/standalone-electron-qualify.mjs`, `desktop/scripts/verify-linux-package.sh` |
+| **Suspend / resume** | Browser visibility/blur events | Adds Electron `powerMonitor` `suspend`/`lock-screen` (flush storage + blur pause/silence) and `resume`/`unlock-screen` (restore focus + idempotent renderer wake re-arming neutral controller polling while staying paused) | `desktop/main.cjs`, `test/desktop-wrapper.test.mjs` |
 
 ---
 
@@ -95,11 +95,17 @@ However, because `tar` file modification times, `gzip` header timestamps, and `b
 
 ## 3. CI & Release Automation Safeguards
 
-- **GitHub Pages CI untouched:** `.github/workflows/ci.yml` keeps all existing protections (`permissions: contents: read`, required `test` check, push-to-`main` full regression before Pages deploy). `desktop/**` is classified as Tier 1 in `scripts/ci/test-plan.config.mjs` (runs `npm test` including `test/desktop-wrapper.test.mjs`) because it never modifies browser gameplay or the Pages `DEPLOYED` allowlist.
-- **Dedicated standalone packaging workflow (`.github/workflows/standalone-linux.yml`):**
-  - Triggers on `pull_request` and `push` to `main` **only** when packaging or canonical runtime files change — documentation (`docs/**`, `README.md`) and research (`research/**`) changes never trigger packaging or publication.
-  - Builds, runs `test/desktop-wrapper.test.mjs`, runs `verify-linux-package.sh`, and uploads qualification artifacts (`retention-days: 14`). Failures fail the workflow loudly.
-  - **Never publishes releases automatically.** Staging a **draft** GitHub Release requires explicit manual `workflow_dispatch` with `stage_draft_release=true` and `release_tag` matching `v<package.json version>`, and refuses to overwrite any already-published (non-draft) release.
+- **GitHub Pages CI untouched:** `.github/workflows/ci.yml` keeps all existing protections (`permissions: contents: read`, required `test` check, push-to-`main` full regression before Pages deploy). `desktop/**` is classified as Tier 1 in `scripts/ci/test-plan.config.mjs` (runs `npm test` including `test/desktop-wrapper.test.mjs` and `test/save-transaction.test.mjs`) because it never modifies browser gameplay or the Pages `DEPLOYED` allowlist.
+- **Read-only standalone qualification workflow (`.github/workflows/standalone-linux.yml`):**
+  - Strictly `permissions: contents: read` throughout — zero release or Pages write capability.
+  - Pinned to `ubuntu-24.04` and full commit SHAs for all GitHub Actions with `persist-credentials: false`.
+  - Triggers on `pull_request` and `push` to `main` **only** when packaging or canonical runtime files change (plus manual `workflow_dispatch`) — documentation (`docs/**`, `README.md`) and research (`research/**`) changes never trigger packaging.
+  - Builds from a verified clean Git commit (`--require-clean-git`), runs unit tests, archive/lifecycle verification with pinned SHA-256, and the Linux filesystem safety and fault-injection suite, then uploads qualification artifacts + `runner-provenance.json` (`retention-days: 14`).
+- **Separated draft-release promotion workflow (`.github/workflows/stage-standalone-release.yml`):**
+  - Manual `workflow_dispatch` only, gated to `refs/heads/main` or the exact matching tag `refs/tags/<release_tag>` and the owner-approved `standalone-release-staging` GitHub Environment, serialized by `release_tag`.
+  - Requires explicit `release_tag`, `expected_source_sha`, passing `qualification_run_id`, and `expected_archive_sha256`. Verifies the peeled tag commit (if tagged) and promotes the **exact previously qualified archive** from `qualification_run_id` without rebuilding.
+  - Refuses to modify published releases and uploads **without `--clobber`** so existing draft assets remain immutable. Never publishes releases automatically.
+  - **Requalification rule:** Because `.tar.gz` archives are repeatable rather than byte-for-byte reproducible across timestamps, any freshly rebuilt archive produces a new SHA-256 and **must** undergo full artifact verification and qualification before it may be promoted.
 
 ---
 
@@ -116,16 +122,16 @@ However, because `tar` file modification times, `gzip` header timestamps, and `b
 
 | Control | Implementation |
 |---|---|
-| Renderer sandbox | `app.enableSandbox()` + `webPreferences.sandbox: true`; zero `--no-sandbox` switches anywhere |
+| Renderer sandbox & launcher hardening | `app.enableSandbox()` + `webPreferences.sandbox: true`; `main.cjs` refuses sandbox/security-disabling switches; `mini-drifters` scrubs inherited Electron/Node/proxy/Google-API variables and enforces an explicit CLI allowlist |
 | Node.js isolation | `contextIsolation: true`, `nodeIntegration: false`, `nodeIntegrationInWorker: false`, `nodeIntegrationInSubFrames: false` |
 | Preload / IPC surface | Zero `preload` script, zero exposed `ipcMain` handlers |
 | External navigation & popups | `app.on('web-contents-created')` enforces `setWindowOpenHandler` → `deny`, `will-attach-webview` → cancel, `will-navigate` & `will-redirect` restricted to `app://mini-drifters/` and `/index.html` |
-| Local protocol traversal | Exact 81-file allowlist, `GET`/`HEAD` only, raw+parsed `%2e`/`%2f`/`%5c`/`%00`/`..`/`\` rejection, `resolveSafeFilePath` prefix check, and `lstat` non-symlink enforcement |
-| Network & external links | Default-deny `webRequest.onBeforeRequest` cancels every non-`app://mini-drifters/` URL; no `shell.openExternal` |
+| Local protocol containment & integrity | Exact 81-file allowlist, `GET`/`HEAD` only, raw dot-segment & encoded traversal rejection before URL normalization, component-wise `lstat` + `realpath` containment rejecting intermediate and leaf symlinks, startup + per-request SHA-256 verification against validated `manifest.json` |
+| Offline network isolation | Default-deny `webRequest.onBeforeRequest` cancels every non-`app://mini-drifters/` URL, `spellcheck: false`, `setSpellCheckerEnabled(false)`, `setSpellCheckerLanguages([])`, `--disable-background-networking`, `--disable-component-update`, `--disable-domain-reliability`, `--disable-sync`, `--disable-breakpad`, `--no-pings`, and disabled Autofill/MediaRouter/OptimizationHints/Translate/SpellCheck features; no `shell.openExternal` |
 | Analytics | `src/analytics-tracker.js` returns `null` outside `https://libertaine.github.io/mini-drifters/`; blocked additionally by CSP and firewall |
-| Save import validation | Strict `SAVE_KEY_ALLOWLIST` (23 keys), prototype-pollution guard, 16 MiB bundle / 6 MiB key limits, scalar enum & JSON-object syntax checks, non-destructive conflict refusal (`exit 2`) unless `--overwrite` |
-| Archive extraction security | `validateTarEntries()` and `verify-linux-package.sh` reject leading `/`, `..`, NULs, multiple roots, escaping symlinks, missing `+x` modes, and `default_app.asar` |
-| Shutdown & persistence | `SIGTERM`/`SIGINT`/`before-quit` and `powerMonitor` `suspend` flush `session.defaultSession.flushStorageData()` cleanly |
+| Transactional save import & export | Profile lock + lockfile serialization, strict RFC 8259 parser rejecting duplicate keys and prototype keys at all depths, full semantic schema validation for all 23 allowlisted keys, 16 MiB bundle / 6 MiB key limits, non-destructive conflict refusal (`exit 2`) unless `--overwrite`, write-ahead rollback journal + synchronous rollback on quota/write failure, atomic temp+fsync+rename export |
+| Archive extraction & lifecycle safety | `validateTarEntries()` and `verify-linux-package.sh` reject leading `/`, `..`, NULs, duplicates, hardlinks, special files, escaping/unexpected symlinks, missing `+x` modes, and `default_app.asar`; `install.sh` verifies full package SHA-256 inventory (`install-inventory.sha256`), rejects symlinked paths and save overlaps, and performs locked recoverable replacement with rollback; `uninstall.sh` validates ownership inventory and removes only owned files using `O_NOFOLLOW`/`dir_fd` |
+| Shutdown & persistence | `SIGTERM`/`SIGINT`/`before-quit` and `powerMonitor` `suspend`/`lock-screen` flush `session.defaultSession.flushStorageData()` cleanly |
 
 ### Ongoing Maintenance Policy
 
@@ -153,7 +159,7 @@ The `desktop/` package was intentionally structured with clean separation betwee
 | **Pinned Electron acquisition & SHA-256 verification (`electron-runtime.json` + builder)** | **Directly reusable** | Reuse verbatim; swap the asset-inventory collector from `publishedSiteFiles()` to the target project's build output (`dist/`). |
 | **Offline manifest integrity check (`verifyAssetManifest`)** | **Directly reusable** | Replace only the HTML version-badge check with the target app's version marker. |
 | **Sandbox, firewall, popup/nav lock, `powerMonitor`, `before-quit` storage flush (`main.cjs`)** | **Directly reusable** | Reusable almost verbatim; configure `app.setName()`, default window/fullscreen mode, and allowed keyboard shortcuts. |
-| **Linux launcher, atomic `install.sh`, `.desktop` installer, save-preserving `uninstall.sh`** | **Directly reusable** | Parameterize app name, `StartupWMClass`, default install path (`~/Applications/<AppName>`), and `~/.config/<app-name>` save directory. |
+| **Linux launcher, recoverable `install.sh`, `.desktop` installer, ownership-verified `uninstall.sh`** | **Directly reusable** | Parameterize app name, `StartupWMClass`, default install path (`~/Applications/<AppName>`), and `~/.config/<app-name>` save directory. |
 | **Steam artwork specification & `artwork/` bundle layout** | **Directly reusable** | Exact Steamworks dimensions (`256×256`, `600×900`, `920×430`, `3840×1240`, `1280×720`) and user guide carry over; artwork generator script adapts to the game's own art assets. |
 | **Save-data isolation & export/import CLI** | **Pattern reusable** | Swap `SAVE_KEY_ALLOWLIST` / validation schema (or IndexedDB export if the target game uses IndexedDB rather than `localStorage`). |
 | **GitHub Actions draft-release packaging workflow** | **Directly reusable** | Reuse `.github/workflows/standalone-linux.yml` pattern with target build command and path filters. |

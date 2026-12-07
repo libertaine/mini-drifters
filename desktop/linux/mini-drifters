@@ -2,6 +2,13 @@
 # Mini Drifters — Standalone Linux / Steam Deck launcher
 # Launches the bundled hardened Electron runtime without root privileges,
 # SteamOS modifications, Flatpak overrides, or weakening Chromium sandboxing.
+#
+# Security controls:
+#   - Scrubs inherited Electron/Node/proxy/API-key control environment variables
+#     so parent environments cannot bypass runtime isolation.
+#   - Enforces an explicit allowlist of supported production and local-diagnostic
+#     CLI flags; rejects arbitrary Chromium/Node/V8 flags (including sandbox-
+#     disabling or remote-debugging-port switches) with exit code 2.
 set -eu
 
 SCRIPT_PATH="$0"
@@ -28,43 +35,94 @@ report_error() {
   fi
 }
 
-# Detect fast CLI flags so we never pop up GUI dialogs during scripted checks.
+# Validate and normalize CLI flags against an explicit allowlist.
 MD_CLI_MODE=0
-for arg in "$@"; do
-  case "$arg" in
-    --version|-v|--help|-h|--app-version|--app-help|--verify-assets|--export-saves=*|--import-saves=*)
+_arg_count=$#
+_arg_idx=0
+while [ "$_arg_idx" -lt "$_arg_count" ]; do
+  _arg="$1"
+  shift
+  case "$_arg" in
+    --version|-v)
       MD_CLI_MODE=1
+      set -- "$@" "--app-version"
+      ;;
+    --help|-h)
+      MD_CLI_MODE=1
+      set -- "$@" "--app-help"
+      ;;
+    --app-version|--app-help|--verify-assets)
+      MD_CLI_MODE=1
+      set -- "$@" "$_arg"
+      ;;
+    --export-saves=?*|--import-saves=?*)
+      MD_CLI_MODE=1
+      set -- "$@" "$_arg"
+      ;;
+    --windowed|--overwrite|--dev|--remote-debugging-pipe|--ozone-platform=x11|--ozone-platform=wayland|--ozone-platform-hint=auto)
+      set -- "$@" "$_arg"
+      ;;
+    --size=*)
+      _sz="${_arg#--size=}"
+      case "$_sz" in
+        [0-9][0-9][0-9]x[0-9][0-9][0-9]|[0-9][0-9][0-9]x[0-9][0-9][0-9][0-9]|[0-9][0-9][0-9][0-9]x[0-9][0-9][0-9]|[0-9][0-9][0-9][0-9]x[0-9][0-9][0-9][0-9])
+          set -- "$@" "$_arg"
+          ;;
+        *)
+          MD_CLI_MODE=1
+          report_error "Invalid --size value: $_sz (expected WxH such as 1280x800)."
+          exit 2
+          ;;
+      esac
+      ;;
+    --user-data-dir=?*|--log-net-log=?*)
+      set -- "$@" "$_arg"
+      ;;
+    *)
+      MD_CLI_MODE=1
+      report_error "Unsupported or disallowed launch argument: $_arg (run ./mini-drifters --help for supported options)."
+      exit 2
       ;;
   esac
+  _arg_idx=$((_arg_idx + 1))
 done
 
-if [ ! -x "$BIN" ]; then
-  report_error "Runtime binary not found or not executable: $BIN. Re-extract or reinstall the Mini Drifters archive cleanly."
+if [ ! -x "$BIN" ] || [ -L "$BIN" ]; then
+  report_error "Runtime binary not found, is a symlink, or is not executable: $BIN. Re-extract or reinstall the Mini Drifters archive cleanly."
   exit 127
 fi
 
-if [ ! -f "$MANIFEST" ]; then
-  report_error "Installation appears incomplete (missing $MANIFEST). Re-extract or reinstall Mini Drifters; your saves in ~/.config/mini-drifters are untouched."
+if [ ! -f "$MANIFEST" ] || [ -L "$MANIFEST" ]; then
+  report_error "Installation appears incomplete (missing or invalid $MANIFEST). Re-extract or reinstall Mini Drifters; your saves in ~/.config/mini-drifters are untouched."
   exit 1
 fi
 
-# Prevent an Electron-based parent process (such as VS Code in Desktop Mode)
-# from forcing this binary into headless Node mode via inherited variables.
-unset ELECTRON_RUN_AS_NODE || true
+# Scrub inherited Electron, Node, proxy, and Google API control variables so an
+# external parent process cannot weaken sandboxing, inject preload/Node flags,
+# or activate cloud/proxy behaviors.
+unset \
+  ELECTRON_RUN_AS_NODE \
+  ELECTRON_NO_ASAR \
+  ELECTRON_NO_ATTACH_CONSOLE \
+  ELECTRON_ENABLE_LOGGING \
+  ELECTRON_LOG_FILE \
+  ELECTRON_EXTRA_LAUNCH_ARGS \
+  ELECTRON_FORCE_IS_PACKAGED \
+  NODE_OPTIONS \
+  NODE_EXTRA_CA_CERTS \
+  NODE_PATH \
+  NODE_REDIRECT_WARNINGS \
+  GOOGLE_API_KEY \
+  GOOGLE_DEFAULT_CLIENT_ID \
+  GOOGLE_DEFAULT_CLIENT_SECRET \
+  HTTP_PROXY \
+  HTTPS_PROXY \
+  ALL_PROXY \
+  http_proxy \
+  https_proxy \
+  all_proxy || true
 
-# Translate --version/-v and --help/-h so Electron's own built-in Node/Chromium
-# flags do not intercept Mini Drifters' CLI commands.
-if [ "${1:-}" = "--version" ] || [ "${1:-}" = "-v" ]; then
-  shift
-  exec "$BIN" --app-version "$@"
-fi
-
-if [ "${1:-}" = "--help" ] || [ "${1:-}" = "-h" ]; then
-  shift
-  exec "$BIN" --app-help "$@"
-fi
-
-# Do NOT pass --no-sandbox here. Chromium uses unprivileged Linux user namespaces
-# on SteamOS and standard Linux distributions. If a host restricts user namespaces
-# or lacks required shared libraries, report the exact failure rather than weakening security.
+# Chromium sandboxing remains enabled unconditionally. If a host restricts user
+# namespaces or lacks required shared libraries, report the exact failure rather
+# than weakening security.
 exec "$BIN" --class=mini-drifters "$@"

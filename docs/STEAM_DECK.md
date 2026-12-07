@@ -134,15 +134,16 @@ Because `install.sh` keeps the application path (`~/Applications/MiniDrifters/mi
 - **Upgrading to a newer release:** Download and extract the newer `.tar.gz`, close Mini Drifters if running, and run `./install.sh`. Your saves in `~/.config/mini-drifters`, your Steam Non-Steam shortcut, your controller layout, and your Steam library artwork remain intact. *(Mini Drifters does not run a background auto-updater.)*
 - **Exporting / importing saves (backup or browser migration):**
   ```bash
-  # Export standalone saves to a JSON backup
-  ~/Applications/MiniDrifters/mini-drifters --export-saves=~/mini-drifters-saves.json
+  # Export standalone saves to a JSON backup (use "$HOME/..." — bash does not expand ~ after =)
+  ~/Applications/MiniDrifters/mini-drifters --export-saves="$HOME/mini-drifters-saves.json"
 
-  # Import saves safely (refuses exit code 2 if any existing key conflicts)
-  ~/Applications/MiniDrifters/mini-drifters --import-saves=~/mini-drifters-saves.json
+  # Import saves safely (refuses exit code 2 if any existing key conflicts; transactional rollback on failure)
+  ~/Applications/MiniDrifters/mini-drifters --import-saves="$HOME/mini-drifters-saves.json"
 
   # Explicitly allow replacing conflicting keys
-  ~/Applications/MiniDrifters/mini-drifters --import-saves=~/mini-drifters-saves.json --overwrite
+  ~/Applications/MiniDrifters/mini-drifters --import-saves="$HOME/mini-drifters-saves.json" --overwrite
   ```
+  Close Mini Drifters before running `--export-saves` or `--import-saves` (the tool holds the profile lock and refuses concurrent modification while the game is running).
   To export saves from the browser edition (`https://libertaine.github.io/mini-drifters/`), open DevTools Console on the live game page and run this read-only snippet to copy a compatible `mini-drifters-saves-v1` JSON object:
   ```javascript
   copy(JSON.stringify({
@@ -155,12 +156,13 @@ Because `install.sh` keeps the application path (`~/Applications/MiniDrifters/mi
     ),
   }, null, 2));
   ```
-  Paste the clipboard into `~/browser-saves.json` and import it with `--import-saves=~/browser-saves.json`.
-- **Removing Mini Drifters (preserves saves by default):**
+  Paste the clipboard into `$HOME/browser-saves.json` and import it with `--import-saves="$HOME/browser-saves.json"`.
+- **Installation path restrictions:** For filesystem safety, `install.sh` and `uninstall.sh` reject symbolic links in the target directory, parent directories, desktop entry paths, or save directory (when purging), and refuse any overlap between the application directory and `$XDG_CONFIG_HOME/mini-drifters`. If you store files on another disk or partition, pass the real physical mount path to `--dir` rather than a symlinked path.
+- **Removing Mini Drifters (preserves saves and unowned files by default):**
   ```bash
   ~/Applications/MiniDrifters/uninstall.sh
   ```
-  This removes the application files, desktop entry, and desktop icons while **keeping `~/.config/mini-drifters` intact** so reinstalling restores your progress. Remove the Non-Steam shortcut inside Steam manually.
+  This validates installation ownership and removes only Mini Drifters-owned application files, the associated desktop entry, and desktop icons while **keeping `~/.config/mini-drifters` saves and any user-added files intact**. Remove the Non-Steam shortcut inside Steam manually.
 - **Complete data removal (explicit separate operation):**
   Pass `--purge-saves` to `uninstall.sh`, or remove `~/.config/mini-drifters` explicitly:
   ```bash
@@ -171,9 +173,9 @@ Because `install.sh` keeps the application path (`~/Applications/MiniDrifters/mi
 
 ### 9. Suspend & resume behavior
 
-The standalone wrapper hooks Electron's `powerMonitor` (`suspend` and `resume` events) alongside Mini Drifters' `blur`/`visibilitychange`/`focus` handlers:
-- Before sleep, pending `localStorage` writes are flushed to disk and the game window is notified to pause any active run and silence Web Audio cleanly.
-- On wake, window focus is restored with the game **paused** and the controller neutral gate re-armed so held buttons cannot cause unintended motion. Mini Drifters' fixed simulation timestep clamps large frame gaps cleanly.
+The standalone wrapper hooks Electron's `powerMonitor` (`suspend`, `lock-screen`, `resume`, and `unlock-screen` events) alongside Mini Drifters' `blur`/`visibilitychange`/`focus` handlers:
+- Before sleep or screen lock, pending `localStorage` writes are flushed to disk and the game window is notified to pause any active run and silence Web Audio cleanly.
+- On wake or unlock, window focus is restored and an idempotent renderer focus notification re-arms controller polling and neutral gating even on focus-preserving hosts (such as Steam Gaming Mode), while keeping the game **paused** so held buttons cannot cause unintended motion. Mini Drifters' fixed simulation timestep clamps large frame gaps cleanly, and the player explicitly resumes with the controller (Menu or B) after returning controls to neutral.
 - *Hardware verification note:* Physical Steam Deck sleep/wake recovery and PipeWire audio wake are verified during physical hardware acceptance (see `OWNER-TEST.md`), because desktop automated checks cannot simulate SteamOS APU sleep cycles.
 
 ### 10. Troubleshooting (Standalone)
