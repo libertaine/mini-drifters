@@ -161,6 +161,7 @@ export const RULES = Object.freeze([
   { id: 'attribution', tier: 1, paths: ['radio/ATTRIBUTION.md', 'audio-lab/assets/ATTRIBUTION.md'], why: 'Published attribution text, checked against the files by the unit suite' },
   { id: 'repo-meta', tier: 1, paths: ['.gitignore', 'Start Game.cmd'], why: 'Repository metadata and the local launcher' },
   { id: 'unit-tests', tier: 1, paths: ['test/*.test.mjs'], why: 'A unit test: the unit suite runs it' },
-  { id: 'local-checks', tier: 1, paths: ['test/scenery-browser.mjs', 'test/scenery-r2-browser.mjs'], why: 'Local comparison checks against reference trees, never run in CI' },
+  { id: 'local-checks', tier: 1, paths: ['test/scenery-browser.mjs', 'test/scenery-r2-browser.mjs', 'test/standalone-electron-qualify.mjs'], why: 'Local comparison and standalone qualification harnesses, never run by hosted browser CI' },
+  { id: 'desktop-packaging', tier: 1, paths: ['desktop/**'], why: 'Standalone desktop wrapper, artwork, licenses and Linux packaging (tested by npm test and the standalone packaging workflow; does not modify browser gameplay)' },
   { id: 'asset-tools', tier: 1, paths: ['scripts/coyote-*.mjs', 'scripts/radio-test-tracks.mjs'], why: 'Offline tools that generate committed assets; the assets themselves have their own rules' },
 ]);

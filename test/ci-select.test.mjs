@@ -35,7 +35,8 @@ test('README only: tier 1, the unit suite and no browser suite', () => {
 
 test('README image replacement and other documentation: tier 1', () => {
   for (const files of [['docs/media/title_screen.png'], ['docs/media/mini_drifter1.gif', 'README.md'], ['docs/GHOST.md', 'docs/ROADMAP.md'],
-    ['LICENSE-AUDIO.md'], ['.gitignore'], ['Start Game.cmd'], ['test/physics.test.mjs'], ['docs/COYOTE-PROVENANCE.json']]) {
+    ['LICENSE-AUDIO.md'], ['.gitignore'], ['Start Game.cmd'], ['test/physics.test.mjs'], ['docs/COYOTE-PROVENANCE.json'],
+    ['desktop/main.cjs'], ['desktop/linux/install.sh'], ['desktop/assets/steam-artwork/hero-3840x1240.png']]) {
     const p = pr(files);
     assert.equal(p.tier, 1, files.join());
     assert.deepEqual(names(p), [], files.join());
