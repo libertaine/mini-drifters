@@ -1,11 +1,18 @@
 # Playing Mini Drifters on Steam Deck & Linux
 
-Mini Drifters v0.12.0 supports two ways to play on Steam Deck (SteamOS 3.x) and desktop Linux x64:
+Mini Drifters v0.12.0 offers two ways to play on Steam Deck (SteamOS 3.x):
 
 1. **Standalone Linux x64 Edition (Recommended for Steam Deck)** — self-contained offline desktop application that launches directly in Steam Gaming Mode as a Non-Steam Game with native built-in controller detection, automatic controller-only audio, dedicated save storage, and supplied Steam library artwork.
 2. **Browser Edition** — runs directly from [https://libertaine.github.io/mini-drifters/](https://libertaine.github.io/mini-drifters/) in a desktop browser with no download required (requires an internet connection; Chromium-based Flatpak browsers on SteamOS require a one-time user permission override for controller discovery).
 
-> **Compatibility notice:** Steam Deck compatibility is documented and owner-tested by the Mini Drifters project. Mini Drifters is **not** part of Valve's Steam Deck Verified program and does not imply Valve certification or endorsement.
+> **Compatibility notice:** Steam Deck compatibility is documented and owner-tested by the Mini Drifters project. The standalone edition is a manually installed non-Steam game. Mini Drifters is **not** listed on the Steam Store, is **not** part of Valve's Steam Deck Verified program, and does not imply Valve certification or endorsement.
+
+**Where the standalone edition runs:**
+
+- **Steam Deck / SteamOS 3.x:** the primary supported standalone platform, accepted on a physical Steam Deck in Desktop Mode and Gaming Mode.
+- **Other Linux x64 desktops:** the same portable package is available, but whether it starts depends on the computer's security policy and installed runtime libraries. It is not qualified on general Linux distributions.
+- **Ubuntu 24.04 LTS and later:** known limitation. Ubuntu's AppArmor policy may restrict the unprivileged user namespaces that Electron's Chromium sandbox needs. Where it does, Mini Drifters refuses to start rather than run without its sandbox; startup failed this way on the project owner's stock Ubuntu 26.04.1 laptop. Play the browser edition on those computers. See [Troubleshooting](#10-troubleshooting-standalone).
+- **Windows, macOS and other systems:** play the browser edition.
 
 ---
 
@@ -19,7 +26,7 @@ Mini Drifters v0.12.0 supports two ways to play on Steam Deck (SteamOS 3.x) and 
 | **Fullscreen & browser chrome** | Dedicated fullscreen window, no tabs or shortcuts | Browser window or `--kiosk` shortcut |
 | **Download size** | ~122 MiB `.tar.gz` (~280 MiB installed) | None (uses installed browser) |
 | **Save storage** | `~/.config/mini-drifters` (isolated from browser) | Browser `localStorage` for `https://libertaine.github.io` |
-| **Supported platforms** | Linux x64 (SteamOS 3.x / desktop Linux) | Desktop Chromium & Firefox (Windows, macOS, Linux) |
+| **Supported platforms** | Steam Deck / SteamOS 3.x, the primary supported platform (other Linux x64 desktops depend on their security policy; see above) | Desktop Chromium & Firefox (Windows, macOS, Linux) |
 
 ---
 
@@ -126,6 +133,8 @@ Because `install.sh` keeps the application path (`~/Applications/MiniDrifters/mi
 | **D-pad** | — | Navigate menus, change cars/tracks/handling/Options |
 | **Steam button → Exit Game** | Exit cleanly (flushes saves) | Exit cleanly (flushes saves) |
 
+Mini Drifters v0.12.0 has no Exit Game option in its own menus. In Gaming Mode, exit with **Steam button → Exit Game**; in Desktop Mode, use **Ctrl+Q** or **Alt+F4**. A controller-accessible Exit Game option is planned for v0.13.0.
+
 ### 8. Offline operation, save data, upgrades & removal
 
 - **Offline operation:** All 81 gameplay modules, audio loops, tire foley, Busted announcer voice, and radio tracks are bundled inside the application. External network requests are blocked by a default-deny firewall, and Umami web analytics is completely inactive. Mini Drifters launches and plays in **Airplane Mode**.
@@ -172,7 +181,7 @@ Because `install.sh` keeps the application path (`~/Applications/MiniDrifters/mi
   Paste the clipboard into `$HOME/browser-saves.json` and import it with `--import-saves="$HOME/browser-saves.json"`.
 - **Supported standalone launcher options:** `~/Applications/MiniDrifters/mini-drifters` enforces a strict CLI allowlist and rejects arbitrary Chromium/Node switches (including `--no-sandbox` and `--remote-debugging-port=*`) with exit code `2`. Supported flags: `--version` / `-v`, `--help` / `-h`, `--verify-assets`, `--windowed`, `--size=WxH`, `--export-saves=PATH`, `--import-saves=PATH`, `--overwrite`, `--user-data-dir=DIR`, `--dev`, and Linux/diagnostic flags `--ozone-platform={x11,wayland}`, `--ozone-platform-hint=auto`, `--log-net-log=PATH`, and `--remote-debugging-pipe`.
 - **System dependencies (Linux desktops & minimal installs):**
-  - **Shared libraries:** SteamOS 3.x and standard desktop Linux distributions include all required Chromium/Electron libraries. On minimal Linux or WSL2 images, check `ldd ~/Applications/MiniDrifters/mini-drifters-bin`; if NSS or ALSA libraries (`libnspr4.so`, `libnss3.so`, `libnssutil3.so`, `libsmime3.so`, `libasound.so.2`) are reported missing on Ubuntu/Debian, install `libnspr4`, `libnss3`, and `libasound2t64` (or `libasound2` on older releases).
+  - **Shared libraries:** SteamOS 3.x includes all required Chromium/Electron libraries, and most desktop Linux distributions do too. On minimal Linux or WSL2 images, check `ldd ~/Applications/MiniDrifters/mini-drifters-bin`; if NSS or ALSA libraries (`libnspr4.so`, `libnss3.so`, `libnssutil3.so`, `libsmime3.so`, `libasound.so.2`) are reported missing on Ubuntu/Debian, install `libnspr4`, `libnss3`, and `libasound2t64` (or `libasound2` on older releases).
   - **Python 3 (recommended):** `python3` is pre-installed on SteamOS 3.x and desktop Ubuntu and enables strict `manifest.json` schema cross-checks in `install.sh` and kernel `O_NOFOLLOW`/`dir_fd` removal in `uninstall.sh`. Both scripts retain a POSIX fallback when `python3` is absent.
 - **Installation path restrictions:** For filesystem safety, `install.sh` and `uninstall.sh` reject symbolic links in the target directory, parent directories, source directory, `XDG_DATA_HOME` desktop/icon paths, and (when `--purge-saves` is passed) the save directory, and refuse any overlap between the application directory and `$XDG_CONFIG_HOME/mini-drifters` (including through symlink aliases). If you store files on another disk or partition, pass the real physical mount path to `--dir` rather than a symlinked path.
 - **Removing Mini Drifters (preserves saves and unowned files by default):**
@@ -200,6 +209,7 @@ The standalone wrapper hooks Electron's `powerMonitor` (`suspend`, `lock-screen`
 | Symptom | Cause & Resolution |
 |---|---|
 | **App fails to start from Gaming Mode** | Switch to Desktop Mode, open Konsole, and run `~/Applications/MiniDrifters/mini-drifters` to read the exact message. Check `--verify-assets` for incomplete extraction. **Do not add `--no-sandbox`**; report any sandbox or shared-library message so it can be diagnosed cleanly. |
+| **Exits immediately on Ubuntu 24.04 LTS or later (exit code `133`, a `FATAL` `setuid_sandbox_host` message)** | Ubuntu 24.04 and later may restrict unprivileged user namespaces through AppArmor (`kernel.apparmor_restrict_unprivileged_userns = 1`). That blocks the namespaces the Chromium sandbox needs, and Mini Drifters will not start without its sandbox. This is a known v0.12.0 limitation on stock Ubuntu, reproduced on the project owner's Ubuntu 26.04.1 laptop, not a damaged download. Play the [browser edition](https://libertaine.github.io/mini-drifters/) on that computer. **Do not add `--no-sandbox`** (the launcher rejects it). Weakening system-wide security settings, such as turning off the AppArmor restriction, is not recommended. |
 | **Permission denied running `install.sh` or `mini-drifters`** | The archive was extracted on a FAT32/exFAT drive (USB/SD) or with a tool that stripped POSIX `+x` bits. Re-extract inside `~/Downloads` on the internal Linux filesystem (`ext4`). |
 | **Controller not responding in Gaming Mode** | Open the shortcut's **Controller** settings in Gaming Mode and ensure the layout is **Gamepad with Joystick Trackpad** (or **Gamepad**), not a mouse/keyboard web-browsing layout. Press a button and release all sticks/triggers to neutral until **Controller ready** appears. |
 | **Multiple controllers connected (docked)** | Mini Drifters locks onto the first eligible standard-mapped controller and ignores additional controllers while it remains connected. Disconnect unused pads or keep the preferred pad in slot 0. |

@@ -1,8 +1,15 @@
 # Mini Drifters v0.12.0 — Standalone Linux & Steam Deck Edition
 
-Version 0.12.0 introduces an officially documented, self-contained **Linux x64 standalone edition** designed for **Steam Deck** (SteamOS 3.x) and desktop Linux alongside the existing **browser edition**, while keeping one single canonical gameplay codebase with zero gameplay forks or regressions.
+Version 0.12.0 introduces an officially documented, self-contained **Linux x64 standalone edition** designed for **Steam Deck** (SteamOS 3.x), alongside the existing **browser edition**, while keeping one single canonical gameplay codebase with zero gameplay forks or regressions.
 
-> **Compatibility notice:** Steam Deck compatibility is documented and owner-tested by the Mini Drifters project. Mini Drifters is not part of Valve's Steam Deck Verified program and implies no Valve certification or endorsement.
+> **Compatibility notice:** Steam Deck compatibility is documented and owner-tested by the Mini Drifters project. The standalone edition is a manually installed non-Steam game. Mini Drifters is not listed on the Steam Store, is not part of Valve's Steam Deck Verified program, and implies no Valve certification or endorsement.
+
+## Platform support
+
+- **Steam Deck / SteamOS 3.x:** the primary supported standalone platform, accepted on a physical Steam Deck.
+- **Linux x86-64:** the portable package is available; whether it runs depends on the computer's security policy and runtime libraries.
+- **Ubuntu 24.04 LTS and later:** documented compatibility limitation. Ubuntu may restrict the namespace access Electron's sandbox needs, and stock Ubuntu startup failed on the project owner's Ubuntu 26.04.1 laptop. See Known limitations.
+- **Windows, macOS and unsupported Linux configurations:** the browser edition remains available.
 
 ## Player-facing highlights
 
@@ -44,4 +51,7 @@ Version 0.12.0 introduces an officially documented, self-contained **Linux x64 s
 - **Linux x64 standalone only:** Windows and macOS standalone distributions are not built or advertised for v0.12.0; Windows and macOS players continue using the browser edition.
 - **Manual Steam library artwork assignment:** Steam does not automatically import `.desktop` icons or library covers for Non-Steam games. Ready-to-use artwork and manual Desktop Mode instructions are included rather than fragile binary edits to Steam's `shortcuts.vdf`.
 - **Manual updates:** No background automatic updater is included; upgrading uses `./install.sh` from a newly downloaded archive.
+- **Ubuntu AppArmor restriction:** Ubuntu 24.04 LTS and later may set `kernel.apparmor_restrict_unprivileged_userns = 1`, which blocks the unprivileged user namespaces the Chromium sandbox needs. Mini Drifters then refuses to start rather than run unsandboxed, as it did on the project owner's stock Ubuntu 26.04.1 laptop. Use the browser edition there and do not pass `--no-sandbox`. Weakening system-wide security settings is not recommended.
+- **No in-game Exit option:** Exit with Steam button → Exit Game in Gaming Mode, or Ctrl+Q / Alt+F4 in Desktop Mode. Planned for v0.13.0.
+- **Dockyard chicane shortcut:** Remains an accepted TODO, unchanged from earlier releases.
 - **Carry-forward browser & gameplay limitations:** All documented v0.11.0 gameplay, storage, and Dockyard chicane limitations remain unchanged (see [`CHANGELOG.md`](../CHANGELOG.md) and [`README.md`](../README.md)).
