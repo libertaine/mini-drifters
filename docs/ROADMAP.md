@@ -143,7 +143,7 @@ Released as [v0.10.0](https://github.com/libertaine/mini-drifters/releases/tag/v
 
 Physics, handling, drift scoring, record formats, Tour rules, ghost compatibility and the analytics contract are unchanged from v0.9.0. Dockyard's chicane shortcut remains an accepted TODO. Coordinator extraction and the other deferred review findings are not part of v0.10.0. See [the release notes](RELEASE-v0.10.0.md).
 
-## Prototype 0.11: Four Drift Cars (`v0.11.0` — feature-complete, R5A release candidate)
+## Prototype 0.11: Four Drift Cars (complete)
 
 Prepared as `v0.11.0` (*Four Drift Cars. Zero Good Ideas.*) across accepted development and independent verification phases:
 
@@ -157,6 +157,10 @@ Prepared as `v0.11.0` (*Four Drift Cars. Zero Good Ideas.*) across accepted deve
 - **R5A — Release preparation and final local qualification:** Resolved R4-V findings **F-1** (cryptographic provenance verification for `test/support/v010/` and commit-pinned live checkout cross-checks) and **F-5** (Tour save-safety regression tests for stale snapshots and Muscle-key envelope shape), corrected calibration documentation (**F-2**), documented accepted limitations (**F-3**, **F-4**), refreshed release notes/README/media, and locally qualified all 33 browser suites and the full unit suite on Windows Chromium and Firefox.
 
 See [the v0.11.0 release notes](RELEASE-v0.11.0.md) and [`research/v0.11.0-r5a-release/REPORT.md`](../research/v0.11.0-r5a-release/REPORT.md).
+
+## Prototype 0.12: Standalone Linux & Steam Deck Edition (complete)
+
+Version 0.12.0 adds the first installable, offline edition: a self-contained Linux x64 package (Electron 45.6.1) that runs on Steam Deck in Desktop Mode and Gaming Mode as a manually added non-Steam game, with native controller support, separate save storage, safe install, upgrade and removal, and supplied Steam library artwork. Gameplay uses the same 81 published files as the browser edition. Steam Deck / SteamOS is the primary supported standalone platform; Ubuntu 24.04 and later may block the sandboxed app through AppArmor, as on the project owner's stock Ubuntu 26.04.1 laptop. See [the release notes](RELEASE-v0.12.0.md) and [STEAM_DECK](STEAM_DECK.md).
 
 ## Current known limitations (v0.11.0)
 
@@ -183,7 +187,8 @@ Carried-forward items deliberately deferred out of v0.11.0 (not reopened during 
 
 ## Future feature proposals (uncommitted)
 
-- No post-v0.11.0 version has been scheduled yet.
+- **v0.13.0 candidate — Controller Usability and Onboarding (recorded, not started):** context-sensitive controller button prompts, automatic keyboard/controller guidance switching, clearer menu selection highlighting, a controller layout reference screen, temporary driving control reminders, and a standalone Exit Game option with controller-accessible graceful shutdown, saves persisted on exit, and return to the Steam Gaming Mode library.
+- **Linux packaging research (separate):** general-purpose Linux packaging and Flatpak research remain future considerations, separate from v0.13.0.
 - **Gymkhana progression:** medal-based unlocks and harder challenge variants.
 - **Tour history viewer:** surface stored Circuit Tour history entries in the UI.
 - **Power-mode driving lesson:** optional throttle-drift tutorial alongside the Classic lesson.

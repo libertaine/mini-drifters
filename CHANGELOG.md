@@ -3,7 +3,7 @@
 All notable changes to Mini Drifters are documented here.
 Detailed release notes for each version also live in [`docs/`](docs/).
 
-## [v0.12.0] — Standalone Linux & Steam Deck Edition *(Integration Candidate — Local Qualification)*
+## [v0.12.0] — Standalone Linux & Steam Deck Edition
 
 ### Player-facing changes
 
@@ -16,12 +16,14 @@ Detailed release notes for each version also live in [`docs/`](docs/).
 ### Internal engineering & packaging changes
 
 - **Permanent `desktop/` packaging tree:** Promoted and hardened the accepted DECK-R2 Electron prototype into `desktop/` with zero npm runtime dependencies, pinned runtime metadata (`desktop/electron-runtime.json`), `web-contents-created` navigation/popup locks, `powerMonitor` suspend/resume hooks, `before-quit` storage flushing, archive extraction validation, and complete third-party notices (`desktop/THIRD-PARTY-LICENSES.md`).
-- **Repeatable build & controlled CI workflow:** Added `desktop/scripts/build-linux-x64.mjs` (native Linux + Windows/WSL2), `desktop/scripts/verify-linux-package.sh`, `test/desktop-wrapper.test.mjs`, `test/standalone-electron-qualify.mjs`, and `.github/workflows/standalone-linux.yml` (artifact-only on PR/push, explicit draft-release staging on `workflow_dispatch`, leaving `.github/workflows/ci.yml` Pages protections untouched).
+- **Repeatable build & controlled CI workflow:** Added `desktop/scripts/build-linux-x64.mjs` (native Linux + Windows/WSL2), `desktop/scripts/verify-linux-package.sh`, `test/desktop-wrapper.test.mjs`, `test/standalone-electron-qualify.mjs`, `.github/workflows/standalone-linux.yml` (read-only qualification on pull requests and pushes) and `.github/workflows/stage-standalone-release.yml` (manual draft-release staging behind the protected `standalone-release-staging` environment), leaving `.github/workflows/ci.yml` Pages protections untouched.
 - **Packaging documentation:** Added [`docs/PACKAGING.md`](docs/PACKAGING.md) documenting build commands, Electron security & EOL maintenance policy, and component reuse guidance.
 
 ### Known limitations (v0.12.0)
 
 - **Linux x64 standalone only:** Windows and macOS standalone binaries are not developed or advertised; Windows and macOS users play via the browser edition.
+- **Steam Deck / SteamOS is the primary supported standalone platform:** Other Linux x64 desktops depend on their security policy. Ubuntu 24.04 and later may restrict unprivileged user namespaces through AppArmor; where they do, the sandboxed app refuses to start, as it did on the project owner's stock Ubuntu 26.04.1 laptop. The sandbox is never disabled to work around it, weakening system-wide security settings is not recommended, and the browser edition remains available.
+- **No in-game Exit option:** Use Steam button → Exit Game (Gaming Mode) or Ctrl+Q / Alt+F4 (Desktop Mode). Planned for v0.13.0.
 - **Manual Steam library artwork assignment & manual updates:** Steam does not automatically load `.desktop` icons or library covers for Non-Steam games; manual Desktop Mode assignment is documented rather than fragile `shortcuts.vdf` manipulation. No background auto-updater is included.
 - **Carry-forward limits:** All v0.11.0 browser storage, calibration, and Dockyard chicane limitations remain unchanged.
 
