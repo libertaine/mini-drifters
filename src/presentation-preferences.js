@@ -1,6 +1,6 @@
 // The player's presentation choices: presentation profile, gameplay camera and controller
 // presentation (v0.13.0 CTRL-R2). One small record under a key of its own, separate from the
-// records, ghosts, Tours, audio, vehicle and handling preferences, none of which it touches.
+// records, ghosts, Tours, sound, radio, vehicle and handling preferences, none of which it touches.
 //
 //   mini-drifters-presentation-v1 = {"version":1,"profile":"auto"|"desktop"|"handheld",
 //                                    "camera":<camera id>|null,"controllerStyle":<style id>|null}
