@@ -55,6 +55,12 @@ export function formatEvaluationLinuxScript(name, source) {
     script = replaceOnce(script, 'RAW_XDG_DATA_HOME="${XDG_DATA_HOME:-$LEX_HOME/.local/share}"', 'RAW_XDG_DATA_HOME="$LEX_HOME/.local/share"');
   }
   if (name === 'install.sh') {
+    // The installer verifies canonically packaged HTML. Electron adds the evaluation
+    // badge at runtime, so the canonical title check still expects the base title.
+    script = replaceOnce(script, '<title>' + title + ' v{ver}</title>', '<title>Mini Drifters v{ver}</title>');
+    const manifestGuard = 'if manifest.get("evaluation", {}).get("id") != "' + id + '" or manifest.get("evaluation", {}).get("version") != "' + version + '":\n'
+      + '    sys.exit(1)\n';
+    script = replaceOnce(script, "with open(index_path, 'r', encoding='utf-8') as f:", manifestGuard + "with open(index_path, 'r', encoding='utf-8') as f:");
     script = replaceOnce(script, '# Validate source package integrity BEFORE', fixedTarget + '\n# Validate source package integrity BEFORE');
   } else if (name === 'uninstall.sh') {
     script = replaceOnce(script, 'RAW_XDG_DATA_HOME="$LEX_HOME/.local/share"', fixedTarget + '\nRAW_XDG_DATA_HOME="$LEX_HOME/.local/share"');

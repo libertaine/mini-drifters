@@ -356,6 +356,8 @@ try {
     await page.evaluate(() => { window.__padTrace = []; });
     let samples;
     try {
+      // Return to Title resets controller input. Observe neutral before starting a new trial.
+      await page.waitForFunction(() => window.__padTrace.some((sample) => sample.focused && sample.pressed === false), null, { timeout: 5000 });
       await padPress(0, 70, 0);
       await page.waitForFunction(() => !document.getElementById('tracks-menu').hidden, null, { timeout: 5000 });
       await padPress(0, 70, 0);
