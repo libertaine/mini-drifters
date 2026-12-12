@@ -96,7 +96,7 @@ export function evaluationReadme(sourceCommit) {
   return [
     name + ' ' + version,
     'Candidate commit ' + sourceCommit,
-    'This build is for CTRL-R3 physical owner acceptance.'
+    'This build is for CTRL-R3 physical owner acceptance.',
     '',
     'Before extraction, obtain the verified SHA-256 and run sha256sum -c for this exact archive.',
     'After verification extract under Downloads and run ./install.sh inside the extracted directory.',
@@ -105,7 +105,7 @@ export function evaluationReadme(sourceCommit) {
     'Save and settings directory ~/.config/' + id,
     'Add the evaluation launcher as a distinct Non-Steam Game. Leave Proton disabled.',
     'Keep the existing evaluation shortcut and its Gamepad with Joystick Trackpad layout.',
-    'Use Exit Game on the title or Pause menu, or close the game through the Steam overlay.'
+    'Use Exit Game on the title or Pause menu, or close the game through the Steam overlay.',
     '',
     'Run the installed uninstall.sh to remove the app and its desktop entry while retaining saves.',
     'Pass --purge-saves only to erase the evaluation profile. Remove the evaluation shortcut in Steam.',
