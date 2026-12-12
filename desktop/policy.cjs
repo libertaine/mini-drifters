@@ -334,6 +334,11 @@ function isAllowedNetworkUrl(rawUrl) {
   }
 }
 
+function isTrustedExitSender({ sender, senderFrame }, gameplayContents) {
+  return Boolean(senderFrame && sender === gameplayContents
+    && senderFrame === gameplayContents.mainFrame && senderFrame.url === APP_ENTRY_URL);
+}
+
 function isAllowedNavigation(rawUrl) {
   if (!isAllowedNetworkUrl(rawUrl)) return false;
   const parsed = new URL(rawUrl);
@@ -1793,6 +1798,7 @@ function validateTarEntries(entries, expectedRoot, launcher = APP_HOST) {
     `${expectedRoot}/resources/app/package.json`,
     `${expectedRoot}/resources/app/main.cjs`,
     `${expectedRoot}/resources/app/policy.cjs`,
+    `${expectedRoot}/resources/app/preload.cjs`,
     `${expectedRoot}/resources/app/manifest.json`,
     `${expectedRoot}/resources/app/install-inventory.sha256`,
     `${expectedRoot}/resources/app/assets/icon-512.png`,
@@ -1890,6 +1896,7 @@ module.exports = {
   parseSaveBundleJson,
   isAllowedNetworkUrl,
   isAllowedNavigation,
+  isTrustedExitSender,
   resolveGameRequest,
   resolveSafeFilePath,
   resolveContainedFilePath,

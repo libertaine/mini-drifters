@@ -342,6 +342,7 @@ export function createControllerUi({ store, onRefreshActiveScreen }) {
     role: 'dialog',
     'aria-modal': 'true',
     'aria-labelledby': 'ctrl-confirm-title',
+    'aria-describedby': 'ctrl-confirm-body ctrl-confirm-note ctrl-confirm-status',
     hidden: true,
   });
   const confirmSheet = el('div', { className: 'sheet small ctrl-confirm-sheet' });
@@ -352,7 +353,8 @@ export function createControllerUi({ store, onRefreshActiveScreen }) {
   const confirmCancelBtn = el('button', { id: 'ctrl-confirm-cancel', type: 'button', text: 'Cancel' });
   const confirmAcceptBtn = el('button', { id: 'ctrl-confirm-accept', type: 'button', className: 'quiet ctrl-danger-btn', text: 'Confirm' });
   const confirmActions = el('div', { className: 'actions ctrl-confirm-actions' }, [confirmCancelBtn, confirmAcceptBtn]);
-  confirmSheet.append(confirmEyebrow, confirmTitle, confirmBody, confirmNote, confirmActions);
+  const confirmStatus = el('p', { id: 'ctrl-confirm-status', className: 'stats-note', role: 'status', hidden: true });
+  confirmSheet.append(confirmEyebrow, confirmTitle, confirmBody, confirmNote, confirmActions, confirmStatus);
   confirmOverlay.append(confirmSheet);
   document.body.append(confirmOverlay);
 
@@ -577,14 +579,19 @@ export function createControllerUi({ store, onRefreshActiveScreen }) {
     onConfirm = null,
   }) {
     confirmState = { kind, opener, onConfirm };
+    confirmOverlay.dataset.kind = kind;
     confirmEyebrow.textContent = eyebrow;
+    confirmEyebrow.hidden = !eyebrow;
     confirmTitle.textContent = title;
     confirmBody.textContent = body;
+    confirmBody.hidden = !body;
     confirmNote.textContent = note;
+    confirmNote.hidden = !note;
     confirmCancelBtn.textContent = cancelLabel;
     confirmAcceptBtn.textContent = acceptLabel;
     confirmAcceptBtn.hidden = false;
     confirmOverlay.hidden = false;
+    setConfirmPending(false);
     // Always default focus to Cancel to prevent accidental double-tap activation!
     confirmCancelBtn.focus();
     if (activeDevice === 'controller') confirmCancelBtn.classList.add('controller-focus');
@@ -592,8 +599,17 @@ export function createControllerUi({ store, onRefreshActiveScreen }) {
   }
 
 
+  function setConfirmPending(pending, message = '') {
+    confirmState.pending = pending;
+    confirmCancelBtn.disabled = pending;
+    confirmAcceptBtn.disabled = pending;
+    confirmStatus.hidden = !message;
+    confirmStatus.textContent = message;
+    if (!pending && message) confirmCancelBtn.focus();
+  }
+
   function closeConfirmDialog({ restoreFocus = true } = {}) {
-    if (!confirmState) return;
+    if (!confirmState || confirmState.pending) return;
     const prevOpener = confirmState.opener;
     confirmState = null;
     confirmOverlay.hidden = true;
@@ -607,8 +623,11 @@ export function createControllerUi({ store, onRefreshActiveScreen }) {
 
   // --- Wire modal buttons ---
   controlsCloseBtn.addEventListener('click', (e) => closeControlsRef({ restoreFocus: e.detail === 0 }));
-  confirmCancelBtn.addEventListener('click', (e) => closeConfirmDialog({ restoreFocus: e.detail === 0 }));
+  confirmCancelBtn.addEventListener('click', (e) => {
+    closeConfirmDialog({ restoreFocus: e.detail === 0 || confirmState?.kind === 'exit-game' });
+  });
   confirmAcceptBtn.addEventListener('click', () => {
+    if (confirmState?.pending) return;
     const fn = confirmState?.onConfirm;
     if (fn) fn();
     else closeConfirmDialog({ restoreFocus: false });
@@ -979,10 +998,10 @@ export function createControllerUi({ store, onRefreshActiveScreen }) {
       return true;
     }
     if (e.code === 'Tab') {
+      e.preventDefault();
       // Keep Tab inside the dialog.
       const controls = modalControls();
       if (controls.length) {
-        e.preventDefault();
         const cur = controls.indexOf(document.activeElement);
         const step = e.shiftKey ? -1 : 1;
         controls[cur < 0 ? 0 : (cur + step + controls.length) % controls.length].focus();
@@ -1021,6 +1040,7 @@ export function createControllerUi({ store, onRefreshActiveScreen }) {
     openControlsRef,
     closeControlsRef,
     openConfirmDialog,
+    setConfirmPending,
     closeConfirmDialog,
     showToast,
     updateMenuPrompts,

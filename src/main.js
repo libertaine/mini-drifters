@@ -40,6 +40,9 @@ import { createPresentation } from './presentation.js';
 import { createPresentationOptionsUi } from './presentation-options-ui.js';
 
 const $ = (id) => document.getElementById(id);
+const standalone = location.protocol === 'app:' && window.miniDriftersStandalone;
+const standaloneCanExit = typeof standalone?.requestExit === 'function';
+const STANDALONE_INTERRUPTION_SECONDS = 1.5;
 const MPH_PER_MS = 2.23694;
 const DEG = 180 / Math.PI;
 const BANNER_TIME = 1.9;
@@ -1542,7 +1545,7 @@ function moveMenuFocus(buttons, direction) {
 }
 
 // These keep Enter, and Space when the car isn't being driven, for their own use.
-const keepsKeys = (target) => target instanceof Element && target.matches('#sound, .options-open, #how-to-play, #practice, #gymkhana, #gymkhana-again, #gymkhana-change, #again, #resume, #restart, .return-title, #tutorial-skip');
+const keepsKeys = (target) => target instanceof Element && target.matches('#sound, .options-open, #how-to-play, #practice, #gymkhana, #gymkhana-again, #gymkhana-change, #again, #resume, #restart, .return-title, #tutorial-skip, #pause-exit-game');
 
 // While driving, Space is always the handbrake, even with the Sound button focused.
 function buttonOwnsSpace(e) {
@@ -1715,7 +1718,7 @@ window.addEventListener('keydown', (e) => {
 window.addEventListener('keyup', (e) => {
   const held = CODE_TO_KEY[e.code];
   if (!held) return;
-  if (optionsOpen || helpOpen || doneOpen || picker || tourScreen) {
+  if (controllerUi.activeModalSheet() || optionsOpen || helpOpen || doneOpen || picker || tourScreen) {
     input[held] = false; // and Space stays free to press the focused control
     return;
   }
@@ -2015,6 +2018,44 @@ window.addEventListener('gamepaddisconnected', (e) => {
 });
 
 // A circuit run and a gymkhana challenge each end on a sheet of their own.
+if (standaloneCanExit) {
+  addExitAction(document.querySelector('.title-menu'), 'title-exit-game');
+  addExitAction($('paused').querySelector('.actions'), 'pause-exit-game');
+}
+
+function addExitAction(actions, id) {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.id = id;
+  button.className = 'quiet';
+  button.textContent = 'Exit Game';
+  actions.append(button);
+  button.addEventListener('click', () => {
+    const tour = tourRoundLive ? tourActive() : null;
+    const unfinished = game.paused && game.state === 'racing';
+    const body = tour && tourDriving === tour.round
+      ? 'This attempt will end. Continuing the saved Tour uses a restart, or records a DNF if none remain.'
+      : unfinished ? 'Unfinished progress in this run will be lost.' : '';
+    controllerUi.openConfirmDialog({
+      kind: 'exit-game',
+      eyebrow: '',
+      title: 'Exit Mini Drifters?',
+      body,
+      acceptLabel: 'Exit Game',
+      opener: button,
+      async onConfirm() {
+        controllerUi.setConfirmPending(true, 'Exiting…');
+        try {
+          if (await standalone.requestExit()) return;
+        } catch {
+          // Keep the title or paused run available when the host refuses or fails to respond.
+        }
+        controllerUi.setConfirmPending(false, 'The application could not close. Cancel or try again.');
+      },
+    });
+  });
+}
+
 const resultsSheet = () => (game.mode === 'gymkhana' ? $('gymkhana-results') : $('results'));
 
 function controllerSheet() {
@@ -2032,7 +2073,7 @@ function menuControls(sheet) {
   if (sheet === $('paused')) {
     // A console's order: carry on first, then the run, then the reference and settings.
     return [$('resume'), $('restart'), $('tutorial-skip'), $('pause-controls'), sheet.querySelector('.options-open'),
-      sheet.querySelector('.return-title'), soundButton].filter(usable);
+      sheet.querySelector('.return-title'), $('pause-exit-game'), soundButton].filter(usable);
   }
   if (sheet === $('options')) {
     // One stop per radio group (its chosen option; Left and Right change it), so Up and Down
@@ -2809,8 +2850,18 @@ function playFxSounds(dt) {
 // --- Loop ------------------------------------------------------------------
 let last = performance.now();
 function frame(now) {
-  const dt = Math.max(0, (now - last) / 1000);
+  let dt = Math.max(0, (now - last) / 1000);
   last = now;
+  if (standaloneCanExit && dt >= STANDALONE_INTERRUPTION_SECONDS) {
+    // A renderer stall or wake can leave focus unchanged. Discard the gap and
+    // require neutral controls before polling again, even with a dialog open.
+    dt = 0;
+    clearInput();
+    if ((game.state === 'ready' || game.state === 'racing') && !game.paused) {
+      togglePause(game);
+      syncScreens();
+    }
+  }
   modalityNow = Math.max(modalityNow, now);
   const padDrive = pollController();
   const drivingInput = arbiter.resolve(input, padDrive);

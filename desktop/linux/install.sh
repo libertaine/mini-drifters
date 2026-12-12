@@ -303,6 +303,7 @@ verify_package_tree() {
       req["resources/app/package.json"] = 1;
       req["resources/app/main.cjs"] = 1;
       req["resources/app/policy.cjs"] = 1;
+      req["resources/app/preload.cjs"] = 1;
       req["resources/app/manifest.json"] = 1;
       req["resources/app/game/index.html"] = 1;
     }

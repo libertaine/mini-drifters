@@ -3,7 +3,7 @@
 // Hardened Electron main process for Mini Drifters standalone edition.
 // Zero third-party npm dependencies; serves the canonical Mini Drifters
 // gameplay runtime over an allowlisted app://mini-drifters/ origin with:
-//   - Chromium sandboxing enforced unconditionally, zero preload/IPC bridge
+//   - Chromium sandboxing and a gameplay-only bridge for normal application quit
 //   - Full startup & per-request SHA-256 integrity and intermediate-symlink containment
 //   - Default-deny external network firewall AND disabled Chromium background services
 //     (spellcheck, dictionary downloads, component updates, domain reliability, sync,
@@ -15,7 +15,7 @@
 const crypto = require('node:crypto');
 const fs = require('node:fs');
 const path = require('node:path');
-const { app, BrowserWindow, dialog, Menu, powerMonitor, protocol, session } = require('electron');
+const { app, BrowserWindow, dialog, ipcMain, Menu, powerMonitor, protocol, session } = require('electron');
 const {
   EVALUATION_BUILD,
   APP_SCHEME,
@@ -29,6 +29,7 @@ const {
   parseSaveBundleJson,
   isAllowedNetworkUrl,
   isAllowedNavigation,
+  isTrustedExitSender,
   resolveGameRequest,
   resolveContainedFilePath,
   responseHeaders,
@@ -263,9 +264,22 @@ if (!gotLock) {
 
 let mainWindow = null;
 let flushingOnQuit = false;
+let exitRequested = false;
 let allowInternalTransferDocument = false;
 let inInternalTransferOrRecovery = false;
 let pendingExitCode = null;
+
+ipcMain.handle('mini-drifters:request-exit', (event, ...args) => {
+  if (args.length || !mainWindow || mainWindow.isDestroyed()
+    || !isTrustedExitSender(event, mainWindow.webContents)) return false;
+  if (!exitRequested && !flushingOnQuit) {
+    exitRequested = true;
+    setImmediate(() => {
+      if (!flushingOnQuit) app.quit();
+    });
+  }
+  return true;
+});
 
 app.on('second-instance', () => {
   if (mainWindow && !mainWindow.isDestroyed()) {
@@ -592,7 +606,7 @@ function registerPowerHandlers() {
   }
 }
 
-function createHardenedWindow({ show, fullscreen, width, height }) {
+function createHardenedWindow({ show, fullscreen, width, height, gameplay = false }) {
   const win = new BrowserWindow({
     width,
     height,
@@ -606,6 +620,7 @@ function createHardenedWindow({ show, fullscreen, width, height }) {
     title: APP_NAME,
     icon: fs.existsSync(ICON_PATH) ? ICON_PATH : undefined,
     webPreferences: {
+      ...(gameplay ? { preload: path.join(APP_ROOT, 'preload.cjs') } : {}),
       sandbox: true,
       contextIsolation: true,
       nodeIntegration: false,
@@ -880,7 +895,7 @@ app.whenReady().then(async () => {
 
   const { width, height } = parseWindowSize(cli.size);
   const fullscreen = !cli.windowed;
-  mainWindow = createHardenedWindow({ show: false, fullscreen, width, height });
+  mainWindow = createHardenedWindow({ show: false, fullscreen, width, height, gameplay: true });
   inInternalTransferOrRecovery = false;
 
   let shown = false;

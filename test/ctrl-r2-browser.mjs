@@ -48,7 +48,7 @@ function harness() {
     axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, () => ({ value: 0, pressed: false })) });
 }
 
-async function openPage(browser, { storage = null, denyStorage = false, viewport = { width: 1366, height: 768 }, reducedMotion = 'no-preference' } = {}) {
+async function openPage(browser, { storage = null, denyStorage = false, before, viewport = { width: 1366, height: 768 }, reducedMotion = 'no-preference' } = {}) {
   const context = await browser.newContext({ viewport, reducedMotion });
   const page = await context.newPage();
   const errors = [];
@@ -56,6 +56,7 @@ async function openPage(browser, { storage = null, denyStorage = false, viewport
   page.on('pageerror', (e) => errors.push(e.message));
   page.on('request', (request) => { if (!request.url().startsWith(origin)) external.push(request.url()); });
   await page.addInitScript(harness);
+  if (before) await page.addInitScript(before);
   if (denyStorage) {
     await page.addInitScript(() => Object.defineProperty(window, 'localStorage', { configurable: true,
       get() { throw new DOMException('Denied', 'SecurityError'); } }));
@@ -185,6 +186,18 @@ async function run(name, engine) {
     assert.equal(stored[KEY], undefined, 'defaults are never written as choices at startup');
     assert.equal(stored[GUIDANCE_KEY], undefined, 'guidance writes nothing until something changes');
     ok('fresh profile: Automatic -> fallback Desktop, Dynamic + Native Console, no startup writes');
+
+    assert.deepEqual(await p.value(() => ({
+      bridge: typeof window.miniDriftersStandalone,
+      exitButtons: document.querySelectorAll('#title-exit-game, #pause-exit-game').length,
+    })), { bridge: 'undefined', exitButtons: 0 });
+    const browserOnly = track(await openPage(browser, {
+      before: () => {
+        window.miniDriftersStandalone = { requestExit() { throw new Error('HTTP stub invoked'); } };
+      },
+    }));
+    assert.equal(await browserOnly.page.locator('#title-exit-game, #pause-exit-game').count(), 0);
+    ok('browser title and Pause omit Exit Game, including with a same-named HTTP global');
 
     // 2. A page served over http cannot claim to be the standalone app.
     await p.value(() => {

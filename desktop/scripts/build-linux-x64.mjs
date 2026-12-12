@@ -99,11 +99,12 @@ function toWslPath(winPath) {
   return `/mnt/${match[1].toLowerCase()}/${match[2]}`;
 }
 
-function runPython(code, { useWsl }) {
+function runPython(code, { useWsl, windowsPython }) {
   if (useWsl) {
     return execFileSync('wsl', ['-e', 'python3', '-c', code], { encoding: 'utf8', maxBuffer: 32 * 1024 * 1024 });
   }
-  return execFileSync('python3', ['-c', code], { encoding: 'utf8', maxBuffer: 32 * 1024 * 1024 });
+  const [python, ...args] = windowsPython ? ['py', '-3'] : ['python3'];
+  return execFileSync(python, [...args, '-c', code], { encoding: 'utf8', maxBuffer: 32 * 1024 * 1024 });
 }
 
 function verifyDesktopPreconditions() {
@@ -256,7 +257,7 @@ function stageAppPayload(appDir, manifest) {
   mkdirSync(join(appDir, 'assets'), { recursive: true });
   mkdirSync(join(appDir, 'game'), { recursive: true });
 
-  for (const name of ['package.json', 'main.cjs', 'policy.cjs']) {
+  for (const name of ['package.json', 'main.cjs', 'policy.cjs', 'preload.cjs']) {
     let content = readFileSync(join(DESKTOP_ROOT, name), 'utf8').replace(/\r\n/g, '\n');
     if (manifest.evaluation && name === 'policy.cjs') {
       content = replaceOnce(content, 'const EVALUATION_BUILD = null;',
@@ -344,7 +345,8 @@ function stageDocsArtworkAndLicenses(stageDir, manifest) {
     '  - Gamepad: Left Stick steer, R2 gas, L2 brake/reverse, A handbrake/confirm,',
     '    B back, X ghost/retry, Y radio, Menu pause, D-pad menus.',
     '  - Keyboard: Arrows + Space, F11 or Alt+Enter toggles fullscreen, Alt+F4 or Ctrl+Q exits.',
-    '  - Gaming Mode exit: press the Steam button -> Exit Game.',
+    '  - Exit Game is available on the title and Pause menus. Confirm to close the app.',
+    '  - Steam overlay Exit Game remains available in Gaming Mode.',
     '',
     'SAVES, UPGRADES & REMOVAL:',
     '  - Saves live separately from the app folder in: ~/.config/mini-drifters',
@@ -373,8 +375,9 @@ function stageDocsArtworkAndLicenses(stageDir, manifest) {
 }
 
 function buildLinuxX64(zipPath, manifest, distRoot) {
-  const useWsl = process.platform === 'win32';
-  if (!useWsl && process.platform !== 'linux') {
+  const windowsPython = process.platform === 'win32' && process.argv.includes('--windows-native-archive');
+  const useWsl = process.platform === 'win32' && !windowsPython;
+  if (!useWsl && !windowsPython && process.platform !== 'linux') {
     throw new Error(`Linux x64 packaging requires Linux or Windows+WSL2 (current platform: ${process.platform})`);
   }
 
@@ -545,7 +548,7 @@ shutil.rmtree(linux_work)
 
   let out;
   try {
-    out = runPython(pyExtractAndPack, { useWsl });
+    out = runPython(pyExtractAndPack, { useWsl, windowsPython });
   } finally {
     rmSync(buildWork, { recursive: true, force: true });
   }

@@ -445,6 +445,11 @@ button span { font: 700 12px var(--body); padding: 2px 7px; border-radius: 3px; 
   border: 1px solid rgba(255, 182, 39, 0.28);
 }
 .menu-pair { display: flex; gap: 12px; width: min(100%, 25vw + 90px); margin-left: 0.6vw; }
+.title-menu #title-exit-game {
+  min-height: 0;
+  padding-block: 3px;
+  font-size: clamp(17px, 2.35vh, 26px);
+}
 .title-menu .menu-pair button { flex: 1 1 auto; width: auto; margin: 0; padding: 3px 10px; gap: 8px; justify-content: center; font-size: clamp(17px, 2.35vh, 26px); }
 #tracks-menu .sheet.small { width: min(760px, calc(100vw - 48px)); }
 .tracks-head { display: flex; align-items: baseline; justify-content: space-between; gap: 14px; flex-wrap: wrap; margin-bottom: 10px; }
@@ -2027,6 +2032,11 @@ body[data-mission="driver"] .ctrl-hud-quick { top: 86px; }
 
 /* Confirmation Modal */
 .ctrl-confirm-sheet .sheet-title { font-size: 36px; }
+#ctrl-confirm-modal[data-kind="exit-game"] { z-index: 6; }
+#ctrl-confirm-modal[data-kind="exit-game"] button:focus {
+  outline: 3px solid var(--ink);
+  outline-offset: 3px;
+}
 .ctrl-confirm-actions button { margin-top: 14px; font-size: 21px; }
 .ctrl-confirm-sheet button.ctrl-danger-btn {
   box-shadow: inset 0 0 0 2px var(--red);

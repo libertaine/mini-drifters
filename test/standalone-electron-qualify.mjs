@@ -14,9 +14,10 @@ import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join, resolve } from 'node:path';
+import { isAbsolute, join, relative, resolve } from 'node:path';
 import { performance } from 'node:perf_hooks';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { checkLifecycle } from './standalone-lifecycle.mjs';
 import { publishedSiteFiles, startLocalServer } from './support/local-server.mjs';
 
 const REPO_ROOT = fileURLToPath(new URL('../', import.meta.url));
@@ -120,12 +121,19 @@ async function measureFramePacing(page, frames = 150) {
   }), frames);
 }
 
-const CLEAN_ENV = { ...process.env };
+const appData = join(TEMP_ROOT, 'fallback-appdata');
+const localAppData = join(TEMP_ROOT, 'fallback-localappdata');
+mkdirSync(appData);
+mkdirSync(localAppData);
+const CLEAN_ENV = { ...process.env, APPDATA: appData, LOCALAPPDATA: localAppData };
 delete CLEAN_ENV.ELECTRON_RUN_AS_NODE;
 delete CLEAN_ENV.ELECTRON_NO_ASAR;
 
 const openApps = new Set();
 const launchTracked = async (opts) => {
+  const profile = opts.args.find((arg) => arg.startsWith('--user-data-dir='))?.slice('--user-data-dir='.length);
+  const within = profile && relative(TEMP_ROOT, profile);
+  assert.ok(within && !isAbsolute(within) && !/^\.\.(?:[\\/]|$)/.test(within), 'GUI requires a disposable child profile');
   const inst = await electron.launch({ ...opts, env: CLEAN_ENV });
   openApps.add(inst);
   return inst;
@@ -142,20 +150,20 @@ try {
   const label = profile?.version ?? `v${PKG.version}`;
   const appName = profile?.name ?? 'Mini Drifters';
   // 1. CLI --app-version, --app-help, --verify-assets & canonical Pages payload SHA-256 parity
-  const versionOut = execFileSync(ELECTRON_EXE, ['--app-version'], { encoding: 'utf8', env: CLEAN_ENV }).trim();
+  const cliProfile = '--user-data-dir=' + join(TEMP_ROOT, 'profile-cli-diagnostics');
+  const versionOut = execFileSync(ELECTRON_EXE, [cliProfile, '--app-version'], { encoding: 'utf8', env: CLEAN_ENV }).trim();
   assert.ok(versionOut.startsWith(`${appName} ${label} (standalone-linux-x64, Electron ${RUNTIME.electronVersion}, Chromium `));
   if (profile) assert.ok(versionOut.endsWith(`Candidate commit ${manifest.sourceCommit}`));
-  const helpOut = execFileSync(ELECTRON_EXE, ['--app-help'], { encoding: 'utf8', env: CLEAN_ENV });
+  const helpOut = execFileSync(ELECTRON_EXE, [cliProfile, '--app-help'], { encoding: 'utf8', env: CLEAN_ENV });
   assert.match(helpOut, /--verify-assets/);
   assert.match(helpOut, /--export-saves=PATH/);
 
-  const verifyOut = JSON.parse(execFileSync(ELECTRON_EXE, ['--verify-assets'], { encoding: 'utf8', env: CLEAN_ENV }));
+  const verifyOut = JSON.parse(execFileSync(ELECTRON_EXE, [cliProfile, '--verify-assets'], { encoding: 'utf8', env: CLEAN_ENV }));
   assert.equal(verifyOut.ok, true);
-  // v0.13.0 CTRL-R2: 81 v0.12.0 files plus the nine presentation and controller modules in src/.
-  assert.equal(verifyOut.checked, 90);
   assert.equal(verifyOut.versionMatch, true);
 
   const siteFiles = [...await publishedSiteFiles()].sort();
+  assert.equal(verifyOut.checked, siteFiles.length);
   const packagedManifest = JSON.parse(readFileSync(join(HARNESS_DIR, 'resources', 'app', 'manifest.json'), 'utf8'));
   assert.deepEqual(packagedManifest.files.map((f) => f.path).sort(), siteFiles);
   for (const rel of siteFiles) {
@@ -180,7 +188,7 @@ try {
   writeFileSync(physPath, mutated);
   let hashFailed = false;
   try {
-    execFileSync(tamperExe, ['--verify-assets'], { encoding: 'utf8', stdio: 'pipe', env: CLEAN_ENV });
+    execFileSync(tamperExe, [cliProfile, '--verify-assets'], { encoding: 'utf8', stdio: 'pipe', env: CLEAN_ENV });
   } catch (err) {
     hashFailed = err.status === 1 && String(err.stdout || '').includes('src/physics.js');
   }
@@ -189,7 +197,7 @@ try {
   rmSync(join(tamperDir, 'resources', 'app', 'game', 'src', 'controller.js'));
   let missingFailed = false;
   try {
-    execFileSync(tamperExe, ['--verify-assets'], { encoding: 'utf8', stdio: 'pipe', env: CLEAN_ENV });
+    execFileSync(tamperExe, [cliProfile, '--verify-assets'], { encoding: 'utf8', stdio: 'pipe', env: CLEAN_ENV });
   } catch (err) {
     missingFailed = err.status === 1 && String(err.stdout || '').includes('src/controller.js');
   }
@@ -859,6 +867,9 @@ try {
     },
   };
   record('performance_comparison_captured', report.performance);
+
+  await checkLifecycle({ launchTracked, closeTracked, exe: ELECTRON_EXE, tempRoot: TEMP_ROOT,
+    evidence: EVIDENCE_DIR, env: CLEAN_ENV, record });
 
   writeFileSync(join(EVIDENCE_DIR, 'standalone-electron-qualify.json'), `${JSON.stringify(report, null, 2)}\n`, 'utf8');
   console.log('\nALL STANDALONE ELECTRON QUALIFICATION CHECKS PASSED');
