@@ -150,7 +150,9 @@ async function assertNormalRunWorks(page, where) {
   assert.equal(await page.locator('#prompt').isHidden(), true, `${where}: the card replaces the start-line prompt`);
   const gridCard = await page.locator('#ctrl-grid-reminder').textContent();
   assert.match(gridCard, /↑\s*Gas.*Steer.*Space\s*Tap Drift/, where);
-  assert.match(gridCard, /press Gas to start the clock/, where);
+  // A normal Tracks run is scored, so the card carries the scored-run note, not the unscored one.
+  assert.match(gridCard, /Hold 25°–50° drift angle · Straighten out for 2s to BANK points safely/, where);
+  assert.doesNotMatch(gridCard, /press Gas to start the clock|nothing timed or saved/, where);
   await page.keyboard.down('ArrowUp');
   await page.waitForFunction(() => window.__miniDrifters.game.state === 'racing' && window.__miniDrifters.game.car.speed > 3);
   await page.keyboard.up('ArrowUp');
