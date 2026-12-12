@@ -59,8 +59,9 @@ const frames = (page, count = 2) => page.evaluate((n) => new Promise((resolve) =
 const frameShowsGrid = async (page) => {
   await page.waitForFunction(() => window.__miniDrifters.game.state === 'ready');
   // v0.13.0 CTRL-R2: under the default Native Console presentation the start-line card shows in
-  // place of the v0.12.0 prompt (accepted CTRL-R0 treatment B); either one means a frame drew the grid.
-  await page.waitForSelector('#prompt:not([hidden]), #ctrl-grid-reminder:not([hidden])');
+  // place of the v0.12.0 prompt.
+  await page.waitForSelector('#ctrl-grid-reminder');
+  assert.ok(await page.locator('#prompt').isHidden(), 'Native Console uses the grid card');
   await frames(page);
 };
 const finishScripted = (page) => page.evaluate(async () => {

@@ -136,6 +136,8 @@ async function fitCheck(p, sheetSelector, label) {
       const out = [];
       if (!sheet || !sheet.getClientRects().length) return ['sheet not visible'];
       if (sheet.scrollHeight > sheet.clientHeight + 1) out.push(`sheet scrolls ${sheet.scrollHeight - sheet.clientHeight}px`);
+      const overlay = sheet.parentElement;
+      if (overlay.scrollHeight > overlay.clientHeight + 1) out.push(`overlay scrolls ${overlay.scrollHeight - overlay.clientHeight}px`);
       const parts = [...sheet.querySelectorAll('button, label, input[type="range"], h2, .radio-note, .ctrl-ref-row')];
       for (const el of parts) {
         if (!el.getClientRects().length) continue;
@@ -485,6 +487,58 @@ async function run(name, engine) {
     assert.deepEqual([s.camera, s.controllerStyle, s.loadStatus], ['dynamic', 'native-console', 'empty'], 'the research state key is not read');
     ok('storage refused, invalid record and research state key: defaults, no startup write, session choices flagged');
 
+    // Restore rejects denied removals without changing the effective settings or claiming success.
+    const deniedPreference = JSON.stringify({ version: 1, profile: 'handheld', camera: 'close', controllerStyle: 'minimalist' });
+    const reset = track(await openPage(browser, { storage: { [KEY]: deniedPreference, 'mini-drifters-ghost-mode': 'reference' } }));
+    await reset.page.addInitScript((key) => {
+      const removeItem = Storage.prototype.removeItem;
+      Storage.prototype.removeItem = function (name) {
+        if (name === key && sessionStorage.getItem('__denyPresentationRemoval')) throw new DOMException('Denied', 'SecurityError');
+        return removeItem.call(this, name);
+      };
+    }, KEY);
+    await reset.value(() => sessionStorage.setItem('__denyPresentationRemoval', '1'));
+    await reset.page.reload();
+    await openOptionsFromTitle(reset);
+    const resetButton = reset.page.locator('#presentation-restore');
+    const resetNote = reset.page.locator('#controller-style-note');
+    await resetButton.click();
+    assert.match(await resetNote.textContent(), /Defaults could not be saved. Current settings kept. Try again\./);
+    assert.equal(await checked(reset.page, 'camera-mode'), 'close');
+    assert.equal((await reset.presentation()).camera, 'close');
+    assert.equal((await reset.stored())[KEY], deniedPreference);
+    await reset.page.reload();
+    await openOptionsFromTitle(reset);
+    assert.equal((await reset.presentation()).camera, 'close', 'the original persistent choice survives restart');
+    await reset.value(() => sessionStorage.removeItem('__denyPresentationRemoval'));
+    await resetButton.click();
+    assert.match(await resetNote.textContent(), /Presentation defaults restored\./);
+    assert.equal((await reset.stored())[KEY], undefined);
+    assert.equal((await reset.stored())['mini-drifters-ghost-mode'], 'reference');
+    await reset.page.reload();
+    await openOptionsFromTitle(reset);
+    assert.equal((await reset.presentation()).camera, 'dynamic', 'restored defaults survive restart');
+    await resetButton.click();
+    assert.match(await resetNote.textContent(), /Presentation defaults restored\./, 'missing preference is an idempotent restore');
+    await dp.page.locator('#presentation-restore').click();
+    assert.match(await dp.page.locator('#controller-style-note').textContent(), /Defaults could not be saved/);
+    assert.equal((await dp.presentation()).camera, 'close', 'unavailable storage retains the session choice');
+    await openOptionsFromTitle(ip);
+    await ip.page.locator('#presentation-restore').click();
+    assert.match(await ip.page.locator('#controller-style-note').textContent(), /Presentation defaults restored\./);
+    assert.equal((await ip.stored())[KEY], undefined);
+    ok('Restore handles denied, unavailable, missing and malformed storage with accurate feedback, retry and reload');
+
+    await pickLabel(reset.page, 'camera-modes', 'Dynamic');
+    await reset.page.locator('#controller-styles input:checked').focus();
+    await reset.page.keyboard.press('Space');
+    await pickLabel(reset.page, 'presentation-profiles', 'Handheld');
+    assert.deepEqual(JSON.parse((await reset.stored())[KEY]), { version: 1, profile: 'handheld', camera: 'dynamic', controllerStyle: 'native-console' });
+    assert.equal((await reset.presentation()).camera, 'dynamic');
+    await reset.page.reload();
+    assert.equal((await reset.presentation()).camera, 'dynamic');
+    ok('activating inherited choices by mouse and keyboard pins them across profile changes and reload');
+
     // 16. Fit: Options, Pause and the controller reference at 1024x600 .. 1920x1080, every style.
     for (const style of ['minimalist', 'native-console', 'adaptive-arcade']) {
       const fp = track(await openPage(browser, { storage: { [KEY]: JSON.stringify({ version: 1, profile: 'auto', camera: null, controllerStyle: style }) } }));
@@ -493,6 +547,9 @@ async function run(name, engine) {
       await fp.press(12);
       await openOptionsFromTitle(fp);
       await fitCheck(fp, '#options .sheet', `${style} Options`);
+      await fp.page.locator('#sound').click();
+      assert.ok(await fp.page.locator('#options-muted').isVisible());
+      await fitCheck(fp, '#options .sheet', `${style} muted Options`);
       await fp.page.locator('#options-controls').click();
       await fp.frames();
       await fitCheck(fp, '#ctrl-controls-ref .ctrl-ref-sheet', `${style} controller reference`);
@@ -580,6 +637,71 @@ async function run(name, engine) {
     assert.equal((await dv.value(() => window.__miniDrifters.game.paused)), true, 'Menu pauses');
     assert.equal(await dv.focus(), 'resume', 'controller: the pause sheet lands on Resume');
     ok('a change of device rewords the Tour and challenge sheets with no storage read; pause lands a controller on Resume, keyboard Tab starts at the top');
+
+    for (const style of ['minimalist', 'native-console', 'adaptive-arcade']) {
+      const m = track(await openPage(browser, { storage: { [KEY]: JSON.stringify({ version: 1, controllerStyle: style }) } }));
+      await startTrackWithEnter(m.page);
+      await m.page.keyboard.down('ArrowUp');
+      await m.frames(15);
+      await m.page.keyboard.up('ArrowUp');
+      await m.page.keyboard.press('KeyP');
+      await m.page.keyboard.press('Tab');
+      const options = m.page.locator('#paused .options-open');
+      const pausedAt = await fingerprint(m);
+      assert.match(await m.focus(), /options-open/);
+      await m.value(() => { window.__pads = [window.__newPad()]; window.__frames(12); });
+      // Hold A across the sheet transition; only the rising edge may act.
+      await m.value(() => { window.__pads[0].buttons[0] = { value: 1, pressed: true }; window.__frames(16); });
+      assert.ok(await m.page.locator('#options').isVisible(), `${style}: the first A honours keyboard focus`);
+      assert.equal(await fingerprint(m), pausedAt);
+      await m.value(() => { window.__pads[0].buttons[0] = { value: 0, pressed: false }; window.__frames(10); });
+      await m.press(1); // B returns focus to the action that opened Options.
+      assert.ok(await m.page.locator('#paused').isVisible());
+      assert.match(await m.focus(), /options-open/);
+      await m.press(0); // Rapid same-menu action after B.
+      assert.ok(await m.page.locator('#options').isVisible());
+      await m.press(1);
+      await m.frames(10);
+      await m.page.keyboard.press('Space');
+      assert.ok(await m.page.locator('#options').isVisible(), `${style}: Space honours controller focus`);
+      await m.page.keyboard.press('Escape');
+      assert.equal(await fingerprint(m), pausedAt);
+
+      // Pointer selection followed by A while the pad reconnects held. The first A must be
+      // ignored until neutral, and the next must activate the visible selection.
+      const box = await options.boundingBox();
+      await m.page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+      await m.page.mouse.down();
+      await m.page.mouse.move(box.x - 12, box.y + box.height / 2);
+      await m.page.mouse.up();
+      assert.match(await m.focus(), /options-open/);
+      await m.value(() => { window.__pads = []; window.__frames(10); });
+      await m.value(() => {
+        const pad = window.__newPad();
+        pad.buttons[0] = { value: 1, pressed: true };
+        window.__pads = [pad];
+        window.__frames(10);
+      });
+      assert.ok(await m.page.locator('#paused').isVisible());
+      await m.value(() => { window.__pads[0].buttons[0] = { value: 0, pressed: false }; window.__frames(2); });
+      await m.press(0);
+      assert.ok(await m.page.locator('#options').isVisible());
+      assert.equal(await fingerprint(m), pausedAt);
+      await m.press(1);
+      await m.page.locator('#resume').focus();
+      await m.press(0);
+      assert.equal(await m.value(() => window.__miniDrifters.game.paused), false);
+      await m.press(9);
+      await m.page.locator('#restart').focus();
+      await m.press(0);
+      assert.equal(await m.value(() => window.__miniDrifters.game.state), 'ready');
+      await m.press(9);
+      await m.page.locator('#paused .return-title').focus();
+      await m.press(0);
+      assert.ok(await m.page.locator('#menu').isVisible());
+      await m.close();
+    }
+    ok('mixed-device Pause actions, held and repeated A, reconnect gating, restart and title in all three styles');
 
     for (const q of pages) {
       assert.deepEqual(q.errors, [], 'no page errors');

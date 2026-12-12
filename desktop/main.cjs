@@ -17,6 +17,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { app, BrowserWindow, dialog, Menu, powerMonitor, protocol, session } = require('electron');
 const {
+  EVALUATION_BUILD,
   APP_SCHEME,
   APP_ORIGIN,
   APP_ENTRY_URL,
@@ -51,6 +52,8 @@ const INTERNAL_TRANSFER_PATH = '__save_transfer__.html';
 const INTERNAL_TRANSFER_URL = `${APP_ORIGIN}/${INTERNAL_TRANSFER_PATH}`;
 const SAVE_JOURNAL_FILENAME = 'save-import-journal.json';
 const SAVE_TRANSFER_LOCK_FILENAME = '.mini-drifters-save-transfer.lock';
+const APP_NAME = EVALUATION_BUILD?.name ?? 'Mini Drifters';
+const FIXED_EVALUATION_PROFILE = Boolean(EVALUATION_BUILD && process.platform === 'linux');
 
 function parseCli(argv) {
   const opts = {
@@ -104,7 +107,7 @@ function printHelp() {
   console.log([
     'Mini Drifters — Standalone Offline Edition',
     '',
-    'Usage: mini-drifters [options]',
+    `Usage: ${EVALUATION_BUILD?.id ?? 'mini-drifters'} [options]`,
     '',
     'Options:',
     '  --version, -v             Print release, Electron and Chromium versions',
@@ -114,7 +117,7 @@ function printHelp() {
     '  --export-saves=PATH       Export Mini Drifters saves to a JSON bundle',
     '  --import-saves=PATH       Import Mini Drifters saves from a JSON bundle',
     '  --overwrite               Allow --import-saves to replace conflicting keys',
-    '  --user-data-dir=DIR       Override persistent storage directory',
+    ...(FIXED_EVALUATION_PROFILE ? [] : ['  --user-data-dir=DIR       Override persistent storage directory']),
     '  --dev                     Allow DevTools shortcuts for local diagnostics',
     '  --help, -h                Show this help message',
   ].join('\n'));
@@ -132,11 +135,34 @@ if (badSwitches.length > 0) {
   app.exit(1);
 }
 
-// Preserve stable application storage identity (`~/.config/mini-drifters` on Linux)
-// across upgrades and from the accepted DECK-R2 prototype.
-app.setName('mini-drifters');
-if (cli.userDataDir) {
-  app.setPath('userData', path.resolve(cli.userDataDir));
+// The Linux evaluation edition requires one private location even on a direct
+// binary launch. Windows harnesses may select a disposable test profile.
+app.setName(EVALUATION_BUILD?.name ?? 'mini-drifters');
+try {
+  if (FIXED_EVALUATION_PROFILE) {
+    if (['user-data-dir', 'log-net-log', 'disk-cache-dir', 'crash-dumps-dir'].some((name) => app.commandLine.hasSwitch(name))) {
+      throw new Error('The evaluation edition requires its own storage and session paths.');
+    }
+    const home = process.env.HOME;
+    if (!home || !path.isAbsolute(home) || path.normalize(home) !== home || home === '/') throw new Error('A valid HOME is required.');
+    const userData = path.join(home, '.config', EVALUATION_BUILD.id);
+    requireUnlinkedPath(userData);
+    app.setPath('userData', userData);
+  } else if (cli.userDataDir) {
+    app.setPath('userData', path.resolve(cli.userDataDir));
+  } else if (EVALUATION_BUILD) {
+    app.setPath('userData', path.join(app.getPath('appData'), EVALUATION_BUILD.id));
+  }
+  if (EVALUATION_BUILD) {
+    const sessionData = path.join(app.getPath('userData'), 'session');
+    requireUnlinkedPath(sessionData);
+    requirePrivateSessionTree(sessionData);
+    app.setPath('sessionData', sessionData);
+    if (process.platform === 'win32') app.setAppUserModelId(EVALUATION_BUILD.id);
+  }
+} catch (error) {
+  console.error(`${APP_NAME}: ${error.message}`);
+  app.exit(1);
 }
 
 // Enforce Chromium sandboxing globally, unlock Web Audio for controller-only
@@ -190,9 +216,9 @@ if (cli.help) {
 if (cli.version) {
   try {
     const manifest = loadManifest();
-    console.log(
-      `Mini Drifters v${manifest.gameVersion} (${manifest.edition}, Electron ${process.versions.electron}, Chromium ${process.versions.chrome})`,
-    );
+    const label = EVALUATION_BUILD?.version ?? `v${manifest.gameVersion}`;
+    console.log(`${APP_NAME} ${label} (${manifest.edition}, Electron ${process.versions.electron}, Chromium ${process.versions.chrome})`);
+    if (EVALUATION_BUILD) console.log(`Candidate commit ${manifest.sourceCommit}`);
     app.exit(0);
   } catch (error) {
     console.error(`Mini Drifters error: unable to read manifest.json (${error.message})`);
@@ -316,6 +342,47 @@ for (const sig of ['SIGTERM', 'SIGINT']) {
   process.on(sig, () => {
     app.quit();
   });
+}
+
+// Walk existing components without following links. A missing suffix is allowed
+// so Electron can create the private profile on first launch.
+function requireUnlinkedPath(target, { file = false } = {}) {
+  const root = path.parse(target).root;
+  let current = root;
+  for (const component of target.slice(root.length).split(path.sep)) {
+    if (!component) continue;
+    current = path.join(current, component);
+    const stat = fs.lstatSync(current, { throwIfNoEntry: false });
+    if (!stat) return;
+    const regularFile = file && current === target;
+    if (stat.isSymbolicLink() || (regularFile ? !stat.isFile() || stat.nlink !== 1 : !stat.isDirectory())) {
+      throw new Error(`Evaluation path is linked or has an unexpected type: ${current}`);
+    }
+  }
+}
+
+function requirePrivateSessionTree(folder) {
+  if (!fs.existsSync(folder)) return;
+  for (const entry of fs.readdirSync(folder, { withFileTypes: true })) {
+    const target = path.join(folder, entry.name);
+    if (entry.isDirectory()) {
+      requirePrivateSessionTree(target);
+    } else if (!entry.isFile() || fs.lstatSync(target).nlink !== 1) {
+      throw new Error(`Evaluation session data contains a linked or unsupported entry: ${target}`);
+    }
+  }
+}
+
+function resolveTransferPath(argument) {
+  const target = path.resolve(argument);
+  if (!FIXED_EVALUATION_PROFILE) return target;
+  const folder = path.join(app.getPath('userData'), 'transfers');
+  if (!path.isAbsolute(argument) || target !== argument || path.dirname(target) !== folder
+    || !/^[a-zA-Z0-9][a-zA-Z0-9._-]*\.json$/.test(path.basename(target))) {
+    throw new Error(`Evaluation transfers require a .json file directly inside ${folder}.`);
+  }
+  requireUnlinkedPath(target, { file: true });
+  return target;
 }
 
 function writeFileAtomically(destPath, content) {
@@ -536,7 +603,7 @@ function createHardenedWindow({ show, fullscreen, width, height }) {
     autoHideMenuBar: true,
     show,
     backgroundColor: '#131417',
-    title: 'Mini Drifters',
+    title: APP_NAME,
     icon: fs.existsSync(ICON_PATH) ? ICON_PATH : undefined,
     webPreferences: {
       sandbox: true,
@@ -649,12 +716,12 @@ async function runSaveTransfer(manifest) {
     if (cli.exportSaves) {
       const existing = await withTransferWindow((win) => readAllowlistedStorage(win));
       const bundle = createSaveBundle(existing, { gameVersion: manifest.gameVersion, origin: APP_ORIGIN });
-      const dest = path.resolve(cli.exportSaves);
+      const dest = resolveTransferPath(cli.exportSaves);
       writeFileAtomically(dest, `${JSON.stringify(bundle, null, 2)}\n`);
       console.log(`Exported ${bundle.keyCount} Mini Drifters save key(s) to ${dest}`);
       exitCode = 0;
     } else if (cli.importSaves) {
-      const src = path.resolve(cli.importSaves);
+      const src = resolveTransferPath(cli.importSaves);
       const stat = fs.statSync(src);
       if (!stat.isFile()) {
         console.error(`Save import path is not a regular file: ${src}`);
@@ -838,6 +905,18 @@ app.whenReady().then(async () => {
     if (!mainWindow || mainWindow.isDestroyed()) return;
     if (!mainWindow.webContents.getURL().startsWith(`${APP_ORIGIN}/`)) return;
     mainWindow.webContents.executeJavaScript(hintScript).catch(() => {});
+    if (EVALUATION_BUILD) {
+      const commit = /^[a-f0-9]{40}$/.test(manifest.sourceCommit) ? manifest.sourceCommit : 'missing';
+      const badge = JSON.stringify(EVALUATION_BUILD.version);
+      const title = JSON.stringify(`${APP_NAME} ${EVALUATION_BUILD.version}`);
+      const buildInfo = JSON.stringify(`Candidate commit ${commit}`);
+      mainWindow.webContents.executeJavaScript(`{
+        document.title = ${title};
+        const version = document.querySelector('.release-version');
+        version.textContent = ${badge};
+        version.title = ${buildInfo};
+      }`).catch(() => {});
+    }
   });
 
   await mainWindow.loadURL(APP_ENTRY_URL);

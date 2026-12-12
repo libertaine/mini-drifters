@@ -34,23 +34,22 @@ export const PROFILE_DEFAULTS = Object.freeze({
 // only there; a browser page never has it.
 export const STANDALONE_PROTOCOL = 'app:';
 export const STANDALONE_HOST = 'mini-drifters';
+const EVALUATION_HOST = 'mini-drifters-ctrl-r2';
 export const PLATFORM_HINT_GLOBAL = '__miniDriftersPlatform';
 export const PLATFORM_HINT_EVENT = 'mini-drifters:platform';
-
-const HINT_FORM_FACTORS = new Set(['handheld', 'desktop', 'unknown']);
-const HINT_DEVICES = new Set(['steam-deck']);
 
 // Accepts only the exact shape desktop/main.cjs sends; anything else is no hint at all.
 export function validatePlatformHint(raw) {
   if (!raw || typeof raw !== 'object') return null;
-  if (raw.v !== 1 || raw.basis !== 'dmi' || !HINT_FORM_FACTORS.has(raw.formFactor)) return null;
-  const device = HINT_DEVICES.has(raw.device) ? raw.device : null;
-  return Object.freeze({ formFactor: raw.formFactor, basis: 'dmi', device });
+  const { v, basis, formFactor, device } = raw;
+  if (v !== 1 || basis !== 'dmi') return null;
+  if (!(formFactor === 'handheld' && device === 'steam-deck') && !(formFactor === 'unknown' && device === null)) return null;
+  return Object.freeze({ formFactor, basis, device });
 }
 
 export function readPlatformHint(env = globalThis) {
   const loc = env?.location;
-  if (!loc || loc.protocol !== STANDALONE_PROTOCOL || loc.host !== STANDALONE_HOST) return null;
+  if (!loc || loc.protocol !== STANDALONE_PROTOCOL || (loc.host !== STANDALONE_HOST && loc.host !== EVALUATION_HOST)) return null;
   let raw = null;
   try { raw = env[PLATFORM_HINT_GLOBAL]; } catch { return null; }
   return validatePlatformHint(raw);

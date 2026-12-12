@@ -10,7 +10,8 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const APP_SCHEME = 'app';
-const APP_HOST = 'mini-drifters';
+const EVALUATION_BUILD = null;
+const APP_HOST = EVALUATION_BUILD?.id ?? 'mini-drifters';
 const APP_ORIGIN = `${APP_SCHEME}://${APP_HOST}`;
 const APP_ENTRY_URL = `${APP_ORIGIN}/index.html`;
 const MANIFEST_SCHEMA_VERSION = 1;
@@ -1694,7 +1695,7 @@ function restoreStorageFromPreImage(storage, preImage) {
  * Validates archive member paths, types, uniqueness, symlink containment, and
  * required executables/files extracted from a Linux tar.gz release candidate.
  */
-function validateTarEntries(entries, expectedRoot) {
+function validateTarEntries(entries, expectedRoot, launcher = APP_HOST) {
   const errors = [];
   if (!Array.isArray(entries) || entries.length === 0) {
     return { ok: false, errors: ['Archive contains no entries'] };
@@ -1751,8 +1752,8 @@ function validateTarEntries(entries, expectedRoot) {
   }
 
   const requiredExecutables = [
-    `${expectedRoot}/mini-drifters`,
-    `${expectedRoot}/mini-drifters-bin`,
+    `${expectedRoot}/${launcher}`,
+    `${expectedRoot}/${launcher}-bin`,
     `${expectedRoot}/install.sh`,
     `${expectedRoot}/install-desktop-entry.sh`,
     `${expectedRoot}/uninstall.sh`,
@@ -1823,19 +1824,19 @@ const STEAM_DECK_BOARDS = Object.freeze(['jupiter', 'galileo']);
 const MAX_DMI_FIELD_CHARS = 64;
 
 function normaliseDmiField(value) {
-  if (typeof value !== 'string') return '';
-  return value.slice(0, MAX_DMI_FIELD_CHARS).replace(/\0/g, '').trim().toLowerCase();
+  if (value === undefined) return '';
+  if (typeof value !== 'string' || value.length > MAX_DMI_FIELD_CHARS || /[^\x09-\x0d\x20-\x7e]/.test(value)) return null;
+  return value.trim().toLowerCase();
 }
 
 // Pure classification of already-read DMI strings. Returns only one of two fixed results.
 function classifyDmiIdentity(identity = {}) {
-  const vendor = normaliseDmiField(identity.sys_vendor);
-  const boardVendor = normaliseDmiField(identity.board_vendor);
-  const product = normaliseDmiField(identity.product_name);
-  const board = normaliseDmiField(identity.board_name);
-  const valve = vendor === 'valve' || boardVendor === 'valve';
-  const deck = STEAM_DECK_BOARDS.includes(product) || STEAM_DECK_BOARDS.includes(board);
-  if (valve && deck) return Object.freeze({ formFactor: 'handheld', device: 'steam-deck' });
+  const [vendor, product, boardVendor, board] = DMI_IDENTITY_FIELDS.map((field) => normaliseDmiField(identity?.[field]));
+  const systemMatch = vendor === 'valve' && STEAM_DECK_BOARDS.includes(product) && (!board || board === product);
+  const boardMatch = boardVendor === 'valve' && STEAM_DECK_BOARDS.includes(board) && (!product || product === board);
+  const valid = [vendor, product, boardVendor, board].every((field) => field !== null);
+  const consistentVendors = (!vendor || vendor === 'valve') && (!boardVendor || boardVendor === 'valve');
+  if (valid && consistentVendors && (systemMatch || boardMatch)) return Object.freeze({ formFactor: 'handheld', device: 'steam-deck' });
   return Object.freeze({ formFactor: 'unknown', device: null });
 }
 
@@ -1846,9 +1847,10 @@ function readDmiIdentity({ platform = process.platform, readFile = (file) => fs.
   for (const field of DMI_IDENTITY_FIELDS) {
     let value = '';
     if (platform === 'linux') {
-      try { value = String(readFile(path.posix.join(DMI_IDENTITY_DIR, field))); } catch { value = ''; }
+      try { value = readFile(path.posix.join(DMI_IDENTITY_DIR, field)); } catch { value = ''; }
+      if (value === undefined) value = null;
     }
-    identity[field] = value.slice(0, MAX_DMI_FIELD_CHARS);
+    identity[field] = value;
   }
   return identity;
 }
@@ -1867,6 +1869,7 @@ function platformHintScript(classification) {
 }
 
 module.exports = {
+  EVALUATION_BUILD,
   APP_SCHEME,
   APP_HOST,
   APP_ORIGIN,

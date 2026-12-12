@@ -21,7 +21,15 @@ function radioGroup(container, name, choices, noteId, onPick) {
     text.textContent = choice.label;
     label.append(input, text);
     container.append(label);
-    input.addEventListener('change', () => { if (input.checked) onPick(choice.id); });
+    const select = () => { if (input.checked) onPick(choice.id); };
+    input.addEventListener('change', select);
+    // The checked camera or style can still be inherited. A click pins that choice.
+    input.addEventListener('click', select);
+    input.addEventListener('keydown', (event) => {
+      if (event.code !== 'Space' || !input.checked) return;
+      event.preventDefault();
+      if (!event.repeat) select();
+    });
     return input;
   });
 }
@@ -46,8 +54,8 @@ export function controllerStyleNote(r) {
 }
 
 export function createPresentationOptionsUi({ presentation, onOpenControls = null, $ = (id) => document.getElementById(id) }) {
-  let restored = false;
-  const pick = (fn) => (id) => { restored = false; fn(id); };
+  let restoreResult = null;
+  const pick = (fn) => (id) => { restoreResult = null; fn(id); show(); };
   const profileInputs = radioGroup($('presentation-profiles'), 'presentation-profile', PROFILE_CHOICES, 'profile-note',
     pick((id) => presentation.setProfile(id)));
   const cameraInputs = radioGroup($('camera-modes'), 'camera-mode', CAMERA_MODES, 'camera-note',
@@ -67,14 +75,15 @@ export function createPresentationOptionsUi({ presentation, onOpenControls = nul
     for (const input of styleInputs) input.checked = input.value === r.controllerStyle;
     setText('profile-note', profileNote(r));
     setText('camera-note', cameraNote(r));
-    const tail = restored ? ' Presentation defaults restored.'
-      : presentation.remembering ? '' : ' Not saved: storage is unavailable, so this lasts until the game closes.';
+    let tail = '';
+    if (restoreResult === 'cleared') tail = ' Presentation defaults restored.';
+    else if (restoreResult === 'failed') tail = ' Defaults could not be saved. Current settings kept. Try again.';
+    else if (!presentation.remembering) tail = ' Not saved: storage is unavailable, so this lasts until the game closes.';
     setText('controller-style-note', `${controllerStyleNote(r)}${tail}`);
   }
 
   $('presentation-restore').addEventListener('click', () => {
-    presentation.restoreDefaults();
-    restored = true;
+    restoreResult = presentation.restoreDefaults() ? 'cleared' : 'failed';
     show();
   });
   $('options-controls').addEventListener('click', (e) => onOpenControls?.(e.detail > 0 ? null : e.currentTarget));

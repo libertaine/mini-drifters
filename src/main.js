@@ -834,6 +834,7 @@ let tourFinalExitSnapshot;
 let tourBefore = null;      // the standings before this round, for the movement arrows
 let tourFinish = null;      // a finished round, settled after the frame's simulation steps
 let tourNotice = '';
+const TOUR_SAVED_NOTICE = 'Tour saved. Continue it from here whenever you like.';
 let tourLivePlace = null;   // where the HUD last placed the player, for the overtaking banners
 let tourPendingBanner = null;
 let tourShownAt = 0;
@@ -1081,7 +1082,9 @@ function continueTour() {
   const displayed = s.menuSnapshot;
   const loaded = loadTour(vid);
   if (loaded.status !== 'unavailable' && loaded.snapshot !== displayed) {
-    if (!tourNotice) tourNotice = 'The saved Tour changed. Review the current Tour before continuing.';
+    if (!tourNotice || tourNotice === TOUR_SAVED_NOTICE) {
+      tourNotice = 'The saved Tour changed. Review the current Tour before continuing.';
+    }
     showTourMenu();
     settleFocus(tourPrimary(vid), true);
     return;
@@ -1256,7 +1259,7 @@ function leaveTourRound() {
     if (!saved.ok && saved.reason === 'moved') { tourMovedElsewhere(vid); return; }
     if (t && s.saved && !tourPending(vid)) {
       const current = tourStore.load(vid);
-      if (current.snapshot === s.snapshot) notice = 'Tour saved. Continue it from here whenever you like.';
+      if (current.snapshot === s.snapshot) notice = TOUR_SAVED_NOTICE;
       else if (current.status === 'ok' || current.status === 'empty') {
         notice = 'The saved Tour changed while this window was open. Review the current Tour before continuing.';
       }
@@ -1821,7 +1824,8 @@ function refreshDeviceAwareCopy() {
   if (picker === 'tour') rewordTourMenu();
   showRadio(audio.snapshot());
   showGhostOptions();
-  syncScreens();
+  // Keep the selected action while updating the copy for a different input device.
+  syncScreens({ preserveFocus: true });
   if (game.state !== 'menu') updatePrompt();
   controllerUi.applyStyle(presentation.resolved.controllerStyle, inputModality.device);
   updatePromptContext();
@@ -2238,7 +2242,7 @@ function fitTitle() {
 
 let shownState = game.state;
 
-function syncScreens() {
+function syncScreens({ preserveFocus = false } = {}) {
   const { state, paused } = game;
   shownState = state;
   const context = optionsOpen ? 'options' : helpOpen ? 'help' : tourScreen ? 'tour-' + tourScreen : doneOpen ? 'done' : picker ? picker
@@ -2312,7 +2316,7 @@ function syncScreens() {
     gymkhana.showResults(game);
   }
   else if (finished && !tourRoundLive) showResults();
-  if (document.activeElement instanceof HTMLElement && state !== 'menu' && !finished && !optionsOpen && !tourScreen) document.activeElement.blur();
+  if (!preserveFocus && document.activeElement instanceof HTMLElement && state !== 'menu' && !finished && !optionsOpen && !tourScreen) document.activeElement.blur();
   // A sheet that appears by itself (pause, results, a Tour sheet) starts a controller on its
   // first action. Keyboard and mouse keep v0.12.0: nothing focused, and Tab starts at the top.
   const appeared = optionsOpen ? null : tourScreen ? $(TOUR_SHEETS[tourScreen]) : paused ? $('paused') : finished ? resultsSheet() : null;

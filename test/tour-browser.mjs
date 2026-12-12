@@ -679,6 +679,22 @@ async function persistenceScenarios(browser, { name, step, watch }) {
     }
   });
 
+  await scenario('Continue reconciles a removed Tour and replaces the stale saved notice', async (context) => {
+    const page = await open(context);
+    const k = kit(page);
+    await k.click('#tour-open');
+    await k.click('#tour-start');
+    await k.key('Escape');
+    assert.match(await k.notice(), /^Tour saved\./);
+    await page.evaluate((key) => localStorage.removeItem(key), TOUR_STORE_KEY);
+    assert.ok(await k.continueShown());
+    await k.click('#tour-resume');
+    assert.equal(await k.continueShown(), false);
+    assert.match(await k.notice(), /^The saved Tour changed\./);
+    assert.doesNotMatch(await k.notice(), /Tour saved/);
+    assert.equal(await k.focused(), 'tour-start');
+  });
+
   await scenario('D-03: missing or protected storage cannot retire the Tour and leaves visible focus', async (context) => {
     const page = await open(context);
     const a = kit(page);

@@ -271,6 +271,8 @@ test('the platform hint is only the standalone app’s exact frozen shape on its
   const hint = Object.freeze({ v: 1, basis: 'dmi', formFactor: 'handheld', device: 'steam-deck' });
   const env = (protocol, host, extra = {}) => ({ location: { protocol, host }, __miniDriftersPlatform: hint, ...extra });
   assert.equal(readPlatformHint(env('app:', 'mini-drifters')).formFactor, 'handheld');
+  assert.equal(readPlatformHint(env('app:', 'mini-drifters-ctrl-r2')).formFactor, 'handheld');
+  assert.equal(readPlatformHint(env('app:', 'mini-drifters-ctrl-r2:80')), null);
   assert.equal(readPlatformHint(env('https:', 'libertaine.github.io')), null, 'a browser page never reads it');
   assert.equal(readPlatformHint(env('http:', '127.0.0.1:8080')), null);
   assert.equal(readPlatformHint(env('app:', 'mini-drifters-ctrl-r0')), null, 'the research package identity is not honoured');
@@ -278,7 +280,9 @@ test('the platform hint is only the standalone app’s exact frozen shape on its
     { v: 1, basis: 'dmi', formFactor: 'tablet' }, { v: 1, formFactor: 'handheld' }]) {
     assert.equal(validatePlatformHint(bad), null, JSON.stringify(bad));
   }
-  assert.equal(validatePlatformHint({ v: 1, basis: 'dmi', formFactor: 'handheld', device: '<script>' }).device, null);
+  for (const [formFactor, device] of [['handheld', '<script>'], ['handheld', null], ['unknown', 'steam-deck'], ['desktop', null]]) {
+    assert.equal(validatePlatformHint({ v: 1, basis: 'dmi', formFactor, device }), null);
+  }
   // Screen size, touch, a controller or the user agent are not inputs at all: same result whatever they say.
   const fake = { location: { protocol: 'https:', host: 'x' }, innerWidth: 1280, innerHeight: 800, navigator: { userAgent: 'Steam Deck Linux', maxTouchPoints: 10, getGamepads: () => [makePad()] } };
   assert.equal(readPlatformHint(fake), null);
@@ -518,8 +522,17 @@ test('standalone platform hint: only a Valve Jupiter/Galileo DMI identity is a S
   const deck = { sys_vendor: 'Valve\n', product_name: 'Jupiter\n', board_vendor: 'Valve\n', board_name: 'Jupiter\n' };
   assert.deepEqual({ ...policy.classifyDmiIdentity(deck) }, { formFactor: 'handheld', device: 'steam-deck' });
   assert.equal(policy.classifyDmiIdentity({ ...deck, product_name: 'Galileo', board_name: 'Galileo' }).formFactor, 'handheld');
-  for (const other of [{}, { sys_vendor: 'LENOVO', product_name: '21A0' }, { sys_vendor: 'Valve', product_name: 'Index' },
-    { sys_vendor: 'ASUSTeK COMPUTER INC.', product_name: 'ROG Ally RC71L' }, { sys_vendor: 'Jupiter', product_name: 'Valve' }]) {
+  assert.equal(policy.classifyDmiIdentity({ sys_vendor: ' \tvaLVE\r\n', product_name: ' gALILEO \n' }).formFactor, 'handheld');
+  assert.equal(policy.classifyDmiIdentity({ board_vendor: 'Valve', board_name: 'Jupiter' }).formFactor, 'handheld');
+  for (const other of [
+    {}, { sys_vendor: 'LENOVO', product_name: '21A0' }, { sys_vendor: 'Valve', product_name: 'Index' },
+    { sys_vendor: 'ASUSTeK COMPUTER INC.', product_name: 'ROG Ally RC71L' }, { sys_vendor: 'Jupiter', product_name: 'Valve' },
+    { ...deck, sys_vendor: 'LENOVO' }, { ...deck, product_name: 'Galileo' },
+    { board_vendor: 'Valve', product_name: 'Jupiter' }, { sys_vendor: 'Valve', board_name: 'Galileo' },
+    { ...deck, sys_vendor: 'Va\0lve' }, { ...deck, sys_vendor: 'Valve' + ' '.repeat(64) + 'Inc' },
+    { ...deck, product_name: 'Jupiter Plus' }, { ...deck, product_name: 1 },
+    { ...deck, sys_vendor: { toString: () => 'Valve' } },
+  ]) {
     assert.deepEqual({ ...policy.classifyDmiIdentity(other) }, { formFactor: 'unknown', device: null }, JSON.stringify(other));
   }
   assert.deepEqual([...policy.DMI_IDENTITY_FIELDS], ['sys_vendor', 'product_name', 'board_vendor', 'board_name']);
@@ -527,6 +540,10 @@ test('standalone platform hint: only a Valve Jupiter/Galileo DMI identity is a S
   const identity = policy.readDmiIdentity({ platform: 'linux', readFile: (f) => { reads.push(f); if (f.endsWith('board_vendor')) throw new Error('EACCES'); return 'Valve'; } });
   assert.deepEqual(reads, ['/sys/class/dmi/id/sys_vendor', '/sys/class/dmi/id/product_name', '/sys/class/dmi/id/board_vendor', '/sys/class/dmi/id/board_name']);
   assert.equal(identity.board_vendor, '');
+  const unavailable = policy.readDmiIdentity({ platform: 'linux', readFile: () => { throw new Error('ENOENT'); } });
+  assert.equal(policy.classifyDmiIdentity(unavailable).formFactor, 'unknown');
+  const untrusted = policy.readDmiIdentity({ platform: 'linux', readFile: (file) => file.endsWith('_vendor') ? Buffer.from('Valve') : 'Jupiter' });
+  assert.equal(policy.classifyDmiIdentity(untrusted).formFactor, 'unknown');
   assert.deepEqual(policy.readDmiIdentity({ platform: 'win32', readFile: () => { throw new Error('never called'); } }), { sys_vendor: '', product_name: '', board_vendor: '', board_name: '' });
   assert.equal(policy.platformHintScript(policy.classifyDmiIdentity(deck)), policy.PLATFORM_HINT_SCRIPTS.handheld);
   assert.equal(policy.platformHintScript({ formFactor: 'handheld', device: 'evil' }), policy.PLATFORM_HINT_SCRIPTS.unknown);

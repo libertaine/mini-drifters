@@ -1,6 +1,7 @@
 * text=auto
 *.cmd text eol=crlf
 *.sh text eol=lf
+.github/scripts/verify-hosted-linux-renderer.py text eol=lf
 desktop/linux/mini-drifters text eol=lf
 *.wav binary
 *.mp3 binary

@@ -146,9 +146,11 @@ async function assertNormalRunWorks(page, where) {
   // The start-line instruction is drawn with the next frame, like the rest of the HUD. v0.13.0
   // CTRL-R2: under the default Native Console presentation the quick-control card replaces the
   // v0.12.0 "Press ↑ to go" line (accepted CTRL-R0 treatment B) and names the same keys.
-  await page.waitForSelector('#ctrl-grid-reminder:not([hidden])');
+  await page.waitForSelector('#ctrl-grid-reminder');
   assert.equal(await page.locator('#prompt').isHidden(), true, `${where}: the card replaces the start-line prompt`);
-  assert.match(await page.locator('#ctrl-grid-reminder').textContent(), /↑\s*Gas.*Steer.*Space\s*Tap Drift/, where);
+  const gridCard = await page.locator('#ctrl-grid-reminder').textContent();
+  assert.match(gridCard, /↑\s*Gas.*Steer.*Space\s*Tap Drift/, where);
+  assert.match(gridCard, /press Gas to start the clock/, where);
   await page.keyboard.down('ArrowUp');
   await page.waitForFunction(() => window.__miniDrifters.game.state === 'racing' && window.__miniDrifters.game.car.speed > 3);
   await page.keyboard.up('ArrowUp');

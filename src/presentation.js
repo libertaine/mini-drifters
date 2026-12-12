@@ -63,9 +63,11 @@ export function createPresentation({ storage = null, env = globalThis, onChange 
     },
     // Back to Automatic and the profile's defaults. Touches nothing but this record.
     restoreDefaults() {
+      lastWrite = writePresentationPreferences(storage, NO_PRESENTATION_CHOICES);
+      if (lastWrite !== 'cleared') return false;
       prefs = NO_PRESENTATION_CHOICES;
-      lastWrite = writePresentationPreferences(storage, prefs);
-      return refresh();
+      refresh();
+      return true;
     },
     snapshot() {
       return {

@@ -22,9 +22,10 @@ import { publishedSiteFiles, startLocalServer } from './support/local-server.mjs
 const REPO_ROOT = fileURLToPath(new URL('../', import.meta.url));
 const PKG = JSON.parse(readFileSync(join(REPO_ROOT, 'package.json'), 'utf8'));
 const RUNTIME = JSON.parse(readFileSync(join(REPO_ROOT, 'desktop', 'electron-runtime.json'), 'utf8'));
-const HARNESS_DIR = join(REPO_ROOT, 'dist', 'standalone', 'win32-test-harness');
+const DIST_ROOT = process.env.STANDALONE_BUILD_DIR || join(REPO_ROOT, 'dist', 'standalone');
+const HARNESS_DIR = join(DIST_ROOT, 'win32-test-harness');
 const ELECTRON_EXE = join(HARNESS_DIR, 'electron.exe');
-const EVIDENCE_DIR = join(REPO_ROOT, 'tmp', 'deck-r3a-evidence');
+const EVIDENCE_DIR = process.env.STANDALONE_EVIDENCE_DIR || join(REPO_ROOT, 'tmp', 'deck-r3a-evidence');
 const R2_PROTOTYPE_EXE = process.env.DECK_R2_HARNESS_EXE
   || 'D:/Projects/Steeped-in-Trouble/tmp/mini-drifters-v0.12.0-deck-r2/dist/deck-r2/win32-test-harness/electron.exe';
 
@@ -135,9 +136,15 @@ const closeTracked = async (inst) => {
 };
 
 try {
+  const manifest = JSON.parse(readFileSync(join(HARNESS_DIR, 'resources', 'app', 'manifest.json'), 'utf8'));
+  const profile = manifest.evaluation;
+  const origin = profile?.origin ?? 'app://mini-drifters';
+  const label = profile?.version ?? `v${PKG.version}`;
+  const appName = profile?.name ?? 'Mini Drifters';
   // 1. CLI --app-version, --app-help, --verify-assets & canonical Pages payload SHA-256 parity
   const versionOut = execFileSync(ELECTRON_EXE, ['--app-version'], { encoding: 'utf8', env: CLEAN_ENV }).trim();
-  assert.match(versionOut, new RegExp(`^Mini Drifters v${PKG.version.replaceAll('.', '\\.')} \\(standalone-linux-x64, Electron ${RUNTIME.electronVersion.replaceAll('.', '\\.')}, Chromium `));
+  assert.ok(versionOut.startsWith(`${appName} ${label} (standalone-linux-x64, Electron ${RUNTIME.electronVersion}, Chromium `));
+  if (profile) assert.ok(versionOut.endsWith(`Candidate commit ${manifest.sourceCommit}`));
   const helpOut = execFileSync(ELECTRON_EXE, ['--app-help'], { encoding: 'utf8', env: CLEAN_ENV });
   assert.match(helpOut, /--verify-assets/);
   assert.match(helpOut, /--export-saves=PATH/);
@@ -160,7 +167,7 @@ try {
     const pkgHash = createHash('sha256').update(pkgBytes).digest('hex');
     assert.equal(pkgHash, expectedHash, `Packaged ${rel} differs from canonical Pages payload`);
   }
-  record('cli_version_and_81_asset_pages_parity', { versionOut, checked: verifyOut.checked, parityMatches: siteFiles.length });
+  record('cli_version_and_90_asset_pages_parity', { versionOut, checked: verifyOut.checked, parityMatches: siteFiles.length });
 
   // 2. Missing and tampered asset detection (negative tests)
   const tamperDir = join(TEMP_ROOT, 'tamper-harness');
@@ -206,6 +213,7 @@ try {
   page.on('console', (msg) => { if (msg.type() === 'error') consoleErrors.push(msg.text()); });
   page.on('pageerror', (err) => pageErrors.push(err.message));
 
+  await page.waitForFunction((expected) => document.querySelector('.release-version')?.textContent === expected, label);
   const bootState = await page.evaluate(() => ({
     href: window.location.href,
     origin: window.location.origin,
@@ -218,10 +226,20 @@ try {
     hasUmamiScript: Boolean(document.querySelector('script[src*="umami"]')),
     vehicles: window.__miniDrifters.vehicles().map((v) => v.id),
   }));
-  assert.equal(bootState.origin, 'app://mini-drifters');
+  assert.equal(bootState.origin, origin);
   assert.equal(bootState.isSecureContext, true);
-  assert.equal(bootState.title, `Mini Drifters v${PKG.version}`);
-  assert.equal(bootState.versionBadge, `v${PKG.version}`);
+  assert.equal(bootState.title, `${appName} ${label}`);
+  assert.equal(bootState.versionBadge, label);
+  const defaults = await page.evaluate(() => window.__miniDrifters.presentation());
+  assert.deepEqual([defaults.formFactor, defaults.camera, defaults.controllerStyle], ['desktop', 'dynamic', 'native-console']);
+  if (profile) {
+    assert.equal(await page.locator('.release-version').getAttribute('title'), `Candidate commit ${manifest.sourceCommit}`);
+    assert.equal(defaults.hint?.formFactor, 'unknown');
+    const identity = await app1.evaluate(({ app }) => ({
+      name: app.getName(), userData: app.getPath('userData'), sessionData: app.getPath('sessionData'),
+    }));
+    assert.deepEqual(identity, { name: appName, userData: profileDir, sessionData: join(profileDir, 'session') });
+  }
   assert.equal(bootState.hasRequire, false);
   assert.equal(bootState.hasProcess, false);
   assert.equal(bootState.hasBuffer, false);
@@ -235,15 +253,15 @@ try {
   await page.screenshot({ path: join(EVIDENCE_DIR, 'standalone-v0.12.0-1280x800-title.png') });
 
   // 4. Default-deny network firewall, traversal defense, external navigation & popup denial
-  const netBlocked = await page.evaluate(async () => {
+  const netBlocked = await page.evaluate(async (appOrigin) => {
     const targets = [
       'https://cloud.umami.is/script.js',
       'https://example.com/',
       'http://127.0.0.1:4190/',
       'file:///etc/passwd',
-      'app://mini-drifters/package.json',
-      'app://mini-drifters/../main.cjs',
-      'app://mini-drifters/%2e%2e/main.cjs',
+      `${appOrigin}/package.json`,
+      `${appOrigin}/../main.cjs`,
+      `${appOrigin}/%2e%2e/main.cjs`,
     ];
     const results = {};
     for (const url of targets) {
@@ -256,7 +274,7 @@ try {
     }
     const popup = window.open('https://example.com/', '_blank');
     return { results, popupBlocked: popup === null };
-  });
+  }, origin);
   for (const [url, outcome] of Object.entries(netBlocked.results)) {
     if (url.startsWith('app://')) {
       assert.ok(!outcome.fetched || outcome.status >= 400, `${url} should be denied`);
@@ -280,7 +298,7 @@ try {
     href: window.location.href,
     menuVisible: !document.getElementById('menu').hidden,
   }));
-  assert.equal(afterInterference.href, 'app://mini-drifters/index.html');
+  assert.equal(afterInterference.href, `${origin}/index.html`);
   assert.equal(afterInterference.menuVisible, true);
   record('browser_interference_blocked', afterInterference);
 
@@ -301,7 +319,13 @@ try {
     ];
     Object.defineProperty(navigator, 'getGamepads', {
       configurable: true,
-      value: () => window.__mockPads,
+      value: () => {
+        if (window.__padTrace) window.__padTrace.push({
+          ms: performance.now(), focus: document.activeElement?.id, focused: document.hasFocus(),
+          pressed: window.__mockPads[0]?.buttons[0]?.pressed, state: window.__miniDrifters.game.state,
+        });
+        return window.__mockPads;
+      },
     });
   });
 
@@ -328,11 +352,29 @@ try {
   await padPress(0, 70, 1);
   assert.equal(await page.evaluate(() => document.getElementById('tracks-menu').hidden), true, 'secondary pad must not drive menus');
 
-  // Primary controller A opens Tracks -> A starts run (zero keyboard/mouse interaction!)
-  await padPress(0, 70, 0);
-  await page.waitForFunction(() => !document.getElementById('tracks-menu').hidden);
-  await padPress(0, 70, 0);
-  await page.waitForFunction(() => window.__miniDrifters.game.state === 'ready');
+  async function consecutiveActivations(trial) {
+    await page.evaluate(() => { window.__padTrace = []; });
+    let samples;
+    try {
+      await padPress(0, 70, 0);
+      await page.waitForFunction(() => !document.getElementById('tracks-menu').hidden, null, { timeout: 5000 });
+      await padPress(0, 70, 0);
+      await page.waitForFunction(() => window.__miniDrifters.game.state === 'ready', null, { timeout: 5000 });
+    } finally {
+      samples = await page.evaluate(() => {
+        const trace = window.__padTrace;
+        window.__padTrace = null;
+        return trace;
+      });
+      writeFileSync(join(EVIDENCE_DIR, `controller-samples-${trial}.json`), JSON.stringify(samples, null, 2));
+    }
+    const edges = samples.filter((sample, i) => i === 0 || sample.pressed !== samples[i - 1].pressed);
+    assert.deepEqual(edges.map((sample) => sample.pressed).slice(-4), [true, false, true, false], 'both presses and both releases were sampled');
+    assert.ok(edges.every((sample) => sample.focused), 'the app stayed focused while sampling A');
+  }
+
+  // Primary controller A opens Tracks -> A starts run (zero keyboard/mouse interaction).
+  await consecutiveActivations(1);
 
   // Simultaneous driving inputs: Left stick + analog R2 + A handbrake tap + Y radio
   await page.evaluate(() => {
@@ -436,6 +478,44 @@ try {
     reconnectStayedPaused: true,
     blurPaused: true,
   });
+
+  await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+  await page.keyboard.press('p');
+  await page.keyboard.press('p');
+  await page.keyboard.press('Tab');
+  const pauseOptions = page.locator('#paused .options-open');
+  assert.ok(await pauseOptions.evaluate((el) => el === document.activeElement));
+  const ticks = await page.evaluate(() => window.__miniDrifters.game.ticks);
+  await padPress(0);
+  assert.ok(await page.locator('#options').isVisible());
+  assert.equal(await page.evaluate(() => window.__miniDrifters.game.ticks), ticks);
+  await page.locator('#camera-modes input[value="close"]').click();
+  await page.locator('#presentation-profiles input[value="handheld"]').click();
+  await page.evaluate(() => {
+    const removeItem = Storage.prototype.removeItem;
+    Storage.prototype.removeItem = function (name) {
+      if (name === 'mini-drifters-presentation-v1') throw new DOMException('Denied', 'SecurityError');
+      return removeItem.call(this, name);
+    };
+  });
+  await page.locator('#presentation-restore').click();
+  assert.match(await page.locator('#controller-style-note').textContent(), /Defaults could not be saved/);
+  assert.equal(await page.evaluate(() => window.__miniDrifters.presentation().camera), 'close');
+  await page.keyboard.press('Escape');
+  assert.ok(await pauseOptions.evaluate((el) => el === document.activeElement));
+  await page.keyboard.press('Space');
+  assert.ok(await page.locator('#options').isVisible());
+  assert.equal(await page.evaluate(() => window.__miniDrifters.game.ticks), ticks);
+  await page.keyboard.press('Escape');
+  record('mixed_pause_and_restore_failure', { ticks, opensOptionsWithPad: true, opensOptionsWithKeyboard: true, effectiveCamera: 'close' });
+
+  for (let trial = 2; trial <= 9; trial += 1) {
+    await page.locator('#paused .return-title').click();
+    await consecutiveActivations(trial);
+    await padPress(9);
+    assert.ok(await page.locator('#paused').isVisible(), `trial ${trial}: Menu opens Pause`);
+  }
+  record('consecutive_pad_activation_trials', { trials: 9, pulseMs: 70 });
 
   // 7. All 4 vehicles, Classic/Power, Sport Power Extended Recovery, Garage, Tour, Gymkhana, Getaway
   await page.click('#paused .return-title');
@@ -554,7 +634,7 @@ try {
   const navBlock = await app1.evaluate(() => globalThis.__lastWillNav);
   assert.equal(navBlock?.url, 'https://example.com/');
   assert.equal(navBlock?.prevented, true);
-  assert.equal(await page.evaluate(() => window.location.href), 'app://mini-drifters/index.html');
+  assert.equal(await page.evaluate(() => window.location.href), `${origin}/index.html`);
   record('external_navigation_blocked', navBlock);
 
   await page.evaluate(() => {
@@ -584,6 +664,12 @@ try {
   assert.equal(persisted.station, 'garage-rock');
   assert.equal(persisted.hasActiveTour, true);
   assert.ok(persisted.recordsRaw.includes('12345'));
+  const restored = await page2.evaluate(() => window.__miniDrifters.presentation());
+  assert.deepEqual([restored.profile, restored.camera], ['handheld', 'close']);
+  await page2.locator('#menu .options-open').click();
+  await page2.locator('#presentation-restore').click();
+  assert.match(await page2.locator('#controller-style-note').textContent(), /Presentation defaults restored/);
+  assert.equal(await page2.evaluate(() => localStorage.getItem('mini-drifters-presentation-v1')), null);
   await closeTracked(app2);
   record('save_persistence_across_exit_and_relaunch', persisted);
 
@@ -746,7 +832,7 @@ try {
     await srv.stop();
   }
 
-  const buildSummary = JSON.parse(readFileSync(join(REPO_ROOT, 'dist', 'standalone', 'build-summary.json'), 'utf8'));
+  const buildSummary = JSON.parse(readFileSync(join(DIST_ROOT, 'build-summary.json'), 'utf8'));
   const linuxBuild = buildSummary.results.find((r) => r.target === 'linux-x64');
   report.performance = {
     linuxX64Package: linuxBuild ? {
@@ -774,6 +860,10 @@ try {
 
   writeFileSync(join(EVIDENCE_DIR, 'standalone-electron-qualify.json'), `${JSON.stringify(report, null, 2)}\n`, 'utf8');
   console.log('\nALL STANDALONE ELECTRON QUALIFICATION CHECKS PASSED');
+} catch (error) {
+  report.failure = error.stack;
+  writeFileSync(join(EVIDENCE_DIR, 'standalone-electron-qualify.json'), `${JSON.stringify(report, null, 2)}\n`, 'utf8');
+  throw error;
 } finally {
   for (const inst of [...openApps]) {
     await closeTracked(inst);

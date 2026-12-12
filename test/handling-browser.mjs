@@ -265,6 +265,7 @@ async function check(name, engine) {
     // v0.13.0 CTRL-R2: under the default Native Console presentation the start-line card carries the
     // pad's hint in place of the v0.12.0 prompt (accepted CTRL-R0 treatment B); the chip above names Power.
     assert.equal(await shown('#prompt'), false, 'the start-line card replaces the pad prompt');
+    assert.ok(await page.locator('#ctrl-grid-reminder').isVisible(), 'practice grid reminder is visible');
     assert.match(await page.locator('#ctrl-grid-reminder').textContent(), /Practice Pad.*nothing timed or saved/);
     const start = await value(() => [window.__miniDrifters.game.car.x, window.__miniDrifters.game.car.y]);
     await page.keyboard.down('ArrowUp');

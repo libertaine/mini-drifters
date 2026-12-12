@@ -45,7 +45,8 @@ const station = (page) => page.evaluate(() => window.__miniDrifters.audio().stat
 const frameShowsGrid = async (page) => {
   await page.waitForFunction(() => window.__miniDrifters.game.state === 'ready');
   // v0.13.0 CTRL-R2: in Native Console (the default) the start-line card stands in for the prompt.
-  await page.waitForSelector('#prompt:not([hidden]), #ctrl-grid-reminder:not([hidden])');
+  await page.waitForSelector('#ctrl-grid-reminder');
+  assert.ok(await page.locator('#prompt').isHidden(), 'Native Console uses the grid card');
   // The prompt can already be up from before a restart, so also let the loop run for certain.
   await page.evaluate(() => new Promise((resolve) => {
     requestAnimationFrame(() => requestAnimationFrame(resolve));
