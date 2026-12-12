@@ -12,6 +12,7 @@ import { buildLandscape, drawLandscapeBelow, drawLandscapeAbove, drawDockyardGro
 import { drawUrbanAbove, blockadeCars } from './getaway-urban-draw.js';
 import { createVehicleRenderDelegate, drawVehicleBody } from './vehicle-render.js';
 import { vehicleById } from './vehicles.js';
+import { DEFAULT_CAMERA_ID, isValidCameraId, createCameraState, resetCameraState, stepCamera } from './camera.js';
 
 const COLORS = {
   grass: '#3f9a47',
@@ -270,6 +271,9 @@ export function createRenderer(canvas, track, titleTrack = track, { vehicleRende
     course: null,
     track: null,
     cam: { x: track.start.x, y: track.start.y, zoom: VIEW.zoomSlow },
+    // The gameplay camera mode (src/camera.js) and its smoothing state. Presentation only.
+    cameraMode: DEFAULT_CAMERA_ID,
+    camState: createCameraState(VIEW.zoomSlow),
     skids: [],
     skidHead: 0,
     skidWidth: 0.58,
@@ -332,6 +336,35 @@ export function useTrack(r, track) {
   clearTyreMarks(r);
   r.cam.x = track.start.x;
   r.cam.y = track.start.y;
+  resetCameraState(r.camState, r.cam.zoom);
+}
+
+// Changes the gameplay camera mode. Only the view moves: the simulation, its timing and its
+// input never see this, and the new mode eases in from where the camera already is.
+export function setCameraMode(r, modeId) {
+  if (!isValidCameraId(modeId)) return false;
+  r.cameraMode = modeId;
+  return true;
+}
+
+// Read-only camera telemetry for diagnostics and the browser checks.
+export function cameraSnapshot(r) {
+  const z = Math.max(1, r.cam.zoom);
+  return {
+    mode: r.cameraMode,
+    x: r.cam.x,
+    y: r.cam.y,
+    zoom: r.cam.zoom,
+    targetZoom: r.camState?.targetZoom ?? r.cam.zoom,
+    lookAheadX: r.camState?.smoothLx ?? 0,
+    lookAheadY: r.camState?.smoothLy ?? 0,
+    targetLookAheadX: r.camState?.targetLx ?? 0,
+    targetLookAheadY: r.camState?.targetLy ?? 0,
+    visibleWorldW: r.width / z,
+    visibleWorldH: r.height / z,
+    width: r.width,
+    height: r.height,
+  };
 }
 
 export function resize(r) {
@@ -393,6 +426,7 @@ export function resetEffects(r, car) {
   clearTyreMarks(r);
   r.cam.x = car.x;
   r.cam.y = car.y;
+  resetCameraState(r.camState, r.cam.zoom);
 }
 
 function wheelPositions(x, y, heading, renderCfg = null) {
@@ -719,30 +753,21 @@ function updateShake(r, dt) {
   }
 }
 
+// The camera modes live in src/camera.js. Classic is the v0.12.0 arithmetic that used to be
+// here, unchanged; every mode keeps the Gymkhana ready-state focus (the view sits between the
+// car and the challenge, so what is being asked can be read from the line).
 function updateCamera(r, car, pose, dt, game) {
-  const topSpeed = game.vehicle?.powertrain?.topSpeed ?? TUNING.topSpeed;
-  const ratio = Math.min(1, car.speed / topSpeed);
-  const scale = Math.max(0.75, r.height / VIEW.referenceHeight);
-  const targetZoom = (VIEW.zoomSlow + (VIEW.zoomFast - VIEW.zoomSlow) * ratio) * scale;
-  r.cam.zoom += (targetZoom - r.cam.zoom) * Math.min(1, VIEW.zoomRate * dt);
-
-  let lx = car.vx * VIEW.lookAhead;
-  let ly = car.vy * VIEW.lookAhead;
-  const len = Math.hypot(lx, ly);
-  if (len > VIEW.lookAheadMax) {
-    lx *= VIEW.lookAheadMax / len;
-    ly *= VIEW.lookAheadMax / len;
-  }
-  // Before a gymkhana run starts, the view sits between the car and the challenge, so what is
-  // being asked can be read from the line.
-  const focus = game.mode === 'gymkhana' && game.state === 'ready' ? game.challengeDef?.focus : null;
-  if (focus) {
-    lx = (focus.x - pose.x) / 2;
-    ly = (focus.y - pose.y) / 2;
-  }
-  const f = Math.min(1, VIEW.followRate * dt);
-  r.cam.x += (pose.x + lx - r.cam.x) * f;
-  r.cam.y += (pose.y + ly - r.cam.y) * f;
+  stepCamera(r.cam, r.camState, {
+    cameraId: r.cameraMode,
+    car,
+    pose,
+    dt,
+    width: r.width,
+    height: r.height,
+    game,
+    reducedMotion: r.reducedMotion,
+    topSpeed: game.vehicle?.powertrain?.topSpeed ?? TUNING.topSpeed,
+  });
 }
 
 function drawGrass(r) {

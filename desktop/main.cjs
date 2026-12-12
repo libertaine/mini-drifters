@@ -38,6 +38,9 @@ const {
   planSaveImport,
   applyTransactionalStorageWrites,
   restoreStorageFromPreImage,
+  classifyDmiIdentity,
+  readDmiIdentity,
+  platformHintScript,
 } = require('./policy.cjs');
 
 const APP_ROOT = __dirname;
@@ -825,6 +828,16 @@ app.whenReady().then(async () => {
 
   mainWindow.on('closed', () => {
     mainWindow = null;
+  });
+
+  // v0.13.0 presentation platform hint: whether this is a Steam Deck, from the unprivileged DMI
+  // identity, sent as one of two constant scripts after each load of the game page. The page
+  // honours it only on its own app:// origin, and it only changes what "Automatic" defaults mean.
+  const hintScript = platformHintScript(classifyDmiIdentity(readDmiIdentity()));
+  mainWindow.webContents.on('did-finish-load', () => {
+    if (!mainWindow || mainWindow.isDestroyed()) return;
+    if (!mainWindow.webContents.getURL().startsWith(`${APP_ORIGIN}/`)) return;
+    mainWindow.webContents.executeJavaScript(hintScript).catch(() => {});
   });
 
   await mainWindow.loadURL(APP_ENTRY_URL);

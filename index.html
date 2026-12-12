@@ -416,6 +416,7 @@
       <p id="paused-note">Press P to carry on, or R to start over.</p>
       <div class="actions">
         <button class="options-open quiet" type="button">Options <span>O</span></button>
+        <button id="pause-controls" class="quiet" type="button">Controls</button>
         <button id="tutorial-skip" class="quiet" type="button" hidden>Skip this step</button>
         <button class="return-title quiet" type="button">Return to title</button>
         <button id="resume" class="quiet" type="button">Resume</button>
@@ -461,25 +462,44 @@
   </section>
 
   <section id="options" class="overlay" role="dialog" aria-labelledby="options-title" hidden>
-    <div class="sheet small">
+    <div class="sheet small options-sheet">
       <h2 id="options-title" class="sheet-title">Options</h2>
       <p id="options-muted" class="options-warning" hidden>Sound is off, so nothing will play. These settings are kept for when it's back on.</p>
-      <h2>Radio</h2>
-      <div id="stations" class="stations" role="radiogroup" aria-label="Radio station"></div>
-      <p id="radio-note" class="radio-note"></p>
-      <label class="volume">
-        <span class="volume-head">Music volume <output id="music-volume-value">70%</output></span>
-        <input id="music-volume" type="range" min="0" max="100" step="5" value="70">
-      </label>
-      <label class="volume">
-        <span class="volume-head">Sound effects volume <output id="effects-volume-value">100%</output></span>
-        <input id="effects-volume" type="range" min="0" max="100" step="5" value="100">
-      </label>
-      <h2 class="options-section">Ghost</h2>
-      <div id="ghost-sources" class="stations ghost-sources" role="radiogroup" aria-label="Ghost"></div>
-      <p id="ghost-note" class="radio-note ghost-note"></p>
+      <div class="options-columns">
+        <div class="options-column">
+          <h2>Radio</h2>
+          <div id="stations" class="stations" role="radiogroup" aria-label="Radio station"></div>
+          <p id="radio-note" class="radio-note"></p>
+          <label class="volume">
+            <span class="volume-head">Music volume <output id="music-volume-value">70%</output></span>
+            <input id="music-volume" type="range" min="0" max="100" step="5" value="70">
+          </label>
+          <label class="volume">
+            <span class="volume-head">Sound effects volume <output id="effects-volume-value">100%</output></span>
+            <input id="effects-volume" type="range" min="0" max="100" step="5" value="100">
+          </label>
+          <h2 class="options-section">Ghost</h2>
+          <div id="ghost-sources" class="stations ghost-sources" role="radiogroup" aria-label="Ghost"></div>
+          <p id="ghost-note" class="radio-note ghost-note"></p>
+        </div>
+        <div class="options-column">
+          <h2>Camera &amp; Display</h2>
+          <p id="profile-label" class="options-label">Presentation profile</p>
+          <div id="presentation-profiles" class="stations presentation-choices" role="radiogroup" aria-labelledby="profile-label"></div>
+          <p id="profile-note" class="radio-note options-detail"></p>
+          <p id="camera-label" class="options-label">Gameplay camera</p>
+          <div id="camera-modes" class="stations presentation-choices camera-modes" role="radiogroup" aria-labelledby="camera-label"></div>
+          <p id="camera-note" class="radio-note"></p>
+          <h2 class="options-section">Controls &amp; Interface</h2>
+          <p id="style-label" class="options-label">Controller presentation</p>
+          <div id="controller-styles" class="stations presentation-choices" role="radiogroup" aria-labelledby="style-label"></div>
+          <p id="controller-style-note" class="radio-note"></p>
+        </div>
+      </div>
       <div class="actions">
         <button id="options-close" type="button">Done <span>Esc</span></button>
+        <button id="options-controls" class="quiet" type="button">Controller layout</button>
+        <button id="presentation-restore" class="quiet" type="button">Restore presentation defaults</button>
       </div>
     </div>
   </section>

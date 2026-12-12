@@ -1808,6 +1808,64 @@ function validateTarEntries(entries, expectedRoot) {
   return { ok: errors.length === 0, errors, entryCount: byName.size };
 }
 
+// --- v0.13.0 CTRL-R2: presentation platform hint -------------------------------------
+// The standalone build tells the game whether it is running on a Steam Deck, so "Automatic"
+// presentation defaults can start from Handheld there (src/presentation-profile.js). The only
+// signal is the Linux DMI identity that every user can read without privileges:
+// /sys/class/dmi/id/{sys_vendor,product_name,board_vendor,board_name}. Valve's Steam Deck reports
+// vendor "Valve" and product/board "Jupiter" (LCD) or "Galileo" (OLED). Anything else, or files
+// that cannot be read, is "unknown" and the game uses its Desktop fallback. Screen size, a
+// connected controller, fullscreen and the like are never used. Docking a Steam Deck does not
+// change its DMI identity, so docking never changes a profile or a saved choice.
+const DMI_IDENTITY_DIR = '/sys/class/dmi/id';
+const DMI_IDENTITY_FIELDS = Object.freeze(['sys_vendor', 'product_name', 'board_vendor', 'board_name']);
+const STEAM_DECK_BOARDS = Object.freeze(['jupiter', 'galileo']);
+const MAX_DMI_FIELD_CHARS = 64;
+
+function normaliseDmiField(value) {
+  if (typeof value !== 'string') return '';
+  return value.slice(0, MAX_DMI_FIELD_CHARS).replace(/\0/g, '').trim().toLowerCase();
+}
+
+// Pure classification of already-read DMI strings. Returns only one of two fixed results.
+function classifyDmiIdentity(identity = {}) {
+  const vendor = normaliseDmiField(identity.sys_vendor);
+  const boardVendor = normaliseDmiField(identity.board_vendor);
+  const product = normaliseDmiField(identity.product_name);
+  const board = normaliseDmiField(identity.board_name);
+  const valve = vendor === 'valve' || boardVendor === 'valve';
+  const deck = STEAM_DECK_BOARDS.includes(product) || STEAM_DECK_BOARDS.includes(board);
+  if (valve && deck) return Object.freeze({ formFactor: 'handheld', device: 'steam-deck' });
+  return Object.freeze({ formFactor: 'unknown', device: null });
+}
+
+// Reads the four world-readable DMI identity files (Linux only). Missing or unreadable files
+// read as empty strings; nothing else under /sys is touched. `readFile` is injectable for tests.
+function readDmiIdentity({ platform = process.platform, readFile = (file) => fs.readFileSync(file, 'utf8') } = {}) {
+  const identity = {};
+  for (const field of DMI_IDENTITY_FIELDS) {
+    let value = '';
+    if (platform === 'linux') {
+      try { value = String(readFile(path.posix.join(DMI_IDENTITY_DIR, field))); } catch { value = ''; }
+    }
+    identity[field] = value.slice(0, MAX_DMI_FIELD_CHARS);
+  }
+  return identity;
+}
+
+// The exact script the main process runs in the game page once it has loaded. One of two
+// constant strings: no DMI text, path or other data is ever interpolated into it.
+const PLATFORM_HINT_SCRIPTS = Object.freeze({
+  handheld: "window.__miniDriftersPlatform = Object.freeze({ v: 1, basis: 'dmi', formFactor: 'handheld', device: 'steam-deck' }); window.dispatchEvent(new Event('mini-drifters:platform'));",
+  unknown: "window.__miniDriftersPlatform = Object.freeze({ v: 1, basis: 'dmi', formFactor: 'unknown', device: null }); window.dispatchEvent(new Event('mini-drifters:platform'));",
+});
+
+function platformHintScript(classification) {
+  return classification?.formFactor === 'handheld' && classification.device === 'steam-deck'
+    ? PLATFORM_HINT_SCRIPTS.handheld
+    : PLATFORM_HINT_SCRIPTS.unknown;
+}
+
 module.exports = {
   APP_SCHEME,
   APP_HOST,
@@ -1843,4 +1901,10 @@ module.exports = {
   applyTransactionalStorageWrites,
   restoreStorageFromPreImage,
   validateTarEntries,
+  DMI_IDENTITY_DIR,
+  DMI_IDENTITY_FIELDS,
+  classifyDmiIdentity,
+  readDmiIdentity,
+  PLATFORM_HINT_SCRIPTS,
+  platformHintScript,
 };

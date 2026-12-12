@@ -4,7 +4,7 @@ import { createRecords } from './records.js';
 import { Controller, NEUTRAL_DRIVE } from './controller.js';
 import { InputArbiter, drivingActive } from './controls.js';
 import { createGame, startRun, restartRun, returnToMenu, togglePause, toggleGhost, advance, countedScore, selectImpactFeedback } from './game.js';
-import { createRenderer, drawFrame, effectsSnapshot, resize, resetEffects, setTitleVehicle } from './render.js';
+import { createRenderer, drawFrame, effectsSnapshot, resize, resetEffects, setTitleVehicle, setCameraMode, cameraSnapshot } from './render.js';
 import { currentMultiplier, angleScore } from './scoring.js';
 import { DEFAULT_TRACK_ID, TRACKS, projectOnTrack, trackById } from './track.js';
 import { GameAudio } from './audio.js';
@@ -33,6 +33,11 @@ import { readVehiclePreference, writeVehiclePreference } from './vehicle-prefere
 import { createGarageUi } from './garage-ui.js';
 import { isPersistenceEnabledForVehicle, persistenceRestrictionNotice, resolveSessionConfig } from './session-config.js';
 import { VEHICLE_AUDIO_PROFILES } from './vehicle-audio.js';
+import { InputDeviceTracker, readExtendedPad } from './input-modality.js';
+import { createGuidanceStore, createGuidanceObserver } from './controller-guidance.js';
+import { createControllerUi } from './controller-ui.js';
+import { createPresentation } from './presentation.js';
+import { createPresentationOptionsUi } from './presentation-options-ui.js';
 
 const $ = (id) => document.getElementById(id);
 const MPH_PER_MS = 2.23694;
@@ -217,6 +222,7 @@ function selectTrack(id) {
   for (const input of trackInputs) input.checked = input.value === id;
   updateTrackPreview(id);
   showPersonalBests();
+  refreshPromptContext();
 }
 
 // Left and Right, wrapping. Focus follows only if it was already on the choice.
@@ -234,6 +240,24 @@ function browserStorage() {
   try { return window.localStorage; } catch { return null; }
 }
 const preferenceStorage = browserStorage();
+
+// --- Presentation (v0.13.0 CTRL-R2) ---------------------------------------------
+// Presentation profile, gameplay camera and controller presentation: the player's saved
+// choices first, then the profile's defaults (presentation.js). Which device the player is
+// using right now is the input modality (input-modality.js), which only names buttons and
+// never changes what they do. The controller UI and the Options rows are set up further down.
+const inputModality = new InputDeviceTracker({ initialDevice: 'keyboard' });
+const guidanceStore = createGuidanceStore(preferenceStorage);
+const guidance = createGuidanceObserver(guidanceStore);
+const presentation = createPresentation({ storage: preferenceStorage, onChange: (resolved) => applyPresentation(resolved) });
+let controllerUi = null;
+let presentationOptions = null;
+const controllerActive = () => inputModality.device === 'controller';
+// One clock for every modality decision: the animation frame time, which keys and pointer
+// events between frames reuse, so hysteresis compares like with like.
+let modalityNow = performance.now();
+// Prompts follow the menus once the controller UI exists.
+const refreshPromptContext = () => { if (controllerUi) updatePromptContext(); };
 const MENU_MODES = HANDLING_MODES;
 let selectedHandlingId = readHandlingPreference(preferenceStorage);
 
@@ -269,6 +293,7 @@ function selectHandling(id, { remember = true } = {}) {
   if (challengePicker()) showGymkhanaMenu();
   if (picker === 'tour') showTourMenu();
   if (picker === 'garage') showGarage();
+  refreshPromptContext();
 }
 
 function stepHandling(direction) {
@@ -296,7 +321,8 @@ const garageUi = createGarageUi({
 
 function syncVehicleBadges() {
   const v = selectedVehicle();
-  const chipText = `${v.identity.shortName} · V`;
+  // V is a keyboard key: with a controller the pill itself is the way into the Garage.
+  const chipText = controllerActive() ? v.identity.shortName : `${v.identity.shortName} · V`;
   const garageBtn = $('garage-open');
   if (garageBtn) garageBtn.style.setProperty('--car-accent', v.render.minimapColor);
   setText('garage-active-chip', chipText);
@@ -346,6 +372,7 @@ function selectVehicle(id, { remember = true } = {}) {
   if (challengePicker()) showGymkhanaMenu();
   if (optionsOpen) showGhostOptions();
   if (picker === 'tour') showTourMenu();
+  refreshPromptContext();
   return { ok: true, vehicleId: selectedVehicleId, persistenceProtected: !isPersistenceEnabledForVehicle(selectedVehicleId) };
 }
 
@@ -396,7 +423,10 @@ const circuitRun = () => game.state !== 'menu' && game.mode === 'normal' && !tut
 // the selected track and mode.
 function ghostNote() {
   if (game.state !== 'menu' && !circuitRun()) return 'Ghosts are only shown on circuit runs, never in lessons, practice or Gymkhana.';
-  if (game.ghostSource === 'previous') return 'Races your last clean lap of this run. Press G to hide or show it.';
+  if (game.ghostSource === 'previous') {
+    return controllerActive() ? 'Races your last clean lap of this run. Press X while driving to hide or show it.'
+      : 'Races your last clean lap of this run. Press G to hide or show it.';
+  }
   if (game.ghostSource === 'off') return 'No ghost is shown. Clean laps still update your saved reference.';
   const activeVehicle = circuitRun() ? game.vehicle : selectedVehicle();
   const vehicleId = activeVehicle.identity.id;
@@ -466,7 +496,7 @@ function radioNote(sound, station) {
   if (sound.radio.status === 'unavailable') return 'This station could not load. Select it again to retry. Driving is not affected.';
   if (sound.station === RADIO_OFF) return 'No music. Engine and tire sounds stay on.';
   const provisional = hasProvisionalMusic(station) ? 'Provisional built-in music, which may be replaced later. ' : '';
-  return `${provisional}Press N to change station while driving.`;
+  return `${provisional}Press ${controllerActive() ? 'Y' : 'N'} to change station while driving.`;
 }
 
 function showRadio(sound) {
@@ -504,6 +534,7 @@ function clearInput() {
   for (const key of Object.keys(input)) input[key] = false;
   controller.reset();
   arbiter.reset();
+  inputModality.gateMenuStick();
 }
 
 // The kind of session is the run's own `game.mode`: 'normal' (a scored circuit run),
@@ -648,9 +679,9 @@ function stepChallenge(direction) {
 }
 
 function pickerStops() {
-  if (picker === 'tracks') return [trackInputs.find((input) => input.checked), $('start'), $('practice'), $('tracks-back')];
+  if (picker === 'tracks') return [$('tracks-vehicle'), trackInputs.find((input) => input.checked), $('start'), $('practice'), $('tracks-back')].filter(Boolean);
   if (picker === 'missions') return [...missionButtons, $('getaway-back')];
-  if (picker === 'tour') return tourMenuStops();
+  if (picker === 'tour') return [$('tour-vehicle'), ...tourMenuStops()].filter(Boolean);
   if (picker === 'garage') {
     return [
       garageUi.inputs.find((input) => input.checked),
@@ -659,7 +690,7 @@ function pickerStops() {
       $('garage-back'),
     ].filter(Boolean);
   }
-  return [gymkhana.inputs.find((input) => input.checked), $('gymkhana-start'), $('gymkhana-back')];
+  return [$('gymkhana-vehicle'), gymkhana.inputs.find((input) => input.checked), $('gymkhana-start'), $('gymkhana-back')].filter(Boolean);
 }
 
 function beginGymkhana() {
@@ -738,7 +769,8 @@ function returnToTitle() {
   if (tourRoundLive) { leaveTourRound(); return; }
   const button = inGetaway() ? $('getaway') : inGymkhana() ? $('gymkhana') : $('tracks-open');
   leaveSession();
-  button.focus();
+  if (controllerActive()) controllerFocus(button);
+  else button.focus();
 }
 
 // Results and Back can return to the selection for the run that just ended.
@@ -1405,7 +1437,24 @@ function updateTourHud(now) {
 {
   $('tour-start').addEventListener('click', () => startTour());
   $('tour-resume').addEventListener('click', continueTour);
-  $('tour-retire').addEventListener('click', retireActiveTour);
+  $('tour-retire').addEventListener('click', (e) => {
+    // Native Console and Adaptive Arcade confirm first, with focus on keeping the Tour.
+    if (controllerUi.activeStyle === 'minimalist') { retireActiveTour(); return; }
+    controllerUi.openConfirmDialog({
+      kind: 'retire-tour',
+      eyebrow: 'Circuit Tour · Confirm',
+      title: 'Retire Active Tour?',
+      body: 'This ends your current championship and archives it in your Tour history.',
+      note: 'Focus starts on Keep Tour, so a stray press keeps it.',
+      cancelLabel: 'Keep Tour',
+      acceptLabel: 'Retire Tour',
+      opener: e.detail > 0 ? null : e.currentTarget,
+      onConfirm: () => {
+        controllerUi.closeConfirmDialog({ restoreFocus: false });
+        retireActiveTour();
+      },
+    });
+  });
   $('tour-drive').addEventListener('click', tourDrive);
   $('tour-joker').addEventListener('click', toggleTourJoker);
   $('tour-round-leave').addEventListener('click', leaveTourRound);
@@ -1429,6 +1478,7 @@ function openOptions(opener = null) {
   optionsOpener = opener;
   clearInput();
   showGhostOptions();
+  presentationOptions.show();
   syncScreens();
   (stationInputs.find((input) => input.checked) ?? stationInputs[0]).focus();
 }
@@ -1456,7 +1506,7 @@ function openHelp(opener = null) {
   helpOpener = opener;
   clearInput();
   syncScreens();
-  $('help-back').focus();
+  $('help-try').focus();
 }
 
 function closeHelp({ restoreFocus = true } = {}) {
@@ -1500,6 +1550,8 @@ window.addEventListener('pointerdown', noteInteraction, { capture: true });
 window.addEventListener('keydown', noteInteraction, { capture: true });
 
 window.addEventListener('keydown', (e) => {
+  // The Controller layout and confirm dialogs sit above everything and keep their keys.
+  if (controllerUi.handleModalKeyDown(e)) return;
   // With Options open the car isn't being driven, and its controls need their own keys.
   if (optionsOpen) {
     // A pedal still held from driving repeats, and mustn't walk through the stations.
@@ -1676,11 +1728,12 @@ window.addEventListener('blur', onFocusLost);
 window.addEventListener('focus', () => {
   pageActive = true;
   controller.reset();
+  inputModality.gateMenuStick();
   audio.setPageActive(true, game);
 });
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) onFocusLost();
-  else { pageActive = true; controller.reset(); audio.setPageActive(true, game); }
+  else { pageActive = true; controller.reset(); inputModality.gateMenuStick(); audio.setPageActive(true, game); }
 });
 window.addEventListener('pagehide', () => audio.dispose());
 
@@ -1700,8 +1753,16 @@ $('garage-drive').addEventListener('click', () => {
   else openPicker('tracks');
 });
 for (const id of ['tracks-vehicle', 'gymkhana-vehicle', 'tour-vehicle']) {
-  $(id)?.addEventListener('click', () => {
+  const pill = $(id);
+  pill?.addEventListener('click', () => {
     if (picker && picker !== 'garage') openGarage({ picker, mission });
+  });
+  // The pill is a focus stop (controller-ui.js), so Enter and Space open the Garage as a click does.
+  pill?.addEventListener('keydown', (e) => {
+    if ((e.code === 'Enter' || e.code === 'Space') && !e.repeat) {
+      e.preventDefault();
+      if (picker && picker !== 'garage') openGarage({ picker, mission });
+    }
   });
 }
 $('gymkhana-start').addEventListener('click', beginGymkhana);
@@ -1741,16 +1802,175 @@ $('effects-volume').addEventListener('input', (e) => audio.setEffectsVolume(Numb
 function clearControllerFocus() {
   document.querySelectorAll('.controller-focus').forEach((el) => el.classList.remove('controller-focus'));
 }
-const keyboardInstructions = () => { instructionDevice = 'keyboard'; clearControllerFocus(); };
-window.addEventListener('keydown', keyboardInstructions, { capture: true });
-window.addEventListener('pointerdown', keyboardInstructions, { capture: true });
+
+// Everything whose words depend on the device: the badges, sheet notes and prompts.
+function refreshDeviceAwareCopy() {
+  syncVehicleBadges();
+  if (picker === 'tracks') showTracksHandling();
+  if (challengePicker()) showGymkhanaMenu();
+  if (picker === 'tour') showTourMenu();
+  showRadio(audio.snapshot());
+  showGhostOptions();
+  syncScreens();
+  if (game.state !== 'menu') updatePrompt();
+  controllerUi.applyStyle(presentation.resolved.controllerStyle, inputModality.device);
+  updatePromptContext();
+}
+
+function onDeviceChanged(nextDevice) {
+  instructionDevice = nextDevice === 'controller' ? 'controller' : 'keyboard';
+  if (nextDevice !== 'controller') clearControllerFocus();
+  refreshDeviceAwareCopy();
+}
+
+// Only deliberate input changes the device (input-modality.js thresholds and hysteresis).
+function noteDevice(result) {
+  if (result.changed) onDeviceChanged(result.device);
+  else if (result.device !== 'controller') clearControllerFocus();
+}
+window.addEventListener('keydown', (e) => noteDevice(inputModality.onKeyDown(e.code, modalityNow)), { capture: true });
+window.addEventListener('pointerdown', () => noteDevice(inputModality.onPointerDown(modalityNow)), { capture: true });
+window.addEventListener('pointermove', (e) => {
+  const result = inputModality.onPointerMove(e.clientX, e.clientY, modalityNow);
+  if (result.changed) onDeviceChanged(result.device);
+}, { capture: true, passive: true });
+window.addEventListener('wheel', () => {
+  const result = inputModality.onWheel(modalityNow);
+  if (result.changed) onDeviceChanged(result.device);
+}, { capture: true, passive: true });
 
 function controllerFocus(el) {
   clearControllerFocus();
+  if (!el) return;
   el.focus();
   el.classList.add('controller-focus');
   el.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  updatePromptContext();
 }
+
+// The presentation changed: a choice in Options, Restore presentation defaults, or the
+// standalone app's hardware identification. Only the view and the prompts follow; the run,
+// its clock, its input and a paused game stay exactly as they were.
+function applyPresentation(resolved) {
+  setCameraMode(renderer, resolved.camera);
+  if (!controllerUi) return;
+  controllerUi.applyStyle(resolved.controllerStyle, inputModality.device);
+  if (controllerUi.activeStyle !== 'adaptive-arcade') controllerUi.updateLiveDiagram(null);
+  presentationOptions?.show();
+  if (game.state !== 'menu') updatePrompt();
+  if (!$('menu').hidden) fitTitle();
+  updatePromptContext();
+}
+
+function openControlsReference(opener) {
+  clearInput();
+  controllerUi.openControlsRef(opener);
+}
+$('pause-controls').addEventListener('click', (e) => openControlsReference(e.detail > 0 ? null : e.currentTarget));
+
+controllerUi = createControllerUi({
+  store: guidanceStore,
+  onRefreshActiveScreen: () => {
+    clearInput();
+    updatePromptContext();
+  },
+});
+presentationOptions = createPresentationOptionsUi({ presentation, onOpenControls: openControlsReference });
+
+function currentScreenId() {
+  const modalId = controllerUi.activeModalScreenId();
+  if (modalId) return modalId;
+  if (optionsOpen) return 'options';
+  if (helpOpen) return 'help';
+  if (tourScreen) return `tour-${tourScreen}`;
+  if (doneOpen) return 'done';
+  if (picker) return picker;
+  if (game.paused) return 'paused';
+  if (game.state === 'finished') return game.mode === 'gymkhana' ? 'gymkhana-results' : 'results';
+  if (game.state === 'menu') return 'menu';
+  if (tutorial) return 'driving-tutorial';
+  if (game.mode === 'practice') return 'driving-practice';
+  if (inGetaway()) return 'driving-getaway';
+  if (inGymkhana()) return 'driving-gymkhana';
+  return 'driving-normal';
+}
+
+const FOCUS_HINTS = {
+  'tracks-open': '7 drift circuits & Practice Pad',
+  'tour-open': 'Multi-round rival championship',
+  gymkhana: 'Short technical asphalt challenges',
+  getaway: 'Urban camera chases & stealth runs',
+  'how-to-play': 'Controls, scoring rules & interactive lesson',
+  'pause-controls': 'Controller & scoring layout reference',
+  'options-controls': 'Controller & scoring layout reference',
+  'presentation-restore': 'Back to Automatic and its defaults',
+};
+const RADIO_HINTS = {
+  station: 'Select radio station',
+  'ghost-source': 'Choose ghost replay source',
+  'presentation-profile': 'Choose which defaults apply',
+  'camera-mode': 'Choose the gameplay camera',
+  'controller-style': 'Choose how prompts and guidance look',
+};
+
+// What the focused control does, for the prompt footer.
+function describeActiveFocus() {
+  const el = document.activeElement;
+  if (!el || el === document.body) return { focusKind: 'button', focusActionLabel: 'Select', focusHint: '' };
+  if (el.id === 'tracks-vehicle' || el.id === 'gymkhana-vehicle' || el.id === 'tour-vehicle') {
+    return { focusKind: 'vehicle-pill', focusActionLabel: 'Open Garage', focusHint: 'Switch active car in Garage' };
+  }
+  if (el instanceof HTMLInputElement && el.type === 'range') {
+    return { focusKind: 'range', focusActionLabel: 'Adjust', focusHint: el.id === 'music-volume' ? 'Adjust music volume (±5%)' : 'Adjust effects volume (±5%)' };
+  }
+  if (el instanceof HTMLInputElement && el.type === 'radio') {
+    const hint = el.name === 'handling' || el.name === 'garage-handling' ? 'Switch Classic or Power feel'
+      : el.name === 'track' ? `Track: ${trackById(selectedTrackId).name}`
+        : el.name === 'garage-vehicle' ? `Car: ${selectedVehicle().identity.name}`
+          : RADIO_HINTS[el.name] ?? 'Switch option';
+    return { focusKind: 'radio', focusActionLabel: 'Confirm', focusHint: hint };
+  }
+  if (el instanceof HTMLButtonElement) {
+    const raw = (el.childNodes[0]?.textContent || el.textContent || 'Select').trim();
+    const label = raw.length > 20 ? 'Select' : raw;
+    const hint = el.id === 'garage-open' ? `4 cars · Active: ${selectedVehicle().identity.shortName}` : FOCUS_HINTS[el.id] ?? '';
+    return { focusKind: 'button', focusActionLabel: label, focusHint: hint };
+  }
+  return { focusKind: 'button', focusActionLabel: 'Select', focusHint: '' };
+}
+
+function updatePromptContext() {
+  const t = tourRoundLive ? tourActive() : null;
+  const moved = Boolean(t && tourDriving === t.round);
+  controllerUi.updateMenuPrompts({
+    screen: currentScreenId(),
+    ...describeActiveFocus(),
+    vehicleName: (game.state === 'menu' ? selectedVehicle() : game.vehicle).identity.shortName,
+    handlingName: (game.state === 'menu' ? selectedHandling() : game.handling).name,
+    isGetaway: inGetaway(),
+    ghostAvailable: game.ghostSource !== 'off',
+    hasTourJoker: Boolean(tourScreen === 'intro' && !$('tour-joker')?.hidden),
+    isTourRound: Boolean(tourRoundLive),
+    canTourRestart: !moved || Boolean(t && t.restartsLeft > 0),
+  });
+}
+
+// Where a sheet's focus starts when it appears by itself, and where a first press lands.
+function preferredInitialFocus(sheet) {
+  if (!sheet) return null;
+  if (sheet === $('paused')) return $('resume');
+  if (sheet === $('results')) return $('again');
+  if (sheet === $('gymkhana-results')) return $('gymkhana-again');
+  if (sheet === $('tour-round')) return $('tour-drive');
+  if (sheet === $('tour-result')) return $('tour-next');
+  if (sheet === $('tour-final')) return $('tour-rematch');
+  if (sheet === $('help')) return $('help-try');
+  if (sheet === $('options')) return stationInputs.find((i) => i.checked) ?? stationInputs[0];
+  if (sheet === $('menu')) return $('tracks-open');
+  return menuControls(sheet)[0] ?? null;
+}
+
+window.addEventListener('focusin', () => updatePromptContext());
 
 function pauseOrResume() {
   if (tourScreen === 'intro') { tourDrive(); return; }
@@ -1768,27 +1988,52 @@ function controllerLost() {
   if (wasDriving && !game.paused && (game.state === 'ready' || game.state === 'racing')) {
     togglePause(game);
     syncScreens();
+    controllerUi.showToast('Controller disconnected — paused safely. Reconnect or use keyboard.', { tone: 'warn', ms: 4200 });
+  } else {
+    controllerUi.showToast('Controller disconnected. Keyboard & mouse ready.', { tone: 'info', ms: 3000 });
   }
 }
 window.addEventListener('gamepaddisconnected', (e) => {
-  if (controller.disconnect(e.gamepad.index)) controllerLost();
+  if (controller.disconnect(e.gamepad.index)) {
+    inputModality.onDisconnect();
+    controllerLost();
+  }
 });
 
 // A circuit run and a gymkhana challenge each end on a sheet of their own.
 const resultsSheet = () => (game.mode === 'gymkhana' ? $('gymkhana-results') : $('results'));
 
 function controllerSheet() {
+  const modal = controllerUi.activeModalSheet();
+  if (modal) return modal;
   return optionsOpen ? $('options') : helpOpen ? $('help') : tourScreen ? $(TOUR_SHEETS[tourScreen]) : doneOpen ? $('tutorial-done') : picker ? pickerSheet()
     : game.paused ? $('paused') : game.state === 'finished' ? resultsSheet() : game.state === 'menu' ? $('menu') : null;
 }
 
+const usable = (el) => el && !el.disabled && !el.hidden && el.getClientRects().length;
+
 function menuControls(sheet) {
-  if (sheet === $('menu')) return [...titleStops(), soundButton].filter((el) => !el.disabled && el.getClientRects().length);
-  if (picker && sheet === pickerSheet()) return [...pickerStops(), soundButton];
-  return [...sheet.querySelectorAll('button, input'), soundButton].filter((el) => !el.disabled && el.getClientRects().length);
+  if (sheet === $('menu')) return [...titleStops(), soundButton].filter(usable);
+  if (picker && sheet === pickerSheet()) return [...pickerStops(), soundButton].filter(usable);
+  if (sheet === $('paused')) {
+    // A console's order: carry on first, then the run, then the reference and settings.
+    return [$('resume'), $('restart'), $('tutorial-skip'), $('pause-controls'), sheet.querySelector('.options-open'),
+      sheet.querySelector('.return-title'), soundButton].filter(usable);
+  }
+  if (sheet === $('options')) {
+    // One stop per radio group (its chosen option; Left and Right change it), so Up and Down
+    // reach every setting in a few presses.
+    return [...sheet.querySelectorAll('button, input'), soundButton].filter((el) => usable(el)
+      && !(el.type === 'radio' && !el.checked && sheet.querySelector(`input[type="radio"][name="${el.name}"]:checked`)));
+  }
+  return [...sheet.querySelectorAll('button, input'), soundButton].filter(usable);
 }
 
 function controllerMenu(pressed, sheet) {
+  if (controllerUi.activeModalSheet()) {
+    controllerUi.handleModalController(pressed, controllerFocus);
+    return;
+  }
   if (pressed.back) {
     if (optionsOpen) closeOptions();
     else if (helpOpen) closeHelp();
@@ -1836,15 +2081,18 @@ function controllerMenu(pressed, sheet) {
       return;
     }
   }
+  // A first press with nothing focused lands on the sheet's sensible first stop.
+  const initial = preferredInitialFocus(sheet);
+  const landing = initial && controls.includes(initial) ? controls.indexOf(initial) : -1;
   const direction = pressed.down ? 1 : pressed.up ? -1 : horizontal;
   if (direction) {
-    const next = current < 0 ? (direction > 0 ? 0 : controls.length - 1) : (current + direction + controls.length) % controls.length;
+    const next = current < 0 ? (landing >= 0 ? landing : direction > 0 ? 0 : controls.length - 1) : (current + direction + controls.length) % controls.length;
     controllerFocus(controls[next]);
     return;
   }
   if (pressed.confirm && !(doneOpen && performance.now() - doneOpenedAt < DONE_KEY_GUARD_MS)
     && !(tourScreen && performance.now() - tourShownAt < TOUR_KEY_GUARD_MS)) {
-    const el = controls[current < 0 ? 0 : current];
+    const el = controls[current < 0 ? (landing >= 0 ? landing : 0) : current];
     controllerFocus(el);
     el.click();
     // Click handlers may have moved focus to a newly opened sheet.
@@ -1852,17 +2100,39 @@ function controllerMenu(pressed, sheet) {
   }
 }
 
+function readRawPads() {
+  try {
+    return typeof navigator.getGamepads === 'function' ? Array.from(navigator.getGamepads() ?? []) : [];
+  } catch {
+    return []; // unavailable is already reported by controller.poll()
+  }
+}
+
 function pollController() {
   if (!pageActive || document.hidden || !document.hasFocus()) return NEUTRAL_DRIVE;
   const pad = controller.poll();
-  if (pad.lost) controllerLost();
+  const rawPad = readExtendedPad(readRawPads(), controller.current);
+  if (pad.lost) {
+    inputModality.onDisconnect();
+    controllerLost();
+  }
   setText('controller-note', pad.unavailable ? 'Controller API unavailable. Keyboard ready.'
     : pad.connected ? 'Controller ready · D-pad move · A select · B back'
       : pad.unsupported ? 'Controller needs a standard browser mapping.' : 'Controller: press a button to connect.');
-  if (Object.values(pad.pressed).some(Boolean)) instructionDevice = 'controller';
   const sheet = controllerSheet();
+  const modality = inputModality.onGamepadFrame(rawPad, { lost: pad.lost, gated: controller.gated, now: modalityNow, inMenu: Boolean(sheet) });
+  if (modality.reconnected) controllerUi.showToast('Controller reconnected — release controls to neutral to resume.', { tone: 'ok', ms: 3200 });
+  if (modality.changed) onDeviceChanged(modality.device);
+  if (controllerUi.controlsOpen && controllerUi.activeStyle === 'adaptive-arcade') controllerUi.updateLiveDiagram(rawPad);
   if (sheet) {
-    controllerMenu(pad.pressed, sheet);
+    // The left stick moves through menus too, with its own dead zone and hysteresis.
+    controllerMenu({
+      ...pad.pressed,
+      up: Boolean(pad.pressed.up || modality.menuNav.up),
+      down: Boolean(pad.pressed.down || modality.menuNav.down),
+      left: Boolean(pad.pressed.left || modality.menuNav.left),
+      right: Boolean(pad.pressed.right || modality.menuNav.right),
+    }, sheet);
     return NEUTRAL_DRIVE;
   }
   if (pad.pressed.back && inGetaway()) { changeChallenge(); return NEUTRAL_DRIVE; }
@@ -1925,16 +2195,8 @@ function showGhostStatus() {
 // Tab carries on from whatever last had focus, even once that's hidden, and that can be past
 // a sheet's buttons in the page. Firefox then has no way back to them. So Tab starts at the top
 // of a sheet when it appears, with nothing focused until the player asks.
+// The sheet that last appeared by itself, so its first action is focused once, not on every refresh.
 let tabAnchor = null;
-
-function startTabAt(section) {
-  if (section === tabAnchor) return;
-  tabAnchor = section;
-  if (!section) return;
-  section.tabIndex = -1;
-  section.focus({ preventScroll: true });
-  section.blur();
-}
 
 // Condensed poster fonts are not installed everywhere. Keep the existing size
 // unless fallback text overflows the available width/height; measure on menu/resize.
@@ -2021,6 +2283,7 @@ function syncScreens() {
     $('prompt').hidden = true;
     $('prompt').replaceChildren();
     $('banner').hidden = true;
+    controllerUi.updateDrivingUi(game, { risk: { status: 'idle' }, gridReminder: null, liveCue: null, masteryToast: null }, {});
   }
   $('hud').hidden = state === 'menu';
   $('paused').hidden = !paused || optionsOpen || tourScreen !== null;
@@ -2034,7 +2297,17 @@ function syncScreens() {
   }
   else if (finished && !tourRoundLive) showResults();
   if (document.activeElement instanceof HTMLElement && state !== 'menu' && !finished && !optionsOpen && !tourScreen) document.activeElement.blur();
-  startTabAt(optionsOpen ? null : tourScreen ? $(TOUR_SHEETS[tourScreen]) : paused ? $('paused') : finished ? resultsSheet() : null);
+  // A sheet that appears by itself (pause, results, a Tour sheet) starts on its first action.
+  const appeared = optionsOpen ? null : tourScreen ? $(TOUR_SHEETS[tourScreen]) : paused ? $('paused') : finished ? resultsSheet() : null;
+  if (appeared !== tabAnchor) {
+    tabAnchor = appeared;
+    const target = preferredInitialFocus(appeared);
+    if (target && !controllerUi.activeModalSheet()) {
+      if (controllerActive()) controllerFocus(target);
+      else target.focus();
+    }
+  }
+  updatePromptContext();
 }
 
 function recordsStorageNote(vehicleId) {
@@ -2195,11 +2468,13 @@ function updatePrompt() {
   // A challenge says what it asks while the car is on the line, and nothing once the clock runs.
   if (game.mode === 'gymkhana') {
     gymkhana.showPrompt(el, game, instructionDevice);
+    if (!el.hidden && controllerActive()) controllerUi.adaptChallengePrompt(el, { isGetaway: inGetaway() });
     return;
   }
-  // The pad has no direction, laps or clock, so it has no warnings either: only a hint at the start.
+  // The pad has no direction, laps or clock, so it has no warnings either: only a hint at the start,
+  // which the start-line card gives while it is shown.
   if (game.mode === 'practice') {
-    if (game.state === 'ready') {
+    if (game.state === 'ready' && !controllerUi.hasStartCard()) {
       text = instructionDevice === 'controller'
         ? `Practice pad · ${game.handling.name}. Free driving: nothing is timed or saved. Menu to pause or leave.`
         : `Practice pad · ${game.handling.name}. Free driving: nothing is timed or saved. R puts the car back · P pause · Esc title`;
@@ -2209,7 +2484,12 @@ function updatePrompt() {
     return;
   }
   if (game.state === 'ready') {
-    text = instructionDevice === 'controller' ? 'Press RT to go. The clock starts when you move.' : 'Press ↑ to go. The clock starts when you move.';
+    // The start-line card says how to go while it shows (controller-ui.js hasStartCard).
+    if (controllerUi.hasStartCard()) {
+      el.hidden = true;
+      return;
+    }
+    text = controllerActive() ? 'Press R2 to go. The clock starts when you move.' : 'Press ↑ to go. The clock starts when you move.';
   } else if (game.state === 'racing') {
     if (game.wrongWayTime > 1.2) {
       text = 'WRONG WAY';
@@ -2263,6 +2543,10 @@ function updateHud(now) {
   else hideBust();
   updateBanners(now);
   if (tourRoundLive) updateTourHud(now);
+  const advice = guidance.evaluate(game, { style: controllerUi.activeStyle, device: inputModality.device, now, isTutorial: Boolean(tutorial) });
+  // Gymkhana and Getaway brief their mission in #prompt on the line, so no second card there.
+  controllerUi.updateDrivingUi(game, { ...advice, gridReminder: game.mode === 'gymkhana' ? null : advice.gridReminder },
+    { isTutorial: Boolean(tutorial), isGetaway: inGetaway(), isGymkhana: inGymkhana() });
   updatePrompt();
   if (debug) updateDebug();
 }
@@ -2505,10 +2789,9 @@ let last = performance.now();
 function frame(now) {
   const dt = Math.max(0, (now - last) / 1000);
   last = now;
+  modalityNow = Math.max(modalityNow, now);
   const padDrive = pollController();
   const drivingInput = arbiter.resolve(input, padDrive);
-  if (arbiter.source === 'controller') instructionDevice = 'controller';
-  else if (Object.values(input).some(Boolean)) instructionDevice = 'keyboard';
   advance(game, dt, drivingInput);
   if (tourRoundLive && game.state === 'racing' && tourDriving === null) markTourDriving();
   if (tourFinish) settleTourRound();
@@ -2543,7 +2826,11 @@ audio.setVehicle(selectedVehicleId, game);
 syncScreens();
 showGhostStatus();
 showSound(audio.snapshot());
+setCameraMode(renderer, presentation.resolved.camera);
+controllerUi.applyStyle(presentation.resolved.controllerStyle, inputModality.device);
+if (!$('menu').hidden) fitTitle();
 $('tracks-open').focus();
+updatePromptContext();
 // A small read-only hook for the browser checks and tuning from the console.
 window.__miniDrifters = { game, input, projectOnTrack, selectedTrack: () => selectedTrackId,
   selectedHandling: () => selectedHandlingId, selectedVehicle: () => selectedVehicleId,
@@ -2557,6 +2844,8 @@ window.__miniDrifters = { game, input, projectOnTrack, selectedTrack: () => sele
   sessionKind: () => game.mode,
   referenceGhost: () => ({ slot: referenceGhosts.slot && { ...referenceGhosts.slot, recording: undefined }, lastResult: referenceGhosts.lastResult, source: game.ghostSource, shown: !!game.ghostReference }), gymkhana: () => ({ open: challengePicker(), selected: gymkhana.selected().id }), drawnTrack: () => renderer.track.id, effects: () => effectsSnapshot(renderer), audio: () => audio.snapshot(), tutorial: () => tutorial && structuredClone(tutorial),
   smashSounds: () => ({ ...audio.smashes }), fxAudio: () => ({ ...audio.fx }),
+  presentation: () => ({ ...presentation.snapshot(), camera: presentation.resolved.camera, cameraState: cameraSnapshot(renderer),
+    device: inputModality.snapshot(), instructionDevice, screen: currentScreenId(), ui: controllerUi.snapshot() }),
   tour: () => {
     const vid = tourContextVehicleId();
     const s = tourSlot(vid);

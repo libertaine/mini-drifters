@@ -889,6 +889,27 @@ body[data-bust='busted'] #bust-vignette {
   #options .actions button { margin-top: 12px; }
 }
 
+/* v0.13.0 CTRL-R2: Options in two columns: sound and ghost on the left, Camera & Display and
+   Controls & Interface on the right, so the sheet stays one screen tall down to 1024x600 (with
+   the Native Console prompt bar) and a controller reaches every setting without scrolling.
+   Controller layout and Restore presentation defaults sit in the action row beside Done.
+   Below 760 px wide the columns stack. */
+#options .sheet.options-sheet { width: min(900px, 100%); }
+.options-columns { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 30px; align-items: start; }
+.options-label { margin: 10px 0 6px; font-size: 13px; font-weight: 700; letter-spacing: 0.04em; color: #dcd7ca; }
+.options-column > h2 + .options-label { margin-top: 0; }
+.stations.presentation-choices { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.stations.camera-modes { grid-template-columns: repeat(5, auto); }
+.presentation-choices .station span { padding: 9px 4px; letter-spacing: 0.04em; text-wrap: balance; }
+.camera-modes .station span { padding: 9px 3px; letter-spacing: 0.02em; }
+.radio-note.options-detail { min-height: 1.45em; }
+#options .actions button.quiet { font-size: 17px; }
+@media (max-width: 760px) { .options-columns { grid-template-columns: minmax(0, 1fr); } }
+@media (max-height: 620px) {
+  #options .options-label { margin: 6px 0 4px; }
+  #options .options-column > h2 + .options-label { margin-top: 0; }
+}
+
 .stats { margin: 14px 0 0; display: grid; grid-template-columns: 1fr 1fr; gap: 8px 22px; }
 .stats div { display: flex; justify-content: space-between; align-items: baseline; border-bottom: 1px solid var(--rule); padding-bottom: 5px; gap: 10px; }
 .stats .big { grid-column: 1 / -1; }
@@ -1373,4 +1394,954 @@ body[data-tour="round"] #debug { top: 250px; }
   .garage-actions { margin-top: 8px; }
   .garage-actions button { padding: 6px 16px; font-size: 19px; }
   .garage-actions button.quiet { font-size: 16px; }
+}
+
+
+/* ============================================================================
+   Controller presentation (v0.13.0 CTRL-R2): Minimalist, Native Console and
+   Adaptive Arcade. Every rule is scoped to .ctrl-* elements or to
+   body[data-controller-style="..."], which src/controller-ui.js always sets.
+   Adapted from the accepted CTRL-R0 research styles (runtime 79307c4).
+   ============================================================================ */
+
+/* ---- Shared Vector Glyphs (Steam Deck / Keyboard / Mouse) ---- */
+.ctrl-glyph {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  font: 700 12px/1 var(--body);
+  letter-spacing: 0.02em;
+  vertical-align: middle;
+  flex: none;
+  user-select: none;
+}
+.ctrl-glyph-compact {
+  font-size: 11px;
+}
+.ctrl-glyph-face {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  color: #111317;
+  font-weight: 800;
+  box-shadow: inset 0 -2px 0 rgba(0, 0, 0, 0.28), 0 1px 2px rgba(0, 0, 0, 0.55);
+}
+.ctrl-glyph-compact.ctrl-glyph-face {
+  width: 18px;
+  height: 18px;
+  font-size: 10px;
+}
+.ctrl-tone-green { background: #6be097; border: 1.5px solid #c5fad8; }
+.ctrl-tone-red { background: #ff6b61; border: 1.5px solid #ffc7c2; }
+.ctrl-tone-blue { background: #64c2ff; border: 1.5px solid #cdeaff; }
+.ctrl-tone-amber { background: #ffca47; border: 1.5px solid #fff0be; }
+
+.ctrl-glyph-trigger {
+  min-width: 28px;
+  height: 21px;
+  padding: 0 6px;
+  border-radius: 5px 5px 3px 3px;
+  background: #2c303a;
+  color: var(--ink);
+  border: 1.5px solid rgba(246, 241, 228, 0.65);
+  box-shadow: inset 0 -2px 0 rgba(0, 0, 0, 0.45);
+}
+.ctrl-glyph-compact.ctrl-glyph-trigger {
+  min-width: 23px;
+  height: 18px;
+  padding: 0 5px;
+}
+.ctrl-glyph-pill {
+  min-width: 24px;
+  height: 20px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: #23262e;
+  color: var(--ink);
+  border: 1.5px solid rgba(246, 241, 228, 0.55);
+}
+.ctrl-glyph-compact.ctrl-glyph-pill {
+  min-width: 20px;
+  height: 17px;
+  padding: 0 4px;
+}
+.ctrl-svg-pill {
+  width: 14px;
+  height: 12px;
+}
+.ctrl-glyph-compact .ctrl-svg-pill {
+  width: 12px;
+  height: 10px;
+}
+.pill-stroke {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 1.8;
+  stroke-linecap: round;
+}
+.pill-fill {
+  fill: #23262e;
+  stroke: var(--ink);
+  stroke-width: 1.8;
+}
+.ctrl-glyph-key {
+  min-width: 22px;
+  height: 21px;
+  padding: 0 6px;
+  border-radius: 3px;
+  background: var(--ink);
+  color: var(--charcoal);
+  box-shadow: 0 2px 0 #8d8a80;
+}
+.ctrl-glyph-compact.ctrl-glyph-key {
+  min-width: 18px;
+  height: 17px;
+  padding: 0 4px;
+}
+.ctrl-glyph-dpad,
+.ctrl-glyph-dpad-ud,
+.ctrl-glyph-dpad-lr,
+.ctrl-glyph-stick {
+  width: 22px;
+  height: 22px;
+}
+.ctrl-glyph-compact.ctrl-glyph-dpad,
+.ctrl-glyph-compact.ctrl-glyph-dpad-ud,
+.ctrl-glyph-compact.ctrl-glyph-dpad-lr,
+.ctrl-glyph-compact.ctrl-glyph-stick {
+  width: 18px;
+  height: 18px;
+}
+.ctrl-svg-icon {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.dpad-base { fill: #2c303a; stroke: rgba(246, 241, 228, 0.72); stroke-width: 1.4; }
+.dpad-hi { fill: var(--amber); }
+.stick-ring { fill: #1c1f26; stroke: rgba(246, 241, 228, 0.72); stroke-width: 1.5; }
+.stick-cap { fill: #353944; stroke: var(--amber); stroke-width: 1.2; }
+.stick-txt { fill: var(--ink); font: 800 9px var(--body); }
+.ctrl-glyph-mouse {
+  height: 22px;
+  padding: 0 6px 0 4px;
+  border-radius: 4px;
+  background: rgba(246, 241, 228, 0.12);
+  border: 1px solid rgba(246, 241, 228, 0.35);
+  color: var(--ink);
+}
+.ctrl-glyph-mouse .ctrl-svg-icon { width: 14px; height: 16px; }
+.mouse-body { fill: #23262e; stroke: var(--ink); stroke-width: 1.5; }
+.mouse-div { stroke: rgba(246, 241, 228, 0.55); stroke-width: 1.2; }
+.mouse-wheel { stroke: var(--amber); stroke-width: 2.2; stroke-linecap: round; }
+.ctrl-mouse-lbl { font-size: 11px; font-weight: 700; }
+
+/* Inline swapped button pill */
+.ctrl-inline-glyph {
+  background: rgba(14, 15, 19, 0.65) !important;
+  color: var(--amber) !important;
+  border: 1px solid rgba(255, 182, 39, 0.55);
+  border-radius: 999px !important;
+  padding: 2px 8px !important;
+  font-weight: 800 !important;
+}
+
+/* ---- Disconnect / Reconnect Toast ---- */
+.ctrl-device-toast {
+  position: fixed;
+  top: 14px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 90;
+  padding: 8px 16px;
+  border-radius: 5px;
+  background: rgba(19, 20, 23, 0.94);
+  border: 1.5px solid rgba(246, 241, 228, 0.28);
+  border-left: 4px solid var(--amber);
+  color: var(--ink);
+  font: 700 13px/1.3 var(--body);
+  box-shadow: 0 6px 22px rgba(0, 0, 0, 0.55);
+  pointer-events: none;
+  max-width: min(600px, calc(100vw - 32px));
+}
+.ctrl-device-toast[data-tone="warn"] { border-left-color: var(--red); }
+.ctrl-device-toast[data-tone="ok"] { border-left-color: var(--green); }
+
+/* ---- Contextual Action Footer (shared element, 3 distinct styles) ---- */
+.ctrl-footer {
+  position: fixed;
+  z-index: 50;
+  pointer-events: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+.ctrl-footer-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.ctrl-footer-crumb {
+  font: 700 12px/1.2 var(--body);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ctrl-footer-device {
+  padding: 2px 8px;
+  border-radius: 3px;
+  font: 800 10px/1.25 var(--body);
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  background: rgba(246, 241, 228, 0.1);
+  color: var(--ink);
+  border: 1px solid rgba(246, 241, 228, 0.25);
+  flex: none;
+}
+.ctrl-footer-device[data-device="controller"] {
+  background: rgba(95, 211, 138, 0.16);
+  border-color: rgba(95, 211, 138, 0.55);
+  color: #a6f7c2;
+}
+.ctrl-footer-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+}
+.ctrl-action-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--ink);
+  font: 700 13px/1.2 var(--body);
+  white-space: nowrap;
+}
+.ctrl-action-item.is-primary .ctrl-action-label {
+  color: var(--amber);
+}
+
+/* ---- HUD Risk Caption, Grid Reminder, Live Cue, Mastery Toast & Quick Chips ---- */
+.ctrl-combo-risk {
+  margin-top: 4px;
+  font: 800 11px/1.2 var(--body);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--amber);
+  text-shadow: 0 2px 5px rgba(0, 0, 0, 0.9);
+}
+.ctrl-combo-risk[data-status="high-risk"] { color: #ff8c42; }
+.ctrl-combo-risk[data-status="banking"] { color: var(--green); }
+
+.ctrl-grid-reminder {
+  position: absolute;
+  left: 50%;
+  bottom: 92px;
+  transform: translateX(-50%);
+  max-width: min(720px, calc(100vw - 36px));
+  pointer-events: none;
+  text-align: center;
+}
+.ctrl-grid-reminder[data-style="minimal"] {
+  padding: 7px 16px;
+  border-radius: 4px;
+  background: rgba(19, 20, 23, 0.86);
+  border-left: 3px solid var(--amber);
+  border-right: 1px solid rgba(246, 241, 228, 0.14);
+}
+.ctrl-grid-reminder[data-style="minimal"] .ctrl-grid-l1 {
+  margin: 0;
+  font: 700 14px/1.3 var(--body);
+  color: var(--ink);
+}
+.ctrl-grid-reminder[data-style="minimal"] .ctrl-grid-l2 {
+  margin: 2px 0 0;
+  font: 400 12px/1.3 var(--body);
+  color: var(--muted);
+}
+
+.ctrl-grid-reminder[data-style="console"] {
+  padding: 11px 20px 10px;
+  background: rgba(19, 20, 23, 0.92);
+  border: 1.5px solid rgba(246, 241, 228, 0.22);
+  border-top: 3px solid var(--amber);
+  border-radius: 6px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.52);
+}
+.ctrl-grid-items {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px 18px;
+}
+.ctrl-grid-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font: 700 14px/1.2 var(--body);
+  color: var(--ink);
+}
+.ctrl-grid-note {
+  margin: 7px 0 0;
+  font: 700 13px/1.3 var(--body);
+  color: var(--amber);
+}
+
+.ctrl-grid-reminder[data-style="arcade"] {
+  padding: 9px 18px;
+  background: rgba(19, 20, 23, 0.90);
+  border-top: 3px solid var(--orange);
+  border-bottom: 1px solid rgba(255, 182, 39, 0.35);
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.48);
+}
+.ctrl-grid-badge {
+  display: inline-block;
+  margin-bottom: 4px;
+  padding: 2px 8px;
+  background: var(--orange);
+  color: var(--charcoal);
+  font: 800 10px/1.2 var(--body);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  transform: skewX(-10deg);
+}
+.ctrl-grid-reminder[data-style="arcade"] .ctrl-grid-l1 {
+  margin: 0;
+  font: 700 15px/1.3 var(--body);
+  color: var(--ink);
+}
+.ctrl-grid-reminder[data-style="arcade"] .ctrl-grid-l2 {
+  margin: 3px 0 0;
+  font: 400 13px/1.3 var(--body);
+  color: var(--amber);
+}
+
+/* Live non-blocking contextual coaching pill (clears gauges, bust meter & track center) */
+.ctrl-live-cue {
+  position: absolute;
+  left: 50%;
+  bottom: 108px;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 8px 18px;
+  max-width: min(560px, calc(100vw - 40px));
+  background: rgba(19, 20, 23, 0.90);
+  border: 1px solid rgba(246, 241, 228, 0.18);
+  border-left: 4px solid var(--amber);
+  border-radius: 5px;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
+  text-align: center;
+  pointer-events: none;
+}
+.ctrl-live-cue[data-kind="bank"] { border-left-color: var(--green); }
+.ctrl-live-cue[data-kind="warn"] { border-left-color: var(--red); }
+.ctrl-cue-title {
+  font: 400 19px/1.05 var(--poster);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--amber);
+}
+.ctrl-live-cue[data-kind="bank"] .ctrl-cue-title { color: var(--green); }
+.ctrl-live-cue[data-kind="warn"] .ctrl-cue-title { color: var(--red); }
+.ctrl-cue-body {
+  font: 700 13px/1.3 var(--body);
+  color: var(--ink);
+}
+
+/* Adaptive Arcade Mastery Confirmation Chip */
+.ctrl-mastery-toast {
+  position: absolute;
+  left: 50%;
+  bottom: 24px;
+  transform: translateX(-50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 15px;
+  background: rgba(17, 36, 25, 0.94);
+  border: 1.5px solid var(--green);
+  border-radius: 4px;
+  color: #dfffe9;
+  font: 400 20px/1.1 var(--poster);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  box-shadow: 0 4px 18px rgba(95, 211, 138, 0.32);
+  pointer-events: none;
+}
+.ctrl-toast-check {
+  color: var(--green);
+  font-family: var(--body);
+  font-weight: 900;
+}
+
+/* Driving HUD Quick-Action Chips (right rail under existing status tags) */
+.ctrl-hud-quick {
+  position: absolute;
+  top: 222px;
+  right: 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 5px;
+  pointer-events: none;
+}
+body[data-session="practice"] .ctrl-hud-quick { top: 168px; }
+body[data-session="gymkhana"] .ctrl-hud-quick { top: 196px; }
+body[data-mission="driver"] .ctrl-hud-quick { top: 86px; }
+.ctrl-hud-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 9px 3px 6px;
+  border-radius: 4px;
+  background: rgba(19, 20, 23, 0.84);
+  border: 1px solid rgba(246, 241, 228, 0.14);
+  font: 700 11px/1.2 var(--body);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink);
+}
+.ctrl-hud-quick[data-style="native-console"] .ctrl-hud-chip {
+  padding: 4px 10px 4px 7px;
+  font-size: 12px;
+  border-color: rgba(255, 182, 39, 0.34);
+}
+.ctrl-hud-quick[data-style="adaptive-arcade"] .ctrl-hud-chip {
+  border-left: 3px solid var(--amber);
+}
+
+/* ---- Modal Overlays (Controller Reference, Tour Retire Confirmation) ---- */
+.ctrl-modal-overlay {
+  z-index: 80;
+  background: rgba(8, 9, 12, 0.82) !important;
+  backdrop-filter: blur(4px) !important;
+  justify-content: center !important;
+  padding: 20px !important;
+}
+/* ---- Controller Reference Sheet ---- */
+.ctrl-ref-sheet {
+  width: min(860px, calc(100vw - 36px));
+  padding: 22px 26px 20px;
+}
+.ctrl-ref-sheet::before {
+  margin: -22px -26px 14px;
+}
+.ctrl-ref-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+.ctrl-ref-head .sheet-title {
+  margin: 0;
+  font-size: 36px;
+}
+.ctrl-ref-tabs {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.ctrl-ref-sheet button.ctrl-ref-tab {
+  margin: 0;
+  padding: 6px 13px;
+  font-size: 16px;
+  background: rgba(255, 255, 255, 0.05);
+  box-shadow: inset 0 0 0 2px #55565d;
+  color: var(--ink);
+}
+.ctrl-ref-sheet button.ctrl-ref-tab[data-active="true"] {
+  background: var(--amber);
+  color: var(--charcoal);
+  box-shadow: none;
+}
+.ctrl-ref-cols {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 18px;
+}
+.ctrl-ref-table {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.ctrl-ref-row {
+  display: grid;
+  grid-template-columns: minmax(175px, 0.9fr) 1.4fr;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 10px;
+  background: rgba(255, 255, 255, 0.04);
+  border-left: 3px solid rgba(255, 182, 39, 0.45);
+}
+.ctrl-ref-keys {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.ctrl-ref-name {
+  font: 700 13px/1.2 var(--body);
+  color: var(--ink);
+}
+.ctrl-ref-alt {
+  font: 700 11px/1.2 var(--body);
+  color: var(--muted);
+}
+.ctrl-ref-action {
+  font: 400 13px/1.35 var(--body);
+  color: #e4dfd2;
+}
+.ctrl-ref-mini-scoring {
+  margin-top: 10px;
+  padding: 8px 10px;
+  background: rgba(255, 182, 39, 0.10);
+  border-left: 3px solid var(--amber);
+  font: 400 12.5px/1.4 var(--body);
+  color: var(--ink);
+}
+.ctrl-scoring-guide {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.ctrl-scoring-step {
+  padding: 10px 12px;
+  background: rgba(255, 255, 255, 0.04);
+  border-left: 4px solid var(--amber);
+}
+.ctrl-scoring-step:last-child { border-left-color: var(--green); }
+.ctrl-scoring-tag {
+  display: block;
+  margin-bottom: 4px;
+  font: 400 19px/1.1 var(--poster);
+  letter-spacing: 0.04em;
+  color: var(--amber);
+}
+.ctrl-scoring-step:last-child .ctrl-scoring-tag { color: var(--green); }
+.ctrl-scoring-step p { margin: 0; font-size: 13.5px; }
+.ctrl-ref-hint {
+  margin: 8px 0 0;
+  font-size: 13px;
+  color: var(--muted);
+  text-align: center;
+}
+.ctrl-ref-actions button { margin-top: 12px; font-size: 20px; padding: 8px 20px; }
+
+/* Original Handheld Controller Schematic SVG Styling */
+.ctrl-diagram-wrap {
+  background: rgba(11, 12, 16, 0.62);
+  border: 1px solid rgba(246, 241, 228, 0.14);
+  border-radius: 6px;
+  padding: 8px 10px;
+}
+.ctrl-diagram-svg {
+  display: block;
+  width: 100%;
+  max-height: 295px;
+  height: auto;
+}
+.diag-body { fill: #20232b; stroke: rgba(246, 241, 228, 0.55); stroke-width: 2.2; }
+.diag-trigger { fill: #2d313d; stroke: rgba(246, 241, 228, 0.6); stroke-width: 1.8; transition: fill 0.08s; }
+.diag-screen { fill: #12141a; stroke: rgba(246, 241, 228, 0.35); stroke-width: 1.6; }
+.diag-stripe-burnt { fill: var(--burnt); }
+.diag-stripe-amber { fill: var(--amber); }
+.diag-stripe-ink { fill: var(--ink); }
+.diag-screen-title { fill: var(--ink); font: 400 18px var(--poster); letter-spacing: 0.05em; }
+.diag-screen-sub { fill: var(--amber); font: 700 10.5px var(--body); letter-spacing: 0.06em; }
+.diag-meter-lbl { fill: var(--muted); font: 700 10px var(--body); }
+.diag-meter-val { fill: var(--ink); font: 700 10px var(--body); }
+.diag-meter-bg { fill: rgba(246, 241, 228, 0.14); }
+.diag-meter-l2 { fill: var(--orange); }
+.diag-meter-r2 { fill: var(--green); }
+.diag-stick-well { fill: #14161c; stroke: rgba(246, 241, 228, 0.45); stroke-width: 1.8; }
+.diag-stick-cap { fill: #353946; stroke: var(--amber); stroke-width: 2; }
+.diag-dpad-arm, .diag-dpad-center { fill: #2c303a; stroke: rgba(246, 241, 228, 0.5); stroke-width: 1.4; }
+.diag-sys-pill { fill: #2b2f3a; stroke: rgba(246, 241, 228, 0.55); stroke-width: 1.3; }
+.diag-sys-mark { fill: none; stroke: var(--ink); stroke-width: 1.3; stroke-linecap: round; }
+.diag-sys-mark-front { fill: #2b2f3a; stroke: var(--ink); stroke-width: 1.3; }
+.diag-sys-txt { fill: var(--ink); font: 700 9.5px var(--body); }
+.diag-face-circle { stroke-width: 1.8; }
+.diag-face.tone-green .diag-face-circle { fill: #5fd38a; stroke: #c5fad8; }
+.diag-face.tone-red .diag-face-circle { fill: #ff5a4f; stroke: #ffc7c2; }
+.diag-face.tone-blue .diag-face-circle { fill: #55b9ff; stroke: #cdeaff; }
+.diag-face.tone-amber .diag-face-circle { fill: #ffb627; stroke: #fff0be; }
+.diag-face-txt { fill: #131417; font: 800 13px var(--body); }
+.diag-line { stroke: rgba(255, 182, 39, 0.55); stroke-width: 1.4; stroke-dasharray: 3 3; }
+.diag-key-lbl { fill: var(--amber); font: 800 12px var(--body); letter-spacing: 0.04em; }
+.diag-desc-lbl { fill: var(--ink); font: 700 11px var(--body); }
+
+/* Interactive live-input highlight (Adaptive Arcade) */
+.diag-part.is-active .diag-face-circle,
+.diag-part.is-active.diag-trigger,
+.diag-part.is-active.diag-dpad-arm,
+.diag-part.is-active .diag-sys-pill,
+.diag-part.is-active .diag-stick-cap {
+  fill: #ffffff !important;
+  stroke: var(--amber) !important;
+  stroke-width: 3 !important;
+}
+.ctrl-ref-skill-strip {
+  margin-top: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.ctrl-skill-count {
+  font: 700 12px/1.2 var(--body);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--amber);
+}
+.ctrl-skill-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.ctrl-skill-pill {
+  padding: 3px 9px;
+  border-radius: 3px;
+  font: 700 11.5px/1.2 var(--body);
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(246, 241, 228, 0.18);
+  color: var(--muted);
+}
+.ctrl-skill-pill[data-done="true"] {
+  background: rgba(95, 211, 138, 0.16);
+  border-color: var(--green);
+  color: #c8f7d8;
+}
+
+/* Confirmation Modal */
+.ctrl-confirm-sheet .sheet-title { font-size: 36px; }
+.ctrl-confirm-actions button { margin-top: 14px; font-size: 21px; }
+.ctrl-confirm-sheet button.ctrl-danger-btn {
+  box-shadow: inset 0 0 0 2px var(--red);
+  color: #ffb8b3;
+}
+.ctrl-confirm-sheet button.ctrl-danger-btn:hover {
+  background: rgba(255, 90, 79, 0.20);
+  color: var(--ink);
+}
+
+/* Disabled button clarity in every controller presentation */
+body[data-controller-style] button:disabled {
+  opacity: 0.42;
+  cursor: not-allowed;
+  filter: grayscale(0.4);
+}
+
+/* Keep left-aligned title menu text aligned cleanly when focus indicators appear */
+body[data-controller-style] .title-menu > button {
+  justify-content: flex-start;
+  gap: 10px;
+}
+body[data-controller-style] .title-menu > button > span {
+  margin-left: auto;
+}
+body[data-controller-style] .title-menu .menu-pair button {
+  justify-content: center;
+}
+
+/* Focusable Vehicle Pill styling in every controller presentation */
+body[data-controller-style] .sheet-vehicle-pill:focus-visible,
+body[data-controller-style] .sheet-vehicle-pill.controller-focus {
+  outline: 3px solid var(--ink);
+  outline-offset: 2px;
+  background: rgba(255, 182, 39, 0.24);
+}
+
+
+/* ============================================================================
+   MINIMALIST
+   Restrained dual-contrast focus + chevron indicator, compact single-line legend,
+   uncluttered visual composition.
+   ============================================================================ */
+body[data-controller-style="minimalist"] .controller-focus,
+body[data-controller-style="minimalist"] button:focus-visible {
+  outline: 2.5px solid var(--ink);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 5px rgba(255, 182, 39, 0.65);
+}
+body[data-controller-style="minimalist"] input.controller-focus + span,
+body[data-controller-style="minimalist"] input:focus-visible + span,
+body[data-controller-style="minimalist"] input.controller-focus + .track-card,
+body[data-controller-style="minimalist"] input.controller-focus + .garage-card-body {
+  outline: 2.5px solid var(--ink);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 5px rgba(255, 182, 39, 0.72), inset 0 0 0 2px var(--charcoal);
+}
+body[data-controller-style="minimalist"] .title-menu button.controller-focus::before,
+body[data-controller-style="minimalist"] .sheet button.controller-focus::before {
+  content: "▸";
+  color: var(--amber);
+  font-family: var(--body);
+  font-size: 0.72em;
+  margin-right: -4px;
+}
+body[data-controller-style="minimalist"] .ctrl-footer[data-style="minimalist"] {
+  left: auto;
+  right: 16px;
+  bottom: 12px;
+  padding: 5px 14px;
+  border-radius: 4px;
+  background: rgba(19, 20, 23, 0.86);
+  border: 1px solid rgba(246, 241, 228, 0.16);
+  border-left: 3px solid var(--amber);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.42);
+}
+body[data-controller-style="minimalist"] .ctrl-footer-left { display: none; }
+body[data-controller-style="minimalist"] .ctrl-action-item { font-size: 12px; }
+
+
+/* ============================================================================
+   NATIVE CONSOLE
+   Full-width handheld footer bar, bold console focus framing, enlarged Steam
+   Deck typography, clear modal hierarchy, and directional group cues.
+   ============================================================================ */
+body[data-controller-style="native-console"] #controller-note { display: none; }
+body[data-controller-style="native-console"] .overlay:not(.title-screen) {
+  padding-bottom: 60px;
+}
+body[data-controller-style="native-console"] .title-panel {
+  padding-bottom: 58px;
+}
+body[data-controller-style="native-console"] .ctrl-footer[data-style="native-console"] {
+  left: 0;
+  right: 0;
+  bottom: 0;
+  min-height: 46px;
+  padding: 8px 22px;
+  background: rgba(16, 17, 21, 0.96);
+  border-top: 2px solid var(--burnt);
+  box-shadow: 0 -4px 20px rgba(0, 0, 0, 0.55);
+}
+body[data-controller-style="native-console"] .ctrl-action-item {
+  font-size: 14.5px;
+  letter-spacing: 0.02em;
+}
+body[data-controller-style="native-console"] .ctrl-footer-crumb {
+  font-size: 13px;
+  color: var(--ink);
+}
+/* Bold Console Focus Framing (never color-only: outline + left rail + shift + badge) */
+body[data-controller-style="native-console"] .title-menu button.controller-focus,
+body[data-controller-style="native-console"] .title-menu button:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 3px;
+  box-shadow: inset 8px 0 0 var(--amber), 0 6px 20px rgba(0, 0, 0, 0.55);
+  transform: skewX(-10deg) translateX(7px);
+}
+body[data-controller-style="native-console"] .sheet button.controller-focus,
+body[data-controller-style="native-console"] .sheet button:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 3px;
+  box-shadow: inset 6px 0 0 var(--amber), 0 4px 16px rgba(0, 0, 0, 0.5);
+}
+body[data-controller-style="native-console"][data-input-device="controller"] .title-menu button.controller-focus::before,
+body[data-controller-style="native-console"][data-input-device="controller"] .sheet .actions button.controller-focus::before {
+  content: "A";
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #6be097;
+  color: #111317;
+  font: 800 11px/1 var(--body);
+  border: 1.5px solid #c5fad8;
+  transform: skewX(10deg);
+  flex: none;
+}
+body[data-controller-style="native-console"][data-input-device="controller"] button.controller-focus span[data-ctrl-glyph="A"] {
+  display: none;
+}
+body[data-controller-style="native-console"] input.controller-focus + span,
+body[data-controller-style="native-console"] input:focus-visible + span,
+body[data-controller-style="native-console"] input.controller-focus + .track-card,
+body[data-controller-style="native-console"] input.controller-focus + .garage-card-body {
+  outline: 3.5px solid var(--ink);
+  outline-offset: 3px;
+  box-shadow: 0 0 0 7px rgba(255, 182, 39, 0.72), inset 0 0 0 2.5px var(--charcoal);
+}
+body[data-controller-style="native-console"] input[type="range"].controller-focus,
+body[data-controller-style="native-console"] input[type="range"]:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 5px;
+  border-radius: 4px;
+}
+body[data-controller-style="native-console"] #sound.controller-focus,
+body[data-controller-style="native-console"] #sound:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 3px;
+  box-shadow: 0 0 0 6px var(--amber);
+}
+/* Handheld Steam Deck Readability Lift */
+body[data-controller-style="native-console"] .handling-summary { font-size: 13.5px; color: #dcd7ca; }
+body[data-controller-style="native-console"] .track-blurb,
+body[data-controller-style="native-console"] .stats-note,
+body[data-controller-style="native-console"] .radio-note { font-size: 14.5px; }
+body[data-controller-style="native-console"] .track-meta,
+body[data-controller-style="native-console"] .track-tag,
+body[data-controller-style="native-console"] .garage-pill { font-size: 11.5px; }
+body[data-controller-style="native-console"] .ctrl-combo-risk {
+  display: inline-block;
+  padding: 2px 10px;
+  border-radius: 3px;
+  background: rgba(19, 20, 23, 0.86);
+  border: 1px solid rgba(255, 182, 39, 0.45);
+  font-size: 12px;
+}
+body[data-controller-style="native-console"] .ctrl-combo-risk[data-status="banking"] {
+  border-color: rgba(95, 211, 138, 0.65);
+}
+
+
+/* ============================================================================
+   ADAPTIVE ARCADE
+   Kinetic motorsport focus with racing-stripe reticle, compact floating dynamic
+   dock, live risk-reward tension badge, and receding 8-skill mastery guidance.
+   ============================================================================ */
+body[data-controller-style="adaptive-arcade"] #controller-note { display: none; }
+body[data-controller-style="adaptive-arcade"] .overlay:not(.title-screen) {
+  padding-bottom: 54px;
+}
+body[data-controller-style="adaptive-arcade"] .title-panel {
+  padding-bottom: 52px;
+}
+body[data-controller-style="adaptive-arcade"] .ctrl-footer[data-style="adaptive-arcade"] {
+  left: 50%;
+  bottom: 12px;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: calc(100vw - 32px);
+  padding: 7px 18px;
+  border-radius: 6px;
+  background: rgba(17, 19, 24, 0.94);
+  border: 1.5px solid rgba(255, 182, 39, 0.45);
+  border-left: 5px solid var(--orange);
+  box-shadow: 0 8px 26px rgba(0, 0, 0, 0.58);
+}
+body[data-controller-style="adaptive-arcade"] .ctrl-footer-left {
+  flex: none;
+}
+body[data-controller-style="adaptive-arcade"] .ctrl-footer-actions {
+  flex-wrap: nowrap;
+}
+@media (max-width: 920px) {
+  body[data-controller-style="adaptive-arcade"] .ctrl-footer-actions {
+    flex-wrap: wrap;
+  }
+}
+body[data-controller-style="adaptive-arcade"] .ctrl-footer-crumb {
+  color: var(--amber);
+  font-size: 12.5px;
+}
+body[data-controller-style="adaptive-arcade"] .ctrl-action-item {
+  font-size: 13.5px;
+}
+/* Kinetic Arcade Focus */
+@keyframes ctrl-arcade-pulse {
+  from { box-shadow: inset 7px 0 0 var(--amber), 0 0 0 3px var(--ink), 0 0 14px rgba(255, 182, 39, 0.45); }
+  to { box-shadow: inset 7px 0 0 var(--orange), 0 0 0 3px var(--ink), 0 0 22px rgba(242, 84, 45, 0.7); }
+}
+body[data-controller-style="adaptive-arcade"] .title-menu button,
+body[data-controller-style="adaptive-arcade"] .sheet button {
+  transition: transform 0.12s ease-out, box-shadow 0.12s ease-out, background-color 0.12s ease-out;
+}
+body[data-controller-style="adaptive-arcade"] .title-menu button.controller-focus,
+body[data-controller-style="adaptive-arcade"] .title-menu button:focus-visible {
+  outline: none;
+  transform: skewX(-10deg) translateX(9px);
+  animation: ctrl-arcade-pulse 0.85s ease-in-out infinite alternate;
+}
+body[data-controller-style="adaptive-arcade"] .title-menu button.controller-focus::before,
+body[data-controller-style="adaptive-arcade"] .sheet button.controller-focus::before {
+  content: "»";
+  color: var(--amber);
+  font-family: var(--poster);
+  font-size: 0.9em;
+  margin-right: -3px;
+}
+body[data-controller-style="adaptive-arcade"] .sheet button.controller-focus,
+body[data-controller-style="adaptive-arcade"] .sheet button:focus-visible {
+  outline: none;
+  transform: skewX(-10deg) translateY(-1px);
+  animation: ctrl-arcade-pulse 0.85s ease-in-out infinite alternate;
+}
+body[data-controller-style="adaptive-arcade"] input.controller-focus + span,
+body[data-controller-style="adaptive-arcade"] input:focus-visible + span,
+body[data-controller-style="adaptive-arcade"] input.controller-focus + .track-card,
+body[data-controller-style="adaptive-arcade"] input.controller-focus + .garage-card-body {
+  outline: 3px solid var(--ink);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 6px rgba(242, 84, 45, 0.65), 0 0 18px rgba(255, 182, 39, 0.45), inset 0 0 0 2px var(--charcoal);
+}
+body[data-controller-style="adaptive-arcade"] #sound.controller-focus,
+body[data-controller-style="adaptive-arcade"] #sound:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 6px var(--orange);
+}
+body[data-controller-style="adaptive-arcade"] .ctrl-combo-risk {
+  display: inline-block;
+  padding: 3px 12px;
+  background: rgba(19, 20, 23, 0.90);
+  border-left: 3px solid var(--orange);
+  font-size: 12px;
+  letter-spacing: 0.09em;
+}
+body[data-controller-style="adaptive-arcade"] .ctrl-combo-risk[data-status="banking"] {
+  border-left-color: var(--green);
+  color: #b7f9ce;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body[data-controller-style="adaptive-arcade"] .title-menu button,
+  body[data-controller-style="adaptive-arcade"] .sheet button,
+  body[data-controller-style="native-console"] .title-menu button {
+    transition: none;
+  }
+  body[data-controller-style="adaptive-arcade"] .title-menu button.controller-focus,
+  body[data-controller-style="adaptive-arcade"] .title-menu button:focus-visible,
+  body[data-controller-style="adaptive-arcade"] .sheet button.controller-focus,
+  body[data-controller-style="adaptive-arcade"] .sheet button:focus-visible {
+    animation: none;
+    box-shadow: inset 7px 0 0 var(--amber), 0 0 0 3px var(--ink);
+  }
+}
+
+/* ---- Steam Deck (1280x800, 1280x720) & Compact Desktop (1024x600) Fit Guards ---- */
+@media (max-height: 760px) {
+  .ctrl-diagram-svg { max-height: 235px; }
+  .ctrl-ref-row { padding: 4px 8px; }
+}
+@media (max-height: 640px) {
+  .ctrl-diagram-svg { max-height: 190px; }
+  .ctrl-ref-cols { gap: 10px; }
+  .ctrl-ref-row { padding: 3px 7px; font-size: 12px; }
+  body[data-controller-style="native-console"] .ctrl-footer[data-style="native-console"] { min-height: 38px; padding: 5px 14px; }
+  body[data-controller-style="native-console"] .overlay:not(.title-screen) { padding-bottom: 46px; }
+  body[data-controller-style="native-console"] .title-panel { padding-bottom: 44px; }
+  body[data-controller-style="adaptive-arcade"] .overlay:not(.title-screen) { padding-bottom: 44px; }
+  body[data-controller-style="adaptive-arcade"] .title-panel { padding-bottom: 42px; }
+}
+
+/* CTRL-R2: modal sheets (controller reference, confirmations) stay clear of the prompt footer in
+   every controller presentation, down to 1024x600. */
+.ctrl-modal-overlay { padding: 20px 20px 48px !important; }
+@media (max-height: 640px) {
+  .ctrl-ref-sheet { padding: 16px 22px 14px; }
+  .ctrl-ref-sheet::before { margin: -16px -22px 10px; }
 }
