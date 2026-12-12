@@ -111,11 +111,21 @@ export async function checkLifecycle({ launchTracked, closeTracked, exe, tempRoo
     await page.keyboard.press('Tab');
     assert.equal(await focus(page), 'title-exit-game');
     for (const [width, height] of sizes) {
+      await page.evaluate(({ width, height }) => {
+        window.__sizeSettled = innerWidth === width && innerHeight === height;
+        if (!window.__sizeSettled) {
+          window.addEventListener('resize', function checkSize() {
+            if (innerWidth !== width || innerHeight !== height) return;
+            window.removeEventListener('resize', checkSize);
+            window.__sizeSettled = true;
+          });
+        }
+      }, { width, height });
       await app.evaluate(({ BrowserWindow }, { width, height }) => {
         BrowserWindow.getAllWindows()[0].setContentSize(width, height);
       }, { width, height });
-      await page.waitForFunction(({ width, height }) => innerWidth === width && innerHeight === height,
-        { width, height }, { polling: 50 });
+      // innerWidth can update before the resize listener has refit the title.
+      await page.waitForFunction(() => window.__sizeSettled, null, { polling: 50 });
       await verifyFit(page, '.title-menu', ['title-exit-game']);
       await page.locator('#menu .options-open').click();
       assert.equal(await page.evaluate(() => window.__miniDrifters.audio().muted), true);
