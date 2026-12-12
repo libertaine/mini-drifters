@@ -3,7 +3,7 @@
 //
 // Exercises the Windows Electron v45.6.1 qualification harness built from the
 // exact same desktop/main.cjs, desktop/policy.cjs, manifest.json, icons and
-// 81 canonical gameplay files packaged into the Linux x64 release candidate.
+// 90 canonical gameplay files packaged into the Linux x64 release candidate (81 in v0.12.0).
 //
 // Also tests direct save compatibility from the accepted DECK-R2 prototype
 // (when available) and records Windows host performance measurements alongside
@@ -144,7 +144,8 @@ try {
 
   const verifyOut = JSON.parse(execFileSync(ELECTRON_EXE, ['--verify-assets'], { encoding: 'utf8', env: CLEAN_ENV }));
   assert.equal(verifyOut.ok, true);
-  assert.equal(verifyOut.checked, 81);
+  // v0.13.0 CTRL-R2: 81 v0.12.0 files plus the nine presentation and controller modules in src/.
+  assert.equal(verifyOut.checked, 90);
   assert.equal(verifyOut.versionMatch, true);
 
   const siteFiles = [...await publishedSiteFiles()].sort();

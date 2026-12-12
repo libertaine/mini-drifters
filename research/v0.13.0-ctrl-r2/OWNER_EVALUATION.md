@@ -8,12 +8,12 @@ The owner does not repeat the CTRL-R1 comparison. The evaluation checks only the
 
 | Item | Value |
 | --- | --- |
-| Source commit | `{{CANDIDATE_SHA}}` on `feature/v0.13.0-ctrl-r2` (local only, not pushed) |
-| Standalone archive | `{{CANDIDATE_ARCHIVE}}` |
-| Archive SHA-256 | `{{CANDIDATE_SHA256}}` |
+| Source commit | `be6f98f25c3ae4d6110fca253ec493ad4e890e50` on `feature/v0.13.0-ctrl-r2` (local only, not pushed) |
+| Standalone archive | `mini-drifters-ctrl-r2-candidate-be6f98f-linux-x64.tar.gz` |
+| Archive SHA-256 | `5344abdffced215d5b01460c13df5cf2c8856866c016c73a75c13768d4e3688c` |
 | Version shown in game | **v0.12.0**. This branch does not bump version metadata (finding R2-05), so the candidate names itself v0.12.0. Identify it by its folder and Steam shortcut name, never by the version badge. |
 
-The archive was renamed for the owner copy only. Inside, the folder is still `mini-drifters-v0.12.0-linux-x64/`.
+The archive is `dist/standalone/mini-drifters-v0.12.0-linux-x64.tar.gz` from the build, copied under a candidate name to `D:\Projects\_scratch\mini-drifters\ctrl-r2\owner-candidate\` with its own `.sha256`. The bytes are identical. Inside, the folder is still `mini-drifters-v0.12.0-linux-x64/`. Later commits on the branch change only documentation and test files; the packaged game files are the same.
 
 ## Keep the installed v0.12.0 safe
 
@@ -26,13 +26,13 @@ The candidate runs from its own folder with its own profile:
 
 1. Copy the archive to `~/Downloads`. Check it in Konsole:
    ```bash
-   cd ~/Downloads && sha256sum {{CANDIDATE_ARCHIVE}}
+   cd ~/Downloads && sha256sum mini-drifters-ctrl-r2-candidate-be6f98f-linux-x64.tar.gz
    ```
    The printed hash must equal the SHA-256 above.
 2. Extract it to its own folder:
    ```bash
    mkdir -p ~/MiniDrifters-CTRL-R2-candidate
-   tar -xzf ~/Downloads/{{CANDIDATE_ARCHIVE}} -C ~/MiniDrifters-CTRL-R2-candidate
+   tar -xzf ~/Downloads/mini-drifters-ctrl-r2-candidate-be6f98f-linux-x64.tar.gz -C ~/MiniDrifters-CTRL-R2-candidate
    ```
 3. Optional check in Desktop Mode:
    ```bash
@@ -48,7 +48,7 @@ The candidate runs from its own folder with its own profile:
 On a desktop computer, run the candidate in a browser from a local checkout of the candidate commit:
 
 ```bash
-git switch --detach {{CANDIDATE_SHA}}
+git switch --detach be6f98f25c3ae4d6110fca253ec493ad4e890e50
 npm start            # serves http://127.0.0.1:4190/
 ```
 
