@@ -49,13 +49,13 @@ async function pad(page, index) {
 async function verifyFit(page, scope, ids) {
   const result = await page.evaluate(({ scope, ids }) => {
     const shell = document.querySelector(scope);
-    const prompt = document.querySelector('#ctrl-prompt-footer');
+    const prompt = document.querySelector('#ctrl-footer');
     const boundary = prompt && !prompt.hidden ? prompt.getBoundingClientRect().top : innerHeight;
     return [...ids.map((id) => document.getElementById(id)), shell].map((el) => {
       const bounds = el.getBoundingClientRect();
       const x = bounds.x + bounds.width / 2;
       const y = bounds.y + bounds.height / 2;
-      return { id: el.id, fits: bounds.width > 0 && bounds.height > 0 && bounds.top >= 0
+      return { id: el.id, bounds: bounds.toJSON(), boundary, hit: document.elementFromPoint(x, y)?.id, fits: bounds.width > 0 && bounds.height > 0 && bounds.top >= 0
         && bounds.left >= -1 && bounds.right <= innerWidth + 1 && bounds.bottom <= boundary + 1
         && (el === shell || el.contains(document.elementFromPoint(x, y))) };
     });
@@ -74,6 +74,7 @@ export async function checkLifecycle({ launchTracked, closeTracked, exe, tempRoo
       args: ['--windowed', '--size=1280x800', '--user-data-dir=' + profile],
     });
     const page = await app.firstWindow();
+    await page.waitForFunction(() => window.__miniDrifters, null, { polling: 50 });
     await page.addInitScript(controlClockAndPad);
     await page.reload({ waitUntil: 'domcontentloaded' });
     await page.waitForFunction(() => window.__miniDrifters && document.hasFocus(), null, { polling: 50 });
@@ -103,7 +104,7 @@ export async function checkLifecycle({ launchTracked, closeTracked, exe, tempRoo
   const styles = ['minimalist', 'native-console', 'adaptive-arcade'];
   for (const style of styles) {
     await page.locator('#menu .options-open').click();
-    await page.locator('input[name="controller-style"][value="' + style + '"]').check();
+    await page.locator('label:has(input[name="controller-style"][value="' + style + '"])').click();
     await page.locator('#options-close').click();
     await page.locator('#title-exit-game').focus();
     await page.keyboard.press('Shift+Tab');
@@ -148,6 +149,7 @@ export async function checkLifecycle({ launchTracked, closeTracked, exe, tempRoo
   record('exit_layout_and_keyboard_mouse_cancel', { sizes, styles, combinations: styles.length * sizes.length });
 
   await page.locator('#title-exit-game').focus();
+  await frames(page);
   await hold(page, 0);
   assert.equal(await focus(page), 'ctrl-confirm-cancel');
   await page.evaluate(() => window.__frames(120));
@@ -200,7 +202,7 @@ export async function checkLifecycle({ launchTracked, closeTracked, exe, tempRoo
   assert.equal(lockProbe.status, 1);
   assert.match(lockProbe.stderr, /currently using this profile/i);
   await page.locator('#menu .options-open').click();
-  await page.locator('input[name="camera-mode"][value="close"]').check();
+  await page.locator('label:has(input[name="camera-mode"][value="close"])').click();
   await page.locator('#options-close').click();
   const explicit = await readStored(page, presentKey);
   assert.ok(explicit.includes('close') && explicit.includes('adaptive-arcade'));
@@ -271,7 +273,7 @@ export async function checkLifecycle({ launchTracked, closeTracked, exe, tempRoo
   await page.evaluate(() => {
     Storage.prototype.setItem = () => { throw new DOMException('Qualification denied write', 'QuotaExceededError'); };
   });
-  await page.locator('input[name="camera-mode"][value="classic"]').check();
+  await page.locator('label:has(input[name="camera-mode"][value="classic"])').click();
   assert.equal(await readStored(page, presentKey), explicit, 'denied attempt preserves the last committed preference');
   await page.locator('#options-close').click();
   await page.locator('#title-exit-game').click();

@@ -54,6 +54,7 @@ All differences between the browser edition and standalone edition live strictly
 - **Python 3** (`zipfile`, `tarfile`), **`tar`**, **`gzip`**, **`sha256sum`**
   - On **Linux** (including GitHub Actions `ubuntu-24.04`): runs natively.
   - On **Windows**: uses **WSL2** (`wsl -e python3`) to stage and pack inside Linux `/tmp` so POSIX executable modes (`0755`) and symlinks from Electron's Linux archive are preserved intact.
+  - On **Windows without WSL authorization**: pass `--windows-native-archive` to the Node packager with Windows Python 3 available through `py -3`. The same staging script assigns POSIX modes to tar members and verifies the archive. Run Linux installation and runtime checks on an approved Linux host.
   - **Target Linux runtime prerequisites:** SteamOS 3.x and standard desktop Ubuntu ship the required NSS/ALSA shared libraries (`libnspr4`, `libnss3`, `libasound2t64`) and `python3` (recommended for strict manifest verification and `O_NOFOLLOW`/`dir_fd` removal; `install.sh`/`uninstall.sh` retain a POSIX fallback when `python3` is absent).
 - **Playwright Chromium** (only if regenerating icons and Steam artwork via `npm run package:artwork` or running `npm run qualify:standalone`)
 
@@ -125,7 +126,7 @@ However, because `tar` file modification times, `gzip` header timestamps, and `b
 |---|---|
 | Renderer sandbox & launcher hardening | `app.enableSandbox()` + `webPreferences.sandbox: true`; `main.cjs` refuses sandbox/security-disabling switches; `mini-drifters` scrubs inherited Electron/Node/proxy/Google-API variables and enforces an explicit CLI allowlist |
 | Node.js isolation | `contextIsolation: true`, `nodeIntegration: false`, `nodeIntegrationInWorker: false`, `nodeIntegrationInSubFrames: false` |
-| Preload / IPC surface | Zero `preload` script, zero exposed `ipcMain` handlers |
+| Preload / IPC surface | The sandboxed gameplay preload exposes only `requestExit()`. The single handler requires the current gameplay window and its exact main-frame entry URL. Save-transfer windows have no preload. |
 | External navigation & popups | `app.on('web-contents-created')` enforces `setWindowOpenHandler` → `deny`, `will-attach-webview` → cancel, `will-navigate` & `will-redirect` restricted to `app://mini-drifters/` and `/index.html` |
 | Local protocol containment & integrity | Exact 81-file allowlist, `GET`/`HEAD` only, raw dot-segment & encoded traversal rejection before URL normalization, component-wise `lstat` + `realpath` containment rejecting intermediate and leaf symlinks, startup + per-request SHA-256 verification against validated `manifest.json` |
 | Offline network isolation | Default-deny `webRequest.onBeforeRequest` cancels every non-`app://mini-drifters/` URL, `spellcheck: false`, `setSpellCheckerEnabled(false)`, `setSpellCheckerLanguages([])`, `--disable-background-networking`, `--disable-component-update`, `--disable-domain-reliability`, `--disable-sync`, `--disable-breakpad`, `--no-pings`, and disabled Autofill/MediaRouter/OptimizationHints/Translate/SpellCheck features; no `shell.openExternal` |

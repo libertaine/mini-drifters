@@ -450,6 +450,9 @@ button span { font: 700 12px var(--body); padding: 2px 7px; border-radius: 3px; 
   padding-block: 3px;
   font-size: clamp(17px, 2.35vh, 26px);
 }
+@media (max-height: 740px) {
+  #menu:has(#title-exit-game) .title { font-size: min(9vw, 10.5vh); }
+}
 .title-menu .menu-pair button { flex: 1 1 auto; width: auto; margin: 0; padding: 3px 10px; gap: 8px; justify-content: center; font-size: clamp(17px, 2.35vh, 26px); }
 #tracks-menu .sheet.small { width: min(760px, calc(100vw - 48px)); }
 .tracks-head { display: flex; align-items: baseline; justify-content: space-between; gap: 14px; flex-wrap: wrap; margin-bottom: 10px; }

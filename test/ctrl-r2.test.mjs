@@ -555,5 +555,5 @@ test('standalone platform hint: only a Valve Jupiter/Galileo DMI identity is a S
   assert.equal(policy.SAVE_KEY_ALLOWLIST.includes('mini-drifters-guidance-v1'), false);
   const main = readFileSync(new URL('../desktop/main.cjs', import.meta.url), 'utf8');
   assert.match(main, /executeJavaScript\(hintScript\)/);
-  assert.doesNotMatch(main, /preload\s*:/);
+  assert.match(main, /gameplay \? \{ preload: path\.join\(APP_ROOT, 'preload\.cjs'\)/);
 });
