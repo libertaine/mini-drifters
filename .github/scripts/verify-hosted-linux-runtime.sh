@@ -198,4 +198,8 @@ else
 fi
 
 echo "OFFLINE_NAMESPACE_PASS"
+if [[ ${3:-} == old || ${3:-} == new ]]; then
+  dbus-run-session -- xvfb-run -a timeout 120s node "$scripts_dir/verify-production-upgrade.mjs" \
+    "$launcher_path" "$3" "$work_dir"
+fi
 echo "HOSTED_RUNTIME_SANDBOX_PASS"

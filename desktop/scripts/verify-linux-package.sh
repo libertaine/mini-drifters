@@ -257,13 +257,17 @@ if "$GITHUB_HOSTED"; then
   fi
   CI_SCRIPTS="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../../.github/scripts" && pwd -P)"
   bash "$CI_SCRIPTS/verify-hosted-linux-runtime.sh" "$APP_DIR" "$WORKDIR"
+  if [[ ${GITHUB_EVENT_NAME:-} == workflow_dispatch && ${GITHUB_WORKFLOW:-} == 'Standalone Linux x64 Package' &&
+        $(basename "$APP_DIR") == mini-drifters-v0.13.0-linux-x64 ]]; then
+    bash "$CI_SCRIPTS/verify-production-upgrade.sh" "$APP_DIR" "$WORKDIR"
+  fi
   echo "NATIVE_LINUX_BINARY_EXECUTED=true"
 elif [ -z "$MISSING_LIBS" ]; then
   if [ "$(id -u)" -eq 0 ]; then
     echo "FAIL: Electron runtime verification requires an unprivileged user." >&2
     exit 1
   fi
-  echo "All Linux shared libraries satisfied — running native Linux binary checks!"
+  echo "All Linux shared libraries satisfied â€” running native Linux binary checks!"
   LAUNCHER="$APP_DIR/mini-drifters"
   run_env "$LAUNCHER" --version
   run_env "$LAUNCHER" --help >/dev/null
