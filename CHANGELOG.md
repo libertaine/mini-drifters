@@ -3,11 +3,12 @@
 All notable changes to Mini Drifters are documented here.
 Detailed release notes for each version also live in [`docs/`](docs/).
 
-## [Unreleased] — v0.13.0 candidate (not published)
-
-Integration of the CTRL-R0/CTRL-R0A controller and camera research (CTRL-R2). Awaiting independent CTRL-R2-V verification and owner evaluation; nothing here is released, and the standalone candidate has not been tested on Steam Deck hardware.
+## [v0.13.0] — Controllers, Cameras and Steam Deck
 
 ### Player-facing changes
+
+- Navigate with the left stick or D-pad. Prompts follow deliberate input as you switch between controller, keyboard and mouse.
+- Standalone Title and Pause menus offer Exit Game with Cancel selected first. After a long interruption, release controls and resume deliberately. Existing Circuit Tour restart rules still apply.
 
 - **Gameplay camera choice (Options › Camera & Display):** Classic (the v0.12.0 camera), Moderate (~15% closer), Close (~30% closer), Dynamic (closer when slow, wider at speed) and Look-Ahead (~22% closer, framing the direction of travel and the next bend). The camera never affects driving, timing, scoring, ghosts or records.
 - **Presentation profile:** Automatic, Desktop or Handheld. Desktop defaults to Dynamic, Handheld to Look-Ahead. The standalone app recognises a Steam Deck from its hardware identity; browsers start from Desktop and Handheld is one choice away.
@@ -18,7 +19,7 @@ Integration of the CTRL-R0/CTRL-R0A controller and camera research (CTRL-R2). Aw
 
 - Two new local records: `mini-drifters-presentation-v1` (only written when a choice is made in Options) and `mini-drifters-guidance-v1` (bounded guidance progress). No existing save changes format. v0.12.0 ignores both records, so a downgrade keeps every save, and standalone save bundles stay importable by v0.12.0.
 
-See [research/v0.13.0-ctrl-r2/CTRL_R2_REPORT.md](research/v0.13.0-ctrl-r2/CTRL_R2_REPORT.md).
+See the [release notes](docs/RELEASE-v0.13.0.md) for installation and upgrades.
 
 ## [v0.12.0] — Standalone Linux & Steam Deck Edition
 

@@ -141,7 +141,7 @@ for req in \
   fi
 done
 
-echo "=== 4. Complete package inventory & 81-file canonical gameplay SHA-256 verification ==="
+echo "=== 4. Complete package inventory & 90-file canonical gameplay SHA-256 verification ==="
 (cd "$APP_DIR" && sha256sum -c resources/app/install-inventory.sha256 >/dev/null)
 python3 - "$APP_DIR/resources/app" <<'PY'
 import hashlib, json, os, sys
@@ -150,7 +150,7 @@ app_root = sys.argv[1]
 manifest = json.load(open(os.path.join(app_root, 'manifest.json'), 'r', encoding='utf-8'))
 game_root = os.path.join(app_root, 'game')
 files = manifest['files']
-assert len(files) == manifest['fileCount'] == 81, f'unexpected file count: {len(files)}'
+assert len(files) == manifest['fileCount'] == 90, f'unexpected file count: {len(files)}'
 total = 0
 for entry in files:
     p = os.path.join(game_root, entry['path'])

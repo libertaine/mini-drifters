@@ -1,6 +1,6 @@
 # Playing Mini Drifters on Steam Deck & Linux
 
-Mini Drifters v0.12.0 offers two ways to play on Steam Deck (SteamOS 3.x):
+Mini Drifters v0.13.0 offers two ways to play on Steam Deck (SteamOS 3.x):
 
 1. **Standalone Linux x64 Edition (Recommended for Steam Deck)** — self-contained offline desktop application that launches directly in Steam Gaming Mode as a Non-Steam Game with native built-in controller detection, automatic controller-only audio, dedicated save storage, and supplied Steam library artwork.
 2. **Browser Edition** — runs directly from [https://libertaine.github.io/mini-drifters/](https://libertaine.github.io/mini-drifters/) in a desktop browser with no download required (requires an internet connection; Chromium-based Flatpak browsers on SteamOS require a one-time user permission override for controller discovery).
@@ -36,33 +36,33 @@ No administrator (`sudo`) password, no SteamOS read-only modifications, no Chrom
 
 ### 1. Download and verify checksum
 
-Download both files from the [Mini Drifters v0.12.0 GitHub Release](https://github.com/libertaine/mini-drifters/releases) (or transfer them via USB drive to `~/Downloads` in Steam Deck **Desktop Mode**):
+Download both files from the [Mini Drifters v0.13.0 GitHub Release](https://github.com/libertaine/mini-drifters/releases) (or transfer them via USB drive to `~/Downloads` in Steam Deck **Desktop Mode**):
 
-- `mini-drifters-v0.12.0-linux-x64.tar.gz`
-- `mini-drifters-v0.12.0-linux-x64.tar.gz.sha256`
+- `mini-drifters-v0.13.0-linux-x64.tar.gz`
+- `mini-drifters-v0.13.0-linux-x64.tar.gz.sha256`
 
 To verify the archive integrity in **Konsole**:
 
 ```bash
 cd ~/Downloads
-sha256sum -c mini-drifters-v0.12.0-linux-x64.tar.gz.sha256
+sha256sum -c mini-drifters-v0.13.0-linux-x64.tar.gz.sha256
 ```
 
 Expected output:
 
 ```text
-mini-drifters-v0.12.0-linux-x64.tar.gz: OK
+mini-drifters-v0.13.0-linux-x64.tar.gz: OK
 ```
 
 ### 2. Extract and install
 
 Extract the archive to a Linux folder in your home directory (avoid extracting directly onto a FAT32/exFAT USB stick, which strips Linux executable permissions):
 
-- **GUI (Dolphin):** Right-click `mini-drifters-v0.12.0-linux-x64.tar.gz` → **Extract** → **Extract archive here, autodetect subfolder**. Open the extracted folder, right-click **`install.sh`**, and choose **Run in Konsole**.
+- **GUI (Dolphin):** Right-click `mini-drifters-v0.13.0-linux-x64.tar.gz` → **Extract** → **Extract archive here, autodetect subfolder**. Open the extracted folder, right-click **`install.sh`**, and choose **Run in Konsole**.
 - **Or 2-line Konsole:**
   ```bash
-  tar -xzf ~/Downloads/mini-drifters-v0.12.0-linux-x64.tar.gz -C ~/Downloads
-  ~/Downloads/mini-drifters-v0.12.0-linux-x64/install.sh
+  tar -xzf ~/Downloads/mini-drifters-v0.13.0-linux-x64.tar.gz -C ~/Downloads
+  ~/Downloads/mini-drifters-v0.13.0-linux-x64/install.sh
   ```
 
 What `install.sh` does:
@@ -122,7 +122,7 @@ Because `install.sh` keeps the application path (`~/Applications/MiniDrifters/mi
 
 | Control | Driving | Menus |
 |---|---|---|
-| **Left stick** | Proportional steering | — |
+| **Left stick** | Proportional steering | Navigate like the D-pad |
 | **R2** | Analog acceleration | — |
 | **L2** | Analog brake, then reverse | — |
 | **A** | Handbrake | Confirm / Select |
@@ -131,16 +131,16 @@ Because `install.sh` keeps the application path (`~/Applications/MiniDrifters/mi
 | **Y** | Next radio station | — |
 | **Menu (≡)** | Pause | Resume from Pause |
 | **D-pad** | — | Navigate menus, change cars/tracks/handling/Options |
-| **Steam button → Exit Game** | Exit cleanly (flushes saves) | Exit cleanly (flushes saves) |
+| **Steam button → Exit Game** | Request exit | Request exit |
 
-Mini Drifters v0.12.0 has no Exit Game option in its own menus. In Gaming Mode, exit with **Steam button → Exit Game**; in Desktop Mode, use **Ctrl+Q** or **Alt+F4**. A controller-accessible Exit Game option is planned for v0.13.0.
+Choose **Exit Game** from Title or Pause. Cancel starts selected. Press **B** to return or move to Exit Game and press **A** to confirm. Unfinished runs end. Continuing a saved Tour after leaving a moving round costs a restart or a DNF if none remain. Forced termination can lose pending writes.
 
 ### 8. Offline operation, save data, upgrades & removal
 
 - **Offline operation:** All 81 gameplay modules, audio loops, tire foley, Busted announcer voice, and radio tracks are bundled inside the application. External network requests are blocked by a default-deny firewall, and Umami web analytics is completely inactive. Mini Drifters launches and plays in **Airplane Mode**.
 - **Application files:** `~/Applications/MiniDrifters` (or your custom `--dir` folder).
 - **Save data location:** **`~/.config/mini-drifters`** (`$XDG_CONFIG_HOME/mini-drifters`), completely separate from the application folder and from Chrome/Firefox browser profiles. Saves created with the DECK-R2 standalone prototype remain directly compatible with zero migration.
-- **Upgrading to a newer release:** Download and extract the newer `.tar.gz`, close Mini Drifters if running, and run `./install.sh`. Upgrades replace the application folder (`~/Applications/MiniDrifters`) with the newly verified release — **do not store personal files inside `~/Applications/MiniDrifters`**. Your persistent saves in `~/.config/mini-drifters`, your Steam Non-Steam shortcut, your controller layout, and your Steam library artwork remain intact. *(Mini Drifters does not run a background auto-updater.)*
+- **Upgrading from v0.12.0:** Download and extract the newer `.tar.gz`, close Mini Drifters if running, and run `./install.sh`. Upgrades replace the application folder (`~/Applications/MiniDrifters`) with the newly verified release — **do not store personal files inside `~/Applications/MiniDrifters`**. Your persistent saves in `~/.config/mini-drifters`, your Steam Non-Steam shortcut, your controller layout, and your Steam library artwork remain intact. *(Mini Drifters does not run a background auto-updater.)*
 - **Exporting / importing saves (backup or browser migration):**
   ```bash
   # Export standalone saves to a JSON backup (use "$HOME/..." — bash does not expand ~ after =)
@@ -171,7 +171,7 @@ Mini Drifters v0.12.0 has no Exit Game option in its own menus. In Gaming Mode, 
     ];
     copy(JSON.stringify({
       format: 'mini-drifters-saves-v1',
-      gameVersion: '0.12.0',
+      gameVersion: '0.13.0',
       origin: location.origin,
       exportedAt: new Date().toISOString(),
       keys: Object.fromEntries(allow.map((k) => [k, localStorage.getItem(k)]).filter(([, v]) => v !== null)),
@@ -200,8 +200,8 @@ Mini Drifters v0.12.0 has no Exit Game option in its own menus. In Gaming Mode, 
 ### 9. Suspend & resume behavior
 
 The standalone wrapper hooks Electron's `powerMonitor` (`suspend`, `lock-screen`, `resume`, and `unlock-screen` events) alongside Mini Drifters' `blur`/`visibilitychange`/`focus` handlers:
-- Before sleep or screen lock, pending `localStorage` writes are flushed to disk and the game window is notified to pause any active run and silence Web Audio cleanly.
-- On wake or unlock, window focus is restored and an idempotent renderer focus notification re-arms controller polling and neutral gating even on focus-preserving hosts (such as Steam Gaming Mode), while keeping the game **paused** so held buttons cannot cause unintended motion. Mini Drifters' fixed simulation timestep clamps large frame gaps cleanly, and the player explicitly resumes with the controller (Menu or B) after returning controls to neutral.
+- Before sleep or screen lock, the game requests a storage flush and the game window is notified to pause any active run and silence Web Audio cleanly.
+- On wake or unlock, window focus is restored and an idempotent renderer focus notification re-arms controller polling and neutral gating even on focus-preserving hosts (such as Steam Gaming Mode), while keeping the game **paused** so held buttons cannot cause unintended motion. Standalone play discards frame gaps of at least 1.5 seconds and pauses active runs, and the player explicitly resumes with the controller (Menu or B) after returning controls to neutral.
 - *Hardware verification note:* Physical Steam Deck sleep/wake recovery and PipeWire audio wake are verified during physical hardware acceptance (see `OWNER-TEST.md`), because desktop automated checks cannot simulate SteamOS APU sleep cycles.
 
 ### 10. Troubleshooting (Standalone)
@@ -209,7 +209,7 @@ The standalone wrapper hooks Electron's `powerMonitor` (`suspend`, `lock-screen`
 | Symptom | Cause & Resolution |
 |---|---|
 | **App fails to start from Gaming Mode** | Switch to Desktop Mode, open Konsole, and run `~/Applications/MiniDrifters/mini-drifters` to read the exact message. Check `--verify-assets` for incomplete extraction. **Do not add `--no-sandbox`**; report any sandbox or shared-library message so it can be diagnosed cleanly. |
-| **Exits immediately on Ubuntu 24.04 LTS or later (exit code `133`, a `FATAL` `setuid_sandbox_host` message)** | Ubuntu 24.04 and later may restrict unprivileged user namespaces through AppArmor (`kernel.apparmor_restrict_unprivileged_userns = 1`). That blocks the namespaces the Chromium sandbox needs, and Mini Drifters will not start without its sandbox. This is a known v0.12.0 limitation on stock Ubuntu, reproduced on the project owner's Ubuntu 26.04.1 laptop, not a damaged download. Play the [browser edition](https://libertaine.github.io/mini-drifters/) on that computer. **Do not add `--no-sandbox`** (the launcher rejects it). Weakening system-wide security settings, such as turning off the AppArmor restriction, is not recommended. |
+| **Exits immediately on Ubuntu 24.04 LTS or later (exit code `133`, a `FATAL` `setuid_sandbox_host` message)** | Ubuntu 24.04 and later may restrict unprivileged user namespaces through AppArmor (`kernel.apparmor_restrict_unprivileged_userns = 1`). That blocks the namespaces the Chromium sandbox needs, and Mini Drifters will not start without its sandbox. This is a known limitation on stock Ubuntu, reproduced on the project owner's Ubuntu 26.04.1 laptop, not a damaged download. Play the [browser edition](https://libertaine.github.io/mini-drifters/) on that computer. **Do not add `--no-sandbox`** (the launcher rejects it). Weakening system-wide security settings, such as turning off the AppArmor restriction, is not recommended. |
 | **Permission denied running `install.sh` or `mini-drifters`** | The archive was extracted on a FAT32/exFAT drive (USB/SD) or with a tool that stripped POSIX `+x` bits. Re-extract inside `~/Downloads` on the internal Linux filesystem (`ext4`). |
 | **Controller not responding in Gaming Mode** | Open the shortcut's **Controller** settings in Gaming Mode and ensure the layout is **Gamepad with Joystick Trackpad** (or **Gamepad**), not a mouse/keyboard web-browsing layout. Press a button and release all sticks/triggers to neutral until **Controller ready** appears. |
 | **Multiple controllers connected (docked)** | Mini Drifters locks onto the first eligible standard-mapped controller and ignores additional controllers while it remains connected. Disconnect unused pads or keep the preferred pad in slot 0. |
@@ -217,17 +217,17 @@ The standalone wrapper hooks Electron's `powerMonitor` (`suspend`, `lock-screen`
 
 ---
 
-### 11. Camera and controller presentation (v0.13.0 candidate, unreleased)
+### 11. Camera and controller presentation
 
-The CTRL-R2 integration branch (not released) adds Options › Camera & Display and
+Open Options › Camera & Display and
 Options › Controls & Interface. The standalone app recognises a Steam Deck from its
 hardware identity (`/sys/class/dmi/id`, Valve Jupiter or Galileo) and then defaults to
 the **Look-Ahead** camera and **Native Console** prompts; any choice made in Options
 wins, and docking changes nothing. The browser edition cannot identify a Steam Deck, so
 it starts from the Desktop defaults (Dynamic camera); choose **Handheld** under
-Presentation profile to get the Steam Deck defaults. This candidate has not been tested
-on Steam Deck hardware yet. See
-[research/v0.13.0-ctrl-r2/PLATFORM_PROFILE_CONTRACT.md](../research/v0.13.0-ctrl-r2/PLATFORM_PROFILE_CONTRACT.md).
+Presentation profile to get the Steam Deck defaults. Automatic uses the detected profile. You can also choose Desktop or Handheld manually.
+Explicit style and camera choices persist locally and override profile defaults.
+[Release notes](RELEASE-v0.13.0.md) describe all five cameras and three controller presentations.
 
 ## Part 2 — Browser Edition on Steam Deck
 

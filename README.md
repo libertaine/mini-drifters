@@ -1,23 +1,23 @@
 # Mini Drifters
 
-![Mini Drifters title screen](docs/media/title_screen.png)
+![Mini Drifters title screen from v0.11.0](docs/media/title_screen.png)
 
 **Four drift cars. Zero good ideas.**
 
 A small top-down arcade drifting game for the browser and Linux / Steam Deck. Pick one of four distinct drift cars in the Garage, throw it sideways with the handbrake or throttle, keep the slide alive, and earn points for the trouble.
 
-![Animated Mini Drifters multi-vehicle gameplay preview](docs/media/mini_drifter1.gif)
+![Earlier multi-vehicle gameplay preview](docs/media/mini_drifter1.gif)
 
 ## Play or Download
 
 Choose whichever edition fits your device — both run the exact same gameplay codebase:
 
 - **[▶ Play in Browser](https://libertaine.github.io/mini-drifters/)** — Desktop **Chromium** or **Firefox** with a keyboard or standard-mapped controller. Nothing to install and no account to create. *(Requires an internet connection; see [Steam Deck browser setup](docs/STEAM_DECK.md#part-2--browser-edition-on-steam-deck) if playing in Chrome on Steam Deck.)*
-- **[⬇ Download Standalone Linux Edition (Steam Deck & Linux x64)](https://github.com/libertaine/mini-drifters/releases)** — Self-contained offline `.tar.gz` edition (`mini-drifters-v0.12.0-linux-x64.tar.gz`) for **Steam Deck (SteamOS 3.x)**, the primary supported standalone platform. Other Linux x64 desktops can use the same package if their security policy allows it. Ubuntu 24.04 and later may restrict the namespace access Electron needs, and the standalone edition did not start on the project owner's stock Ubuntu 26.04.1 laptop (see [Known limitations](#known-limitations)). Launches directly in Steam Gaming Mode as a Non-Steam Game with native built-in controller support, offline Airplane Mode play, dedicated save storage, and supplied Steam library artwork. See [docs/STEAM_DECK.md](docs/STEAM_DECK.md) for installation, Steam artwork assignment, upgrades and troubleshooting.
+- **[⬇ Download Standalone Linux Edition (Steam Deck & Linux x64)](https://github.com/libertaine/mini-drifters/releases)** — Self-contained offline `.tar.gz` edition (`mini-drifters-v0.13.0-linux-x64.tar.gz`) for **Steam Deck (SteamOS 3.x)**, the primary supported standalone platform. Other Linux x64 desktops can use the same package if their security policy allows it. Ubuntu 24.04 and later may restrict the namespace access Electron needs, and the standalone edition did not start on the project owner's stock Ubuntu 26.04.1 laptop (see [Known limitations](#known-limitations)). Launches directly in Steam Gaming Mode as a Non-Steam Game with native built-in controller support, offline Airplane Mode play, dedicated save storage, and supplied Steam library artwork. See [docs/STEAM_DECK.md](docs/STEAM_DECK.md) for installation, Steam artwork assignment, upgrades and troubleshooting.
 
 *(Steam Deck compatibility is documented and owner-tested by the project. The standalone edition is a manually installed non-Steam game: it is not listed on the Steam Store, not Valve Steam Deck Verified, and implies no Valve endorsement. Standalone packaging is Linux x64 only — Windows and macOS players use the browser edition.)*
 
-**Current version: v0.12.0.** Full version history is in [CHANGELOG.md](CHANGELOG.md) and under [Releases](#releases).
+**Current version: v0.13.0.** Full version history is in [CHANGELOG.md](CHANGELOG.md) and under [Releases](#releases).
 
 ## What's in it
 
@@ -199,13 +199,25 @@ The **Sound** button under the score is the master switch for all sound, and rem
 
 **Options** has the radio station, music volume and sound effects volume, all remembered between visits. The radio is off by default. Its three stations, Garage Rock, Synth FM and Redline Radio, play [provisional built-in music](docs/RADIO.md) that may be replaced later. N changes station while you drive. Some browsers need one click or key press before they play any sound.
 
+### Camera and controller options
+
+Choose Classic, Moderate, Close, Dynamic or Look-Ahead in **Options → Camera & Display**.
+Automatic uses Handheld on a recognized standalone Steam Deck (Look-Ahead) and Desktop elsewhere (Dynamic).
+You can select either profile manually. Both start with Native Console prompts.
+Try Adaptive Arcade for coaching that fades with practice or Minimalist for compact prompts.
+Explicit choices persist locally and take priority over the profile. Existing saves stay compatible.
+
+In standalone play, **Exit Game** on Title or Pause opens a confirmation with Cancel selected.
+After suspend, release the controls and resume deliberately. See [the release notes](docs/RELEASE-v0.13.0.md)
+for upgrades and Circuit Tour restart rules.
+
 ### Controller
 
 Standard-mapped Xbox-style controllers are the initial target. PlayStation controllers can work through the browser's standard mapping. Press a button with the page focused, then release all controls before using it. Compatibility depends on the browser, operating system and controller.
 
 | Controller | Action |
 |---|---|
-| Left stick | Analog steering |
+| Left stick | Analog steering and D-pad menu navigation |
 | RT / LT | Analog accelerator / Brake, then reverse |
 | A | Handbrake while driving; Confirm in menus |
 | B | Back or close; resume from Pause; return to Environments from Getaway |
@@ -237,6 +249,7 @@ npm test
 
 | Version | Highlights |
 |---|---|
+| [v0.13.0](docs/RELEASE-v0.13.0.md) | Controller navigation and guidance, five cameras, presentation profiles and standalone Exit Game |
 | [v0.12.0](docs/RELEASE-v0.12.0.md) | **Standalone Linux & Steam Deck Edition:** offline Linux x64 `.tar.gz` distribution (`Electron 45.6.1`) using the single canonical gameplay codebase, Gaming Mode launch, native Steam Deck controller & audio unlock, supplied Steam library artwork, safe `./install.sh` upgrade & save-preserving `./uninstall.sh`, and documented Steam Deck browser & standalone guides |
 | [v0.11.0](docs/RELEASE-v0.11.0.md) | **Four Drift Cars. Zero Good Ideas.** Four playable vehicles (Muscle, Roadster, Street, Sport), Production Garage, distinct engine audio, Sport Power Extended Recovery, vehicle-specific records and reference ghosts, multi-vehicle Circuit Tour with independent saves, and calibrated Gymkhana medals and Getaway pursuits |
 | [v0.10.0](https://github.com/libertaine/mini-drifters/releases/tag/v0.10.0) | Reliability release: more dependable Circuit Tour saves, impact and result feedback, paused and reduced-motion presentation, clearer Tour menus, and a supported qualification command |
@@ -288,7 +301,6 @@ Full notes for published versions are on the [Releases page](https://github.com/
 
 - **Desktop browsers & Linux x64 standalone:** The browser edition targets desktop Chromium and Firefox (tested at 1024×600 through 1920×1080) with a keyboard or standard-mapped controller. The standalone offline edition's primary supported platform is Steam Deck (SteamOS 3.x); other Linux x64 desktops depend on their security policy and runtime libraries, and no Windows or macOS standalone binaries are published. There are no touch controls.
 - **Ubuntu 24.04 and later (standalone):** Ubuntu's AppArmor policy may restrict the unprivileged user namespaces that Electron's sandbox needs. Where it does, the standalone app refuses to start (exit code `133`) rather than run without its sandbox; this happened on the project owner's stock Ubuntu 26.04.1 laptop. Use the browser edition on those computers. Don't pass `--no-sandbox`, and weakening system-wide security settings is not recommended. See [Steam Deck & Linux troubleshooting](docs/STEAM_DECK.md#10-troubleshooting-standalone).
-- **No in-game Exit option (standalone):** Exit with **Steam button → Exit Game** in Gaming Mode, or **Ctrl+Q** / **Alt+F4** in Desktop Mode. An in-game Exit Game option is planned for v0.13.0.
 - **Steam library artwork & manual updates (standalone):** Steam does not automatically import `.desktop` icons or library covers for Non-Steam games; assign the supplied artwork in `artwork/` once in Desktop Mode (preserved across `./install.sh` upgrades). There is no background auto-updater.
 - **Local-only browser storage & concurrency:** Vehicle choice, records, ghosts and Circuit Tours stay in this browser's `localStorage` with no sync and no in-game reset. `localStorage` lacks cross-process atomic compare-and-swap, so simultaneous same-millisecond writes to the same key remain a browser platform limitation (sequential multi-tab conflicts and stale snapshots are guarded).
 - **Shared non-Muscle record keys:** Roadster, Street and Sport share storage keys for circuit records, Gymkhana, Getaway Showmanship and Getaway Driver counts (isolated from Muscle; Circuit Tour and reference ghosts use separate per-vehicle keys).

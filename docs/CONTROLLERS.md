@@ -16,7 +16,7 @@ Unmapped devices, wheels and unusual adapters are not supported.
 
 | Control | Driving | Menus |
 |---|---|---|
-| Left stick X | Proportional steering | — |
+| Left stick | Proportional steering on X | Navigate like the D-pad |
 | RT | Proportional accelerator | — |
 | LT | Proportional brake, then reverse | — |
 | A (bottom face button) | Handbrake | Confirm |
@@ -31,16 +31,18 @@ Restart, Return to Title, lesson Skip, Resume and Sound are reachable through me
 focus. The five tutorial concepts still require real movement, slides, countersteering
 and banked points. Controller-specific tutorial wording follows the driving device.
 
-## Controller presentation (v0.13.0 candidate, unreleased)
+## Controller presentation
 
-The CTRL-R2 integration branch adds a **Controller presentation** setting in Options
-(Native Console by default, Adaptive Arcade, Minimalist) and a left-stick menu path
-merged into the D-pad navigation above. Every style uses the mapping in the table
+Choose **Controller presentation** in Options → Controls & Interface
+(Native Console by default, Adaptive Arcade, Minimalist). Every style uses the mapping in the table
 unchanged: styles change prompts, focus and guidance only, and never remap, vibrate or
 inject input. The active device (controller, keyboard or mouse) switches only on
-deliberate input, never on drift, resting triggers or connection alone. See
-[research/v0.13.0-ctrl-r2/CONTROLLER_INTEGRATION.md](../research/v0.13.0-ctrl-r2/CONTROLLER_INTEGRATION.md).
-This is not part of any published release yet.
+deliberate input, never on drift, resting triggers or connection alone. Open Controls from Pause or Options for a reference.
+
+In standalone play, select Exit Game on Title or Pause. A opens the confirmation
+with Cancel selected. Press B to return, or move to Exit Game and confirm with A.
+Return to neutral between presses and after wake. See [the release notes](RELEASE-v0.13.0.md)
+for cameras, profiles and Circuit Tour exit rules.
 
 ## Input and safety policy
 

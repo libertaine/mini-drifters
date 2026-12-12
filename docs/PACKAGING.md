@@ -6,7 +6,7 @@ This document describes the architecture, build pipeline, CI safeguards, Electro
 
 ## 1. Architecture Overview
 
-Mini Drifters maintains **one canonical gameplay codebase** (`index.html`, `style.css`, `src/*.js`, `radio/`, and the published subset of `audio-lab/assets/` — `81` files totaling `~4.00 MiB`). The browser edition (GitHub Pages) and the standalone Linux x64 edition serve the **exact same canonical files**, verified by file inventory (`publishedSiteFiles()` in `test/support/local-server.mjs`) and per-file SHA-256 hashes.
+Mini Drifters maintains **one canonical gameplay codebase** (`index.html`, `style.css`, `src/*.js`, `radio/`, and the published subset of `audio-lab/assets/` — `90` files totaling `~4.16 MiB`). The browser edition (GitHub Pages) and the standalone Linux x64 edition serve the **exact same canonical files**, verified by file inventory (`publishedSiteFiles()` in `test/support/local-server.mjs`) and per-file SHA-256 hashes.
 
 The standalone edition uses a zero-npm-dependency **portable Electron Linux x64 (`.tar.gz`)** wrapper under `desktop/`:
 
@@ -15,6 +15,7 @@ desktop/
 ├── package.json                  # Standalone metadata (version matches root package.json; zero deps)
 ├── electron-runtime.json         # Pinned Electron/Chromium/Node versions, URLs, SHA-256s, branch EOL
 ├── main.cjs                      # Hardened Electron main process
+├── preload.cjs                   # Sandboxed gameplay quit operation
 ├── policy.cjs                    # Pure zero-Electron security, protocol, input, manifest, save & tar policy
 ├── THIRD-PARTY-LICENSES.md       # Complete runtime + game + audio license inventory
 ├── assets/
@@ -33,11 +34,11 @@ desktop/
 
 ### Packaging-specific differences from the Browser Edition
 
-All differences between the browser edition and standalone edition live strictly inside `desktop/` (zero gameplay forks):
+Both editions share gameplay files. The standalone wrapper supplies the quit capability and platform hint.
 
 | Area | Browser Edition (GitHub Pages) | Standalone Edition (`desktop/`) | Tested By |
 |---|---|---|---|
-| **Origin & transport** | `https://libertaine.github.io/mini-drifters/` over HTTPS | `app://mini-drifters/` privileged custom protocol serving the exact 81 allowlisted local files | `test/desktop-wrapper.test.mjs`, `test/standalone-electron-qualify.mjs` |
+| **Origin & transport** | `https://libertaine.github.io/mini-drifters/` over HTTPS | `app://mini-drifters/` privileged custom protocol serving the exact 90 allowlisted local files | `test/desktop-wrapper.test.mjs`, `test/standalone-electron-qualify.mjs` |
 | **Network policy** | Browser default; Umami loads on `libertaine.github.io` unless `?analytics=off` or DNT | Default-deny `webRequest.onBeforeRequest` firewall + CSP `default-src 'none'` + disabled Electron/Chromium background services (spellcheck/dictionary downloads, component updates, domain reliability, sync, crash uploads, autofill/media-router); Umami never activates | `test/desktop-wrapper.test.mjs`, `test/standalone-electron-qualify.mjs` |
 | **Audio autoplay** | Browser gesture policy (may require touch/click on controller-only start) | `autoplay-policy=no-user-gesture-required` unlocks Web Audio on pure gamepad start | `test/standalone-electron-qualify.mjs` |
 | **Window & shortcuts** | Host browser window, tabs, zoom and browser shortcuts | Frameless fullscreen by default, no menu bar, visual zoom locked `1:1`, browser shortcuts (`F5`, `Ctrl+R/W/T/+/-`, `Alt+Left`, `F12`) blocked; `F11`/`Alt+Enter` fullscreen, `Alt+F4`/`Ctrl+Q` quit | `test/desktop-wrapper.test.mjs`, `test/standalone-electron-qualify.mjs` |
@@ -68,7 +69,7 @@ npm test
 npm run package:linux-x64
 
 # 3. Verify the built Linux archive (checksum, tar security, spaces-in-path, install/upgrade/uninstall)
-bash desktop/scripts/verify-linux-package.sh dist/standalone/mini-drifters-v0.12.0-linux-x64.tar.gz
+bash desktop/scripts/verify-linux-package.sh dist/standalone/mini-drifters-v0.13.0-linux-x64.tar.gz
 
 # 4. Optional (Windows dev host): build both Linux x64 candidate and local Windows Electron harness
 node desktop/scripts/build-linux-x64.mjs --target=all
@@ -80,15 +81,15 @@ PLAYWRIGHT_PATH=/path/to/playwright/index.mjs npm run package:artwork
 
 ### Build outputs (`dist/standalone/`, git-ignored)
 
-- `mini-drifters-v0.12.0-linux-x64.tar.gz` — portable Linux x64 archive
-- `mini-drifters-v0.12.0-linux-x64.tar.gz.sha256` — SHA-256 checksum file (`sha256sum -c` compatible)
-- `mini-drifters-v0.12.0-linux-x64.manifest.json` — machine-readable build and runtime asset manifest (source commit, Electron/Chromium/Node versions, upstream zip SHA-256, compressed/unpacked sizes, artwork hashes, and all 81 canonical game file hashes)
+- `mini-drifters-v0.13.0-linux-x64.tar.gz` — portable Linux x64 archive
+- `mini-drifters-v0.13.0-linux-x64.tar.gz.sha256` — SHA-256 checksum file (`sha256sum -c` compatible)
+- `mini-drifters-v0.13.0-linux-x64.manifest.json` — machine-readable build and runtime asset manifest (source commit, Electron/Chromium/Node versions, upstream zip SHA-256, compressed/unpacked sizes, artwork hashes, and all 90 canonical game file hashes)
 
 ### Repeatable vs. Byte-for-Byte Reproducible Builds
 
 The build pipeline produces **repeatable builds**:
 - The upstream Electron binary is pinned by exact version and verified against its trusted `SHASUMS256.txt` hash in `desktop/electron-runtime.json`.
-- All 81 gameplay assets are normalized to canonical LF and verified by SHA-256 against the GitHub Pages inventory.
+- All 90 gameplay assets are normalized to canonical LF and verified by SHA-256 against the GitHub Pages inventory.
 - `tar` sorts members lexicographically (`--sort=name`) with normalized ownership (`--owner=0 --group=0 --numeric-owner`).
 
 However, because `tar` file modification times, `gzip` header timestamps, and `builtAt` in `manifest.json` reflect the build time, two builds performed at different timestamps are **not claimed to be byte-for-byte identical `.tar.gz` archives**.
@@ -113,7 +114,7 @@ However, because `tar` file modification times, `gzip` header timestamps, and `b
 
 ## 4. Electron Security & Maintenance Policy
 
-### Selected Production Runtime (`v0.12.0`)
+### Selected Production Runtime (`v0.13.0`)
 
 - **Electron:** `v45.6.1` (MIT License; published `2026-12-03`; stabilization branch `45-x-y`)
 - **Bundled Chromium:** `156.0.8078.129` (matches the Chromium 156 family qualified in Playwright CI)
@@ -128,7 +129,7 @@ However, because `tar` file modification times, `gzip` header timestamps, and `b
 | Node.js isolation | `contextIsolation: true`, `nodeIntegration: false`, `nodeIntegrationInWorker: false`, `nodeIntegrationInSubFrames: false` |
 | Preload / IPC surface | The sandboxed gameplay preload exposes only `requestExit()`. The single handler requires the current gameplay window and its exact main-frame entry URL. Save-transfer windows have no preload. |
 | External navigation & popups | `app.on('web-contents-created')` enforces `setWindowOpenHandler` → `deny`, `will-attach-webview` → cancel, `will-navigate` & `will-redirect` restricted to `app://mini-drifters/` and `/index.html` |
-| Local protocol containment & integrity | Exact 81-file allowlist, `GET`/`HEAD` only, raw dot-segment & encoded traversal rejection before URL normalization, component-wise `lstat` + `realpath` containment rejecting intermediate and leaf symlinks, startup + per-request SHA-256 verification against validated `manifest.json` |
+| Local protocol containment & integrity | Exact 90-file allowlist, `GET`/`HEAD` only, raw dot-segment & encoded traversal rejection before URL normalization, component-wise `lstat` + `realpath` containment rejecting intermediate and leaf symlinks, startup + per-request SHA-256 verification against validated `manifest.json` |
 | Offline network isolation | Default-deny `webRequest.onBeforeRequest` cancels every non-`app://mini-drifters/` URL, `spellcheck: false`, `setSpellCheckerEnabled(false)`, `setSpellCheckerLanguages([])`, `--disable-background-networking`, `--disable-component-update`, `--disable-domain-reliability`, `--disable-sync`, `--disable-breakpad`, `--no-pings`, and disabled Autofill/MediaRouter/OptimizationHints/Translate/SpellCheck features; no `shell.openExternal` |
 | Analytics | `src/analytics-tracker.js` returns `null` outside `https://libertaine.github.io/mini-drifters/`; blocked additionally by CSP and firewall |
 | Transactional save import & export | Profile lock + lockfile serialization (refusing active, malformed, symlinked, and inaccessible locks without deleting them), strict RFC 8259 parser rejecting duplicate keys and prototype keys at all depths, full semantic schema validation for all 23 allowlisted keys, 16 MiB bundle / 6 MiB key limits, non-destructive conflict refusal (`exit 2`) unless `--overwrite`, write-ahead rollback journal (validated strictly as a plain object with allowlisted entries; preserved on invalid recovery) + synchronous rollback on quota/write failure, atomic temp+fsync+rename export |

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Automated end-to-end standalone qualification for Mini Drifters v0.12.0.
+// Automated end-to-end standalone qualification for Mini Drifters v0.13.0.
 //
 // Exercises the Windows Electron v45.6.1 qualification harness built from the
 // exact same desktop/main.cjs, desktop/policy.cjs, manifest.json, icons and
@@ -258,7 +258,7 @@ try {
   const electronPid = app1.process().pid;
   await page.waitForTimeout(400);
   const titleMem = measureWinProcessTreeMemoryMB(electronPid);
-  await page.screenshot({ path: join(EVIDENCE_DIR, 'standalone-v0.12.0-1280x800-title.png') });
+  await page.screenshot({ path: join(EVIDENCE_DIR, 'standalone-v0.13.0-1280x800-title.png') });
 
   // 4. Default-deny network firewall, traversal defense, external navigation & popup denial
   const netBlocked = await page.evaluate(async (appOrigin) => {
@@ -430,7 +430,7 @@ try {
 
   const drivingMem = measureWinProcessTreeMemoryMB(electronPid);
   const electronPacing = await measureFramePacing(page, 150);
-  await page.screenshot({ path: join(EVIDENCE_DIR, 'standalone-v0.12.0-1280x800-driving.png') });
+  await page.screenshot({ path: join(EVIDENCE_DIR, 'standalone-v0.13.0-1280x800-driving.png') });
 
   // Disconnecting unused secondary controller while driving with primary pad must NOT interrupt driving
   await page.evaluate(() => {
@@ -759,7 +759,7 @@ try {
     assert.equal(r2Origin.title, 'Mini Drifters v0.11.0');
     await closeTracked(r2App);
 
-    // Boot v0.12.0 production standalone candidate directly on the DECK-R2 profile!
+    // Boot v0.13.0 production standalone candidate directly on the DECK-R2 profile!
     const prodApp = await launchTracked({
       executablePath: ELECTRON_EXE,
       args: ['--windowed', '--size=1280x800', `--user-data-dir=${protoProfile}`],
