@@ -48,7 +48,7 @@
 
 ## `main.js` footprint
 
-`main.js` changed by **+328 / −39 lines**; the research diff was +500 / −31.
+`main.js` changed by **+343 / −36 lines** against `5680bba`; the research diff was +500 / −31.
 
 - **New "Presentation" section (~60 lines):** creates the modality tracker, the guidance store and observer, and the presentation coordinator.
 - **Controller section rewritten in place (~350 lines):** device-aware copy, capture listeners, `applyPresentation`, focus hints, modal delegation, and `pollController` with the menu stick merged into the existing menu navigation.
