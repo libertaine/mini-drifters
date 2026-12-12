@@ -26,12 +26,11 @@ function controlClockAndPad() {
 async function expectExit(app, action, signal = null) {
   const child = app.process();
   const exited = once(child, 'exit', { signal: AbortSignal.timeout(15000) });
-  await action();
+  const [[code, exitSignal]] = await Promise.all([exited, action()]);
   if (signal) {
-    const [code, exitSignal] = await exited;
     assert.ok(code !== 0 || exitSignal, 'forced termination should be observable as abnormal');
   } else {
-    assert.deepEqual(await exited, [0, null]);
+    assert.deepEqual([code, exitSignal], [0, null]);
     assert.ok(app.windows().every((window) => window.isClosed()), 'renderer windows closed');
   }
   assert.throws(() => process.kill(child.pid, 0), { code: 'ESRCH' });
@@ -118,6 +117,10 @@ export async function checkLifecycle({ launchTracked, closeTracked, exe, tempRoo
       await page.waitForFunction(({ width, height }) => innerWidth === width && innerHeight === height,
         { width, height }, { polling: 50 });
       await verifyFit(page, '.title-menu', ['title-exit-game']);
+      await page.locator('#menu .options-open').click();
+      assert.equal(await page.evaluate(() => window.__miniDrifters.audio().muted), true);
+      await verifyFit(page, '#options .sheet', ['options-close']);
+      await page.locator('#options-close').click();
       await page.locator('#title-exit-game').click();
       assert.equal(await focus(page), 'ctrl-confirm-cancel');
       await verifyFit(page, '.ctrl-confirm-sheet', ['ctrl-confirm-cancel', 'ctrl-confirm-accept']);
@@ -148,8 +151,10 @@ export async function checkLifecycle({ launchTracked, closeTracked, exe, tempRoo
   }
   record('exit_layout_and_keyboard_mouse_cancel', { sizes, styles, combinations: styles.length * sizes.length });
 
-  await page.locator('#title-exit-game').focus();
+  await page.locator('#menu .options-open').focus();
   await frames(page);
+  await pad(page, 13);
+  assert.equal(await focus(page), 'title-exit-game', 'Exit Game follows Options in the title action order');
   await hold(page, 0);
   assert.equal(await focus(page), 'ctrl-confirm-cancel');
   await page.evaluate(() => window.__frames(120));
@@ -178,6 +183,7 @@ export async function checkLifecycle({ launchTracked, closeTracked, exe, tempRoo
   await page.keyboard.press('Escape');
   record('exit_held_buttons_and_reconnect', { heldA: true, heldEnter: true, back: true });
 
+  await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].setContentSize(1024, 600));
   // Use real gameplay events for a finished record and ghost before quitting from Title.
   const driver = readFileSync(new URL('./support/drivers.mjs', import.meta.url), 'utf8')
     .replace(/^import .*;\r?$/gm, '').replaceAll('export function', 'function');
@@ -208,6 +214,7 @@ export async function checkLifecycle({ launchTracked, closeTracked, exe, tempRoo
   assert.ok(explicit.includes('close') && explicit.includes('adaptive-arcade'));
   await page.locator('#title-exit-game').click();
   await page.keyboard.press('Tab');
+  await frames(page);
   await expectExit(app, () => hold(page, 0).catch((error) => {
     if (!page.isClosed()) throw error;
   }));
@@ -235,7 +242,12 @@ export async function checkLifecycle({ launchTracked, closeTracked, exe, tempRoo
   await page.waitForFunction(() => window.__miniDrifters.game.paused, null, { polling: 50 });
   const suspendedTick = await page.evaluate(() => window.__miniDrifters.game.ticks);
   await hold(page, 9);
+  await page.evaluate(() => {
+    window.__woke = false;
+    window.addEventListener('focus', () => { window.__woke = true; }, { once: true });
+  });
   await app.evaluate(({ powerMonitor }) => powerMonitor.emit('resume'));
+  await page.waitForFunction(() => window.__woke, null, { polling: 50 });
   await hold(page, 9);
   assert.deepEqual(await page.evaluate(() => [window.__miniDrifters.game.paused, window.__miniDrifters.game.ticks]),
     [true, suspendedTick]);
