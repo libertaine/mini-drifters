@@ -267,7 +267,7 @@ elif [ -z "$MISSING_LIBS" ]; then
     echo "FAIL: Electron runtime verification requires an unprivileged user." >&2
     exit 1
   fi
-  echo "All Linux shared libraries satisfied â€” running native Linux binary checks!"
+  echo "All Linux shared libraries satisfied — running native Linux binary checks!"
   LAUNCHER="$APP_DIR/mini-drifters"
   run_env "$LAUNCHER" --version
   run_env "$LAUNCHER" --help >/dev/null
