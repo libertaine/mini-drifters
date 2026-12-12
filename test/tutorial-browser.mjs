@@ -143,9 +143,12 @@ async function assertNormalRunWorks(page, where) {
   assert.equal(g.runTime, 0, where);
   assert.ok(await visible(page, 'hud'), where);
   assert.ok(await visible(page, 'ghost-status'), `${where}: the ghost note is back`);
-  // The prompt is drawn with the next frame, like the rest of the HUD.
-  await page.waitForSelector('#prompt:not([hidden])');
-  assert.equal(await page.locator('#prompt').textContent(), 'Press ↑ to go. The clock starts when you move.', where);
+  // The start-line instruction is drawn with the next frame, like the rest of the HUD. v0.13.0
+  // CTRL-R2: under the default Native Console presentation the quick-control card replaces the
+  // v0.12.0 "Press ↑ to go" line (accepted CTRL-R0 treatment B) and names the same keys.
+  await page.waitForSelector('#ctrl-grid-reminder:not([hidden])');
+  assert.equal(await page.locator('#prompt').isHidden(), true, `${where}: the card replaces the start-line prompt`);
+  assert.match(await page.locator('#ctrl-grid-reminder').textContent(), /↑\s*Gas.*Steer.*Space\s*Tap Drift/, where);
   await page.keyboard.down('ArrowUp');
   await page.waitForFunction(() => window.__miniDrifters.game.state === 'racing' && window.__miniDrifters.game.car.speed > 3);
   await page.keyboard.up('ArrowUp');
@@ -193,6 +196,10 @@ async function check(name, engine) {
     assert.equal(await focused(page), 'how-to-play');
     await page.keyboard.press('Enter');
     assert.ok(await visible(page, 'help'));
+    // v0.13.0 CTRL-R2: How to Play opens on Try a lesson (accepted CTRL-R0 treatments A/B/C);
+    // Back stays one Shift+Tab away.
+    assert.equal(await focused(page), 'help-try');
+    await page.keyboard.press('Shift+Tab');
     assert.equal(await focused(page), 'help-back');
     await page.keyboard.press('Tab');
     assert.equal(await focused(page), 'help-try');
@@ -264,12 +271,12 @@ async function check(name, engine) {
     await page.keyboard.press('ArrowDown'); // Garage (v0.11.0 R2C)
     await page.keyboard.press('ArrowDown');
     await page.keyboard.press('Enter');
-    assert.equal(await focused(page), 'help-back', 'Back keeps the focus it had');
+    // v0.13.0 CTRL-R2: How to Play opens on Try a lesson (accepted CTRL-R0 treatments A/B/C).
+    assert.equal(await focused(page), 'help-try', 'How to Play opens on Try a lesson');
     await page.keyboard.press('Escape');
     assert.equal(await visible(page, 'help'), false);
     assert.equal(await focused(page), 'how-to-play');
     await page.keyboard.press('Enter');
-    await page.keyboard.press('Tab');
     assert.equal(await focused(page), 'help-try');
     const before = (await game(page)).runId;
     // Held Enter: the first press launches, and the repeats press nothing.

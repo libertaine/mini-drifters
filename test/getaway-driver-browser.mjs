@@ -112,7 +112,9 @@ async function check(name, engine) {
         openDriver: async () => { await page.click('#getaway'); await frames(2); await page.click('#getaway-driver'); await frames(2); },
         start: async () => { await page.click('#gymkhana-start'); await frames(4); },
         raw: () => value((k) => localStorage.getItem(k), KEY),
-        writes: () => value(() => window.__writes.filter((k) => k !== 'mini-drifters-sound')),
+        // v0.13.0 CTRL-R2: run starts also update the bounded controller-guidance record
+        // (mini-drifters-guidance-v1, checked by ctrl-r2 tests), which is not Getaway data.
+        writes: () => value(() => window.__writes.filter((k) => k !== 'mini-drifters-sound' && k !== 'mini-drifters-guidance-v1')),
         results: async () => ({
           title: await text('#gr-title'), driver: await value(() => document.querySelector('#gymkhana-results').dataset.driver),
           color: await value(() => getComputedStyle(document.querySelector('#gr-title')).color),

@@ -53,7 +53,9 @@ const base = `http://127.0.0.1:${server.address().port}/`;
 const SIZES = [[1024, 600], [1280, 720], [1366, 768], [1920, 1080]];
 const GUARD = 560; // a Tour sheet that appears by itself ignores Enter and Space for 500 ms
 const KNOWN_KEYS = new Set([RECORDS_KEY, 'mini-drifters-ghosts-v1', TOUR_STORE_KEY, RESEARCH_TOUR_KEY, 'mini-drifters-sound', 'mini-drifters-handling',
-  'mini-drifters-audio', 'mini-drifters-ghost', 'mini-drifters-radio']);
+  'mini-drifters-audio', 'mini-drifters-ghost', 'mini-drifters-radio',
+  // v0.13.0 CTRL-R2: the bounded controller-guidance progress (seen cues), kept apart from records.
+  'mini-drifters-guidance-v1']);
 const JOKER_HEADLINE = 'Double your championship points in one round. Choose wisely.';
 
 // Sound off, a mocked standard gamepad, and frames only when the test asks for them.
@@ -201,7 +203,11 @@ async function run(engine, name) {
     assert.match(await page.locator('#tour-choice-note').textContent(), /Places score 10-7-5-3-2-1, and the final round counts double for everyone\. 2 restarts for the whole Tour\./);
     // Up and Down walk the stops; Left and Right change the focused choice.
     await key('ArrowDown'); // Back
-    await key('ArrowDown'); // wraps to Length
+    await key('ArrowDown'); // wraps to the vehicle pill
+    // v0.13.0 CTRL-R2: the vehicle pill is a stop at the top of the sheet (accepted CTRL-R0
+    // treatments A/B/C); Enter on it opens the Garage.
+    assert.equal(await focused(), 'tour-vehicle');
+    await key('ArrowDown'); // Length
     assert.equal(await focused(), 'tour-length');
     await key('ArrowRight');
     assert.equal((await tour()).choice.length, 'grand');
@@ -454,6 +460,7 @@ async function run(engine, name) {
     await frames(2);
     assert.match(await page.locator('#tour-continue-text').textContent(), /Joker available\.$/);
     await page.locator('#tour-retire').click();
+    await page.locator('#ctrl-confirm-accept').click(); // v0.13.0 CTRL-R2: Native Console confirms first
     await frames(2);
     const retired = await stored();
     assert.equal(retired.active, null);
@@ -482,6 +489,7 @@ async function run(engine, name) {
     await assertFits('#tour-round', 'intro-final');
     await key('Escape');
     await page.locator('#tour-retire').click();
+    await page.locator('#ctrl-confirm-accept').click(); // v0.13.0 CTRL-R2: Native Console confirms first
     await frames(2);
     step('a saved Tour shows the Joker\'s last chance before the final, and locks it in the final');
 
@@ -495,6 +503,7 @@ async function run(engine, name) {
     assert.equal((await stored()).version, 1, 'damaged data is replaced by the next Tour');
     await key('Escape');
     await page.locator('#tour-retire').click();
+    await page.locator('#ctrl-confirm-accept').click(); // v0.13.0 CTRL-R2: Native Console confirms first
     await frames(2);
     const keys = await page.evaluate(() => Object.keys(localStorage));
     for (const k of keys) assert.ok(KNOWN_KEYS.has(k), `unexpected storage key ${k}`);
@@ -608,6 +617,14 @@ async function persistenceScenarios(browser, { name, step, watch }) {
       continueShown: () => page.locator('#tour-continue').isVisible(),
       continueText: () => page.locator('#tour-continue-text').textContent(),
       focused: () => page.evaluate(() => document.activeElement.id),
+      // v0.13.0 CTRL-R2: Native Console (the default) asks before retiring a Tour, with focus on
+      // Keep Tour (accepted CTRL-R0 treatment B); confirming runs the same retirement as before.
+      retire: async () => {
+        await click('#tour-retire');
+        assert.ok(await page.locator('#ctrl-confirm-modal').isVisible(), 'Retire asks first');
+        assert.equal(await page.evaluate(() => document.activeElement.id), 'ctrl-confirm-cancel', 'focus starts on Keep Tour');
+        await click('#ctrl-confirm-accept');
+      },
       reload: async () => {
         await page.reload();
         await page.waitForFunction(() => window.__miniDrifters, null, { polling: 50 });
@@ -684,8 +701,19 @@ async function persistenceScenarios(browser, { name, step, watch }) {
       if (replacement === null) {
         await page.evaluate(() => { window.__padOn = true; window.__frames(3); });
         await page.evaluate(() => window.__pressPad(0));
+        // v0.13.0 CTRL-R2: the confirm opens on Keep Tour; Right then A retires.
+        assert.equal(await a.focused(), 'ctrl-confirm-cancel');
+        await page.evaluate(() => window.__pressPad(15));
+        assert.equal(await a.focused(), 'ctrl-confirm-accept');
+        await page.evaluate(() => window.__pressPad(0));
         await a.frames(2);
-      } else await a.key('Enter');
+      } else {
+        await a.key('Enter');
+        // v0.13.0 CTRL-R2: the confirm opens on Keep Tour; Right then Enter retires.
+        assert.equal(await a.focused(), 'ctrl-confirm-cancel');
+        await a.key('ArrowRight');
+        await a.key('Enter');
+      }
       assert.match(await a.notice(), description);
       assert.equal(await a.raw(), replacement);
       assert.equal(await a.continueShown(), false);
@@ -695,7 +723,7 @@ async function persistenceScenarios(browser, { name, step, watch }) {
     await b.write(data);
     await a.menu();
     await a.fail('read', true);
-    await a.click('#tour-retire');
+    await a.retire();
     assert.match(await a.notice(), /storage could not be read/);
     assert.deepEqual(await a.stored(), data);
     assert.equal(await a.focused(), 'tour-retire');
@@ -709,7 +737,7 @@ async function persistenceScenarios(browser, { name, step, watch }) {
     await k.click('#tour-round-leave');
     const before = await k.raw();
     await k.fail('write', true);
-    await k.click('#tour-retire');
+    await k.retire();
     const notice = await k.notice();
     assert.doesNotMatch(notice, /kept in your Tour history/, 'no claim of a retirement that was not saved');
     assert.match(notice, /could not be retired/);
@@ -721,7 +749,7 @@ async function persistenceScenarios(browser, { name, step, watch }) {
     await k.menu();
     assert.ok(await k.continueShown());
     await k.fail('write', false);
-    await k.click('#tour-retire');
+    await k.retire();
     assert.match(await k.notice(), /Tour retired\. It is kept in your Tour history\./);
     let s = await k.stored();
     assert.equal(s.active, null);
@@ -912,7 +940,7 @@ async function persistenceScenarios(browser, { name, step, watch }) {
     assert.doesNotMatch(notice, /Tour saved/);
     assert.match(notice, /could not be saved.*cannot be resumed after a reload/);
     assert.ok(await k.continueShown());
-    await k.click('#tour-retire');
+    await k.retire();
     assert.match(await k.notice(), /never saved, so it is not in your Tour history/);
     assert.equal(await k.continueShown(), false);
     assert.equal(await k.raw(), null, 'nothing was written');
@@ -945,7 +973,7 @@ async function persistenceScenarios(browser, { name, step, watch }) {
     assert.equal(s.bests['sprint|club|classic'].finished, 4, 'and counted in the bests once');
     assert.notEqual(s.active.attempt, 'final1');
     await k.key('Escape');
-    await k.click('#tour-retire');
+    await k.retire();
     const after = await k.stored();
     assert.equal(after.bests['sprint|club|classic'].finished, 4);
     assert.equal(after.history.filter((h) => h.code === nearly.code).length, 1);
@@ -1076,7 +1104,7 @@ async function persistenceScenarios(browser, { name, step, watch }) {
     await a.click('#tour-resume');
     assert.equal(await a.raw(), driving, 'stale Continue cannot charge driving from an unseen revision');
     assert.equal((await a.tour()).picker, 'tour');
-    await a.click('#tour-retire');
+    await a.retire();
     const after = await a.stored();
     assert.equal(after.active, null);
     assert.equal(after.history[0].code, JSON.parse(replacement).active.code);
@@ -1199,7 +1227,7 @@ async function persistenceScenarios(browser, { name, step, watch }) {
     assert.deepEqual((await a.tour()).state.results, local.results);
     await a.click('#tour-start');
     assert.equal(await b.raw(), bytes);
-    await a.click('#tour-retire');
+    await a.retire();
     assert.equal(await b.raw(), bytes);
     assert.equal((await a.tour()).state.attempt, saved.attempt);
     assert.equal(await savedView.isVisible(), false);

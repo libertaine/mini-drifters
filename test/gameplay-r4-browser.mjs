@@ -384,6 +384,9 @@ async function runBrowser(engine, name) {
       await tabB.waitForSelector('#tour-menu:not([hidden])');
       // Tab B retires Sport Tour while Tab A still displays the old snapshot
       await tabB.click('#tour-retire');
+      // v0.13.0 CTRL-R2: Native Console (the default) confirms before retiring (accepted CTRL-R0 treatment B).
+      await tabB.waitForSelector('#ctrl-confirm-modal:not([hidden])');
+      await tabB.click('#ctrl-confirm-accept');
       await tabB.waitForFunction(() => document.getElementById('tour-continue').hidden === true);
       // Tab A tries to Continue stale Sport Tour -> gracefully detects change and refuses stale write
       await page.click('#tour-resume');

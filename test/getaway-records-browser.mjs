@@ -279,7 +279,8 @@ async function check(name, engine) {
     assert.equal((await q.menu()).best, better.value.toLocaleString('en-US'));
     for (const [k, v] of Object.entries(OTHERS)) assert.equal(await q.value((key) => localStorage.getItem(key), k), v, `${k} untouched`);
     const keys = await q.value(() => Object.keys(localStorage).sort());
-    assert.deepEqual(keys, [...Object.keys(OTHERS), KEY, 'mini-drifters-handling', 'mini-drifters-sound'].sort(), 'no unexpected key');
+    // v0.13.0 CTRL-R2: mini-drifters-guidance-v1 is the bounded controller-guidance record, written on run starts.
+    assert.deepEqual(keys, [...Object.keys(OTHERS), KEY, 'mini-drifters-guidance-v1', 'mini-drifters-handling', 'mini-drifters-sound'].sort(), 'no unexpected key');
     await restarted.close();
     ok('a browser restart (saved profile, new context) keeps the best; circuit, Gymkhana and ghost keys are byte for byte unchanged');
 

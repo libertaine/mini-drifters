@@ -31,6 +31,17 @@ Restart, Return to Title, lesson Skip, Resume and Sound are reachable through me
 focus. The five tutorial concepts still require real movement, slides, countersteering
 and banked points. Controller-specific tutorial wording follows the driving device.
 
+## Controller presentation (v0.13.0 candidate, unreleased)
+
+The CTRL-R2 integration branch adds a **Controller presentation** setting in Options
+(Native Console by default, Adaptive Arcade, Minimalist) and a left-stick menu path
+merged into the D-pad navigation above. Every style uses the mapping in the table
+unchanged: styles change prompts, focus and guidance only, and never remap, vibrate or
+inject input. The active device (controller, keyboard or mouse) switches only on
+deliberate input, never on drift, resting triggers or connection alone. See
+[research/v0.13.0-ctrl-r2/CONTROLLER_INTEGRATION.md](../research/v0.13.0-ctrl-r2/CONTROLLER_INTEGRATION.md).
+This is not part of any published release yet.
+
 ## Input and safety policy
 
 The existing animation loop polls `navigator.getGamepads()` once per visible frame.

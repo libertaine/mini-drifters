@@ -670,7 +670,9 @@ async function checkBrowser(name, engine) {
       await tap(15); // Power
       await tap(1);  // B -> Title
       await page.waitForSelector('#menu:not([hidden])');
-      assert.equal(await page.locator('#garage-active-chip').textContent(), 'Sport · V');
+      // v0.13.0 CTRL-R2: with a controller in use the keyboard-only "· V" hint is left off the
+      // vehicle chip (accepted CTRL-R0 treatments A/B/C).
+      assert.equal(await page.locator('#garage-active-chip').textContent(), 'Sport');
       while (await page.evaluate(() => document.activeElement?.id) !== 'tracks-open') await tap(12); // D-pad Up -> tracks-open
       await tap(0); // A -> Tracks
       await page.waitForSelector('#tracks-menu:not([hidden])');

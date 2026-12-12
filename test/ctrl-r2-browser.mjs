@@ -524,6 +524,63 @@ async function run(name, engine) {
     assert.equal(await fingerprint(rm), await fingerprint(full), 'reduced motion changes presentation only');
     ok('reduced motion: shorter look-ahead lead, identical simulation');
 
+    // 18. A change of input device rewords the open menu without reading storage (a Tour removed
+    // in another tab stays until the player acts), and a sheet that appears by itself lands a
+    // controller on its first action while keyboard Tab still starts at the top (v0.12.0).
+    const dv = track(await openPage(browser));
+    const countReads = () => dv.value(() => {
+      if (!window.__readsWrapped) {
+        const get = Storage.prototype.getItem;
+        Storage.prototype.getItem = function getItem(k) { window.__reads += 1; return get.call(this, k); };
+        window.__readsWrapped = true;
+      }
+      window.__reads = 0;
+    });
+    const switchToPad = async () => {
+      // Past the 350 ms hold that follows the click, so the push is a deliberate change of device.
+      await dv.value(() => { window.__frames(30); window.__pads = [window.__newPad()]; window.__frames(3); });
+      await dv.value(() => { window.__pads[0].axes[1] = 0.9; window.__frames(2); window.__pads[0].axes[1] = 0; window.__frames(2); });
+    };
+    const switchToKeys = async () => {
+      await dv.value(() => { window.__pads = []; window.__frames(30); });
+      await dv.page.keyboard.press('KeyZ'); // unbound, but a deliberate key (a lone Shift is not)
+      await dv.frames(2);
+    };
+    for (const [opener, sheet, line, keyboardHint] of [
+      ['#tour-open', '#tour-menu', '#tour-handling', / Press H to change it\.$/],
+      ['#gymkhana', '#gymkhana-menu', '#gymkhana-handling', /Press H/],
+    ]) {
+      await dv.page.locator(opener).click();
+      await dv.frames();
+      assert.ok(await dv.page.locator(sheet).isVisible(), `${sheet} opens`);
+      assert.match(await dv.page.locator(line).textContent(), keyboardHint, `${sheet} names H for keyboard`);
+      await countReads();
+      await switchToPad();
+      assert.equal((await dv.presentation()).instructionDevice, 'controller');
+      assert.doesNotMatch(await dv.page.locator(line).textContent(), keyboardHint, `${sheet} rewords for a controller`);
+      await switchToKeys();
+      assert.equal((await dv.presentation()).instructionDevice, 'keyboard');
+      assert.match(await dv.page.locator(line).textContent(), keyboardHint, `${sheet} rewords back for keyboard`);
+      assert.equal(await dv.value(() => window.__reads), 0, `no storage read on a change of device (${sheet})`);
+      await dv.page.keyboard.press('Escape');
+      await dv.frames();
+    }
+    await startTrackWithEnter(dv.page);
+    await dv.frames(3);
+    await dv.page.keyboard.press('KeyP');
+    await dv.frames();
+    assert.ok(await dv.page.locator('#paused').isVisible());
+    assert.equal(await dv.value(() => document.activeElement === document.body), true, 'keyboard: nothing focused on the pause sheet');
+    await dv.page.keyboard.press('Tab');
+    assert.match(await dv.focus(), /options-open/, 'keyboard: Tab starts at the top of the pause sheet');
+    await dv.page.keyboard.press('KeyP');
+    await dv.frames();
+    await dv.value(() => { window.__pads = [window.__newPad()]; window.__frames(3); });
+    await dv.press(9);
+    assert.equal((await dv.value(() => window.__miniDrifters.game.paused)), true, 'Menu pauses');
+    assert.equal(await dv.focus(), 'resume', 'controller: the pause sheet lands on Resume');
+    ok('a change of device rewords the Tour and challenge sheets with no storage read; pause lands a controller on Resume, keyboard Tab starts at the top');
+
     for (const q of pages) {
       assert.deepEqual(q.errors, [], 'no page errors');
       assert.deepEqual(q.external, [], 'no external requests');

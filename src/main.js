@@ -977,6 +977,8 @@ function tourStoreNote({ status, issue, active }, vid = selectedVehicleId) {
   return '';
 }
 
+// What the Tour menu last showed, so a change of device can reword it (rewordTourMenu).
+let tourMenuView = null;
 function showTourMenu() {
   const vid = selectedVehicleId;
   const s = tourSlot(vid);
@@ -984,10 +986,17 @@ function showTourMenu() {
   s.menuSnapshot = loaded.snapshot;
   const notice = [tourNotice, tourUnsavedNote(loaded, vid)].filter(Boolean).join(' ');
   const savedElsewhere = tourPending(vid) && !sameTour(loaded.active, s.saved) ? loaded.active : null;
-  tourUi.renderMenu({ choice: tourChoice, handlingName: selectedHandling().name, handlingId: selectedHandlingId,
+  tourMenuView = { choice: tourChoice, handlingName: selectedHandling().name, handlingId: selectedHandlingId,
     vehicleId: vid, active: tourActive(vid), windowFinal: windowFinal(vid), savedElsewhere,
     otherActives: otherActiveTours(vid),
-    bests: knownTourBests(loaded) ? loaded.bests : null, notice, storeNote: tourStoreNote(loaded, vid), device: instructionDevice });
+    bests: knownTourBests(loaded) ? loaded.bests : null, notice, storeNote: tourStoreNote(loaded, vid), device: instructionDevice };
+  tourUi.renderMenu(tourMenuView);
+}
+
+// A change of device rewords the Tour menu from what it last showed. Reading the Tour's storage
+// again there would settle a Tour removed in another tab before the player has done anything.
+function rewordTourMenu() {
+  if (tourMenuView) tourUi.renderMenu({ ...tourMenuView, device: instructionDevice });
 }
 
 function chooseTour(group, id) {
@@ -1807,8 +1816,9 @@ function clearControllerFocus() {
 function refreshDeviceAwareCopy() {
   syncVehicleBadges();
   if (picker === 'tracks') showTracksHandling();
-  if (challengePicker()) showGymkhanaMenu();
-  if (picker === 'tour') showTourMenu();
+  // Rewording only: a change of device reads no storage.
+  if (challengePicker()) gymkhana.showMenu(selectedHandling(), instructionDevice, selectedVehicle());
+  if (picker === 'tour') rewordTourMenu();
   showRadio(audio.snapshot());
   showGhostOptions();
   syncScreens();
@@ -2198,6 +2208,12 @@ function showGhostStatus() {
 // The sheet that last appeared by itself, so its first action is focused once, not on every refresh.
 let tabAnchor = null;
 
+function startTabAtTop(section) {
+  section.tabIndex = -1;
+  section.focus({ preventScroll: true });
+  section.blur();
+}
+
 // Condensed poster fonts are not installed everywhere. Keep the existing size
 // unless fallback text overflows the available width/height; measure on menu/resize.
 function fitTitle() {
@@ -2297,14 +2313,15 @@ function syncScreens() {
   }
   else if (finished && !tourRoundLive) showResults();
   if (document.activeElement instanceof HTMLElement && state !== 'menu' && !finished && !optionsOpen && !tourScreen) document.activeElement.blur();
-  // A sheet that appears by itself (pause, results, a Tour sheet) starts on its first action.
+  // A sheet that appears by itself (pause, results, a Tour sheet) starts a controller on its
+  // first action. Keyboard and mouse keep v0.12.0: nothing focused, and Tab starts at the top.
   const appeared = optionsOpen ? null : tourScreen ? $(TOUR_SHEETS[tourScreen]) : paused ? $('paused') : finished ? resultsSheet() : null;
   if (appeared !== tabAnchor) {
     tabAnchor = appeared;
     const target = preferredInitialFocus(appeared);
-    if (target && !controllerUi.activeModalSheet()) {
-      if (controllerActive()) controllerFocus(target);
-      else target.focus();
+    if (appeared && !controllerUi.activeModalSheet()) {
+      if (controllerActive() && target) controllerFocus(target);
+      else startTabAtTop(appeared);
     }
   }
   updatePromptContext();
@@ -2487,6 +2504,7 @@ function updatePrompt() {
     // The start-line card says how to go while it shows (controller-ui.js hasStartCard).
     if (controllerUi.hasStartCard()) {
       el.hidden = true;
+      el.dataset.kind = '';
       return;
     }
     text = controllerActive() ? 'Press R2 to go. The clock starts when you move.' : 'Press ↑ to go. The clock starts when you move.';

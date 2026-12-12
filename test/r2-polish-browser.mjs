@@ -239,8 +239,13 @@ async function check(name, engine) {
     assert.ok(circuitCheck.fx.skids <= circuitCheck.fx.skidCapacity);
     ok('Circuit run clears driver HUD state and highlights 25-50° drift sweet spot');
 
-    // No unexpected storage writes occurred during inspection.
-    const writes = await page.evaluate(() => window.__writes.filter((k) => k !== 'mini-drifters-sound'));
+    // No unexpected storage writes occurred during inspection. v0.13.0 CTRL-R2: run starts update
+    // the bounded controller-guidance record (mini-drifters-guidance-v1), at most 4 run starts,
+    // 3 lost combos and 8 skills over a whole history; it is checked separately below.
+    const allWrites = await page.evaluate(() => window.__writes);
+    const guidanceWrites = allWrites.filter((k) => k === 'mini-drifters-guidance-v1').length;
+    assert.ok(guidanceWrites <= 15, `guidance writes stay bounded (${guidanceWrites})`);
+    const writes = allWrites.filter((k) => k !== 'mini-drifters-sound' && k !== 'mini-drifters-guidance-v1');
     assert.deepEqual(writes, [], `no stray storage writes (${writes.join(', ')})`);
     // --- 1f. R2b Tracks & Gymkhana UI polish: live SVG track preview, balanced 2x2 Gymkhana grid,
     //         combo multiplier heat/low-grace states, and tiered medal/new-best racing stripes ---

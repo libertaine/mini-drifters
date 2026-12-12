@@ -217,6 +217,18 @@ The standalone wrapper hooks Electron's `powerMonitor` (`suspend`, `lock-screen`
 
 ---
 
+### 11. Camera and controller presentation (v0.13.0 candidate, unreleased)
+
+The CTRL-R2 integration branch (not released) adds Options › Camera & Display and
+Options › Controls & Interface. The standalone app recognises a Steam Deck from its
+hardware identity (`/sys/class/dmi/id`, Valve Jupiter or Galileo) and then defaults to
+the **Look-Ahead** camera and **Native Console** prompts; any choice made in Options
+wins, and docking changes nothing. The browser edition cannot identify a Steam Deck, so
+it starts from the Desktop defaults (Dynamic camera); choose **Handheld** under
+Presentation profile to get the Steam Deck defaults. This candidate has not been tested
+on Steam Deck hardware yet. See
+[research/v0.13.0-ctrl-r2/PLATFORM_PROFILE_CONTRACT.md](../research/v0.13.0-ctrl-r2/PLATFORM_PROFILE_CONTRACT.md).
+
 ## Part 2 — Browser Edition on Steam Deck
 
 You can also play the published browser edition at **[https://libertaine.github.io/mini-drifters/](https://libertaine.github.io/mini-drifters/)** with a keyboard or standard-mapped controller.

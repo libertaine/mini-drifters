@@ -3,6 +3,23 @@
 All notable changes to Mini Drifters are documented here.
 Detailed release notes for each version also live in [`docs/`](docs/).
 
+## [Unreleased] — v0.13.0 candidate (not published)
+
+Integration of the CTRL-R0/CTRL-R0A controller and camera research (CTRL-R2). Awaiting independent CTRL-R2-V verification and owner evaluation; nothing here is released, and the standalone candidate has not been tested on Steam Deck hardware.
+
+### Player-facing changes
+
+- **Gameplay camera choice (Options › Camera & Display):** Classic (the v0.12.0 camera), Moderate (~15% closer), Close (~30% closer), Dynamic (closer when slow, wider at speed) and Look-Ahead (~22% closer, framing the direction of travel and the next bend). The camera never affects driving, timing, scoring, ghosts or records.
+- **Presentation profile:** Automatic, Desktop or Handheld. Desktop defaults to Dynamic, Handheld to Look-Ahead. The standalone app recognises a Steam Deck from its hardware identity; browsers start from Desktop and Handheld is one choice away.
+- **Controller presentation (Options › Controls & Interface):** Native Console (default: prompt bar, bold focus, start-line quick-control card), Adaptive Arcade (live prompts and coaching that fade as skills are learned) and Minimalist (compact prompts). Button mappings are unchanged in every style.
+- **Controls reference** from Pause and Options, a confirmation before retiring a Circuit Tour (Native Console and Adaptive Arcade), and **Restore presentation defaults**, which resets only these settings.
+
+### Saves and compatibility
+
+- Two new local records: `mini-drifters-presentation-v1` (only written when a choice is made in Options) and `mini-drifters-guidance-v1` (bounded guidance progress). No existing save changes format. v0.12.0 ignores both records, so a downgrade keeps every save, and standalone save bundles stay importable by v0.12.0.
+
+See [research/v0.13.0-ctrl-r2/CTRL_R2_REPORT.md](research/v0.13.0-ctrl-r2/CTRL_R2_REPORT.md).
+
 ## [v0.12.0] — Standalone Linux & Steam Deck Edition
 
 ### Player-facing changes

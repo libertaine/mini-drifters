@@ -382,7 +382,9 @@ async function checkBrowser(name, engine) {
       assert.equal(await page.evaluate(() => document.activeElement?.id), 'garage-drive');
       await tap(0);
       await page.waitForSelector('#tracks-menu:not([hidden])');
-      assert.equal(await page.locator('#tracks-vehicle').textContent(), 'Street · V');
+      // v0.13.0 CTRL-R2: with a controller in use the keyboard-only "· V" hint is left off the
+      // vehicle pill (accepted CTRL-R0 treatments A/B/C); A on the pill opens the Garage instead.
+      assert.equal(await page.locator('#tracks-vehicle').textContent(), 'Street');
 
       // B (1) -> returns cleanly to Title
       await tap(1);

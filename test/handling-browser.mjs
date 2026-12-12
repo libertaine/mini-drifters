@@ -262,7 +262,10 @@ async function check(name, engine) {
     assert.equal(await value(() => document.body.dataset.session), 'practice');
     for (const sel of ['#hud .laps', '#hud .score', '#combo', '#ghost-status']) assert.equal(await shown(sel), false, `${sel} is hidden on the pad`);
     for (const sel of ['#hud .gauges', '#handling-status']) assert.equal(await shown(sel), true, `${sel} shows on the pad`);
-    assert.match(await page.locator('#prompt').textContent(), /Practice pad · Power.*nothing is timed or saved/);
+    // v0.13.0 CTRL-R2: under the default Native Console presentation the start-line card carries the
+    // pad's hint in place of the v0.12.0 prompt (accepted CTRL-R0 treatment B); the chip above names Power.
+    assert.equal(await shown('#prompt'), false, 'the start-line card replaces the pad prompt');
+    assert.match(await page.locator('#ctrl-grid-reminder').textContent(), /Practice Pad.*nothing timed or saved/);
     const start = await value(() => [window.__miniDrifters.game.car.x, window.__miniDrifters.game.car.y]);
     await page.keyboard.down('ArrowUp');
     await frames(90);
@@ -386,7 +389,9 @@ async function check(name, engine) {
     assert.deepEqual(saved.tracks.switchback.revised, entry3());
     assert.ok(!(await writes()).includes(LEGACY_KEY), 'the v0.2.0 key was never written');
     assert.ok(!(await writes()).includes(V2_KEY), 'nor the schema 2 key');
-    assert.deepEqual((await writes()).sort(), RUN_KEYS);
+    // v0.13.0 CTRL-R2: the first runs also record the bounded controller-guidance progress (seen
+    // cues), kept apart from records; once it reaches its caps a run writes it no more (below).
+    assert.deepEqual((await writes()).sort(), [...RUN_KEYS, 'mini-drifters-guidance-v1'].sort());
     // The title shows each pair's own values.
     const pb = async () => value(() => [document.getElementById('records-heading').textContent, document.getElementById('pb-lap').textContent]);
     await page.locator('#handlings label', { hasText: 'Power' }).click();
