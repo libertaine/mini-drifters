@@ -2375,3 +2375,13 @@ body[data-controller-style="adaptive-arcade"] .ctrl-combo-risk[data-status="bank
   body[data-controller-style="native-console"] .overlay:not(.title-screen),
   body[data-controller-style="adaptive-arcade"] .overlay:not(.title-screen) { padding-top: 12px; }
 }
+
+/* The compact Help overlay reserves the footer's full bottom footprint (up to
+   50px in the compact presentations) plus clearance for the sheet and focus. */
+@media (min-width: 1024px) and (max-height: 620px) {
+  body:has(> #ctrl-footer:not([hidden])) #help { padding-block: 4px 64px; }
+  #help .sheet { padding-bottom: 8px; }
+  #help .sheet::before { margin-bottom: 6px; }
+  #help .help-grid { row-gap: 4px; }
+  #help .help-grid > section:nth-child(n+3) { padding-top: 4px; }
+}

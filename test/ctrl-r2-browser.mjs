@@ -577,6 +577,90 @@ async function run(name, engine) {
     }
     ok('Options, controller reference and Pause fit 1024x600, 1280x720, 1280x800 and 1920x1080 in every style');
 
+    // Keep the controller footer visible while measuring every Help layout.
+    for (const style of ['minimalist', 'native-console', 'adaptive-arcade']) {
+      const hp = track(await openPage(browser, { storage: { [KEY]: JSON.stringify({ version: 1, controllerStyle: style }) } }));
+      const help = hp.page.locator('#help');
+      const opener = hp.page.locator('#how-to-play');
+      const footer = hp.page.locator('#ctrl-footer');
+      await hp.value(() => { window.__pads = [window.__newPad()]; window.__frames(8); });
+      for (const [index, [width, height]] of VIEWPORTS.entries()) {
+        await hp.page.setViewportSize({ width, height });
+        if (index === 1) {
+          await opener.focus();
+          await hp.page.keyboard.press('Enter');
+        } else if (index === 2) {
+          await opener.focus();
+          await hp.press(0);
+        } else {
+          await opener.click();
+        }
+        await hp.frames();
+        assert.ok(await help.isVisible(), 'How to Play opens');
+        await hp.frames(30);
+        await hp.press(14);
+        assert.ok(await footer.isVisible(), 'controller footer is visible');
+        assert.equal(await hp.value(() => document.body.dataset.inputDevice), 'controller');
+
+        const measure = () => help.locator('.sheet').evaluate((sheet) => {
+          const bounds = sheet.getBoundingClientRect();
+          const overlay = sheet.parentElement;
+          const footer = document.getElementById('ctrl-footer').getBoundingClientRect();
+          const sound = document.getElementById('sound').getBoundingClientRect();
+          const focus = document.activeElement;
+          const focusStyle = getComputedStyle(focus);
+          const parts = [...sheet.querySelectorAll('h2, h3, p, td, button')];
+          const clipped = parts.filter((element) => {
+            const rect = element.getBoundingClientRect();
+            return !rect.width || !rect.height || rect.left < bounds.left || rect.right > bounds.right
+              || rect.top < bounds.top || rect.bottom > bounds.bottom || rect.bottom > footer.top;
+          }).map((element) => element.id || element.textContent.trim());
+          return {
+            clearance: footer.top - bounds.bottom,
+            soundClearance: sound.left - bounds.right,
+            sheetScroll: sheet.scrollHeight - sheet.clientHeight,
+            overlayScroll: overlay.scrollHeight - overlay.clientHeight,
+            clipped,
+            focusVisible: sheet.contains(focus) && (focusStyle.outlineStyle !== 'none' || focusStyle.boxShadow !== 'none'),
+          };
+        });
+        const check = async (font) => {
+          const label = styleLabel + ' ' + width + 'x' + height + ' ' + font;
+          const geometry = await measure();
+          console.log(name + ': ' + label + ' ' + JSON.stringify(geometry));
+          assert.ok(geometry.clearance >= (height === 600 ? 8 : 0), label + ' clears the visible footer');
+          assert.ok(geometry.soundClearance >= 0, label + ' clears Sound');
+          assert.equal(geometry.sheetScroll, 0, label + ' sheet does not scroll');
+          assert.equal(geometry.overlayScroll, 0, label + ' overlay does not scroll');
+          assert.deepEqual(geometry.clipped, [], label + ' content is visible');
+          assert.ok(geometry.focusVisible, label + ' shows focus');
+        };
+        const styleLabel = style + ' How to Play';
+        await check('default fonts');
+        if (height === 600) {
+          const fallback = await hp.page.addStyleTag({ content: ':root { --poster: Arial, sans-serif; --body: Verdana, sans-serif; }' });
+          await hp.page.evaluate(() => document.fonts.ready);
+          await check('fallback fonts');
+          await fallback.evaluate((element) => element.remove());
+        }
+        if (index === 0) await hp.page.locator('#help-back').click();
+        else if (index === 1) {
+          await hp.page.locator('#help-back').focus();
+          await hp.page.keyboard.press('Enter');
+        } else await hp.press(1);
+        await hp.frames();
+        assert.ok(!(await help.isVisible()), 'Back closes How to Play');
+      }
+      await opener.focus();
+      await hp.press(0);
+      assert.equal(await hp.focus(), 'help-try');
+      await hp.press(0);
+      assert.ok(!(await help.isVisible()), 'Try a lesson closes How to Play');
+      assert.ok(await hp.value(() => window.__miniDrifters.tutorial()), 'the lesson starts');
+      await hp.close();
+    }
+    ok('How to Play clears the visible footer with all three presentations at all four sizes');
+
     // 17. Reduced motion is honoured by the camera (gentler look-ahead framing, no extra effects).
     const rm = track(await openPage(browser, { reducedMotion: 'reduce', storage: { [KEY]: JSON.stringify({ version: 1, profile: 'auto', camera: 'look-ahead', controllerStyle: null }) } }));
     await startTrackWithEnter(rm.page);
