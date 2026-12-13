@@ -145,7 +145,9 @@ async function check(name, engine) {
     for (const sel of ['#gymkhana-menu', '#gymkhana-results', '#gym-panel']) assert.equal(await shown(sel), false, `${sel} is not showing on the title`);
     assert.equal(await focused(), 'tracks-open');
     assert.equal(await value((k) => localStorage.getItem(k), KEY), null, 'nothing is written on load');
-    await p.sizes('the title menu', ['#tracks-open', '#tour-open', '#gymkhana', '#getaway', '#garage-open', '#how-to-play', '.title-menu .options-open', '#controller-note', '.title'], 'title');
+    // v0.13.0 CTRL-R2: under the default Native Console presentation the prompt bar (#ctrl-footer)
+    // replaces #controller-note (accepted CTRL-R0 treatment B), so the bar must fit instead.
+    await p.sizes('the title menu', ['#tracks-open', '#tour-open', '#gymkhana', '#getaway', '#garage-open', '#how-to-play', '.title-menu .options-open', '#ctrl-footer', '.title'], 'title');
     // No leftover development switch: the old query parameter is just a query parameter.
     await page.goto(`${base}?gymkhana=180`);
     await page.waitForFunction(() => window.__miniDrifters, null, { polling: 50 });
@@ -196,8 +198,13 @@ async function check(name, engine) {
     assert.equal(await focused(), 'gymkhana-start');
     await key('ArrowUp');
     assert.equal(await focused(), 'one-drift', 'Up reaches the chosen challenge');
+    // v0.13.0 CTRL-R2: the vehicle pill is the picker's first stop (accepted CTRL-R0 treatments A/B/C).
+    await key('ArrowUp');
+    assert.equal(await focused(), 'gymkhana-vehicle', 'then the vehicle');
     await key('ArrowUp');
     assert.equal(await focused(), 'gymkhana-back', 'and wraps');
+    await key('ArrowDown');
+    assert.equal(await focused(), 'gymkhana-vehicle');
     await key('ArrowDown');
     assert.equal(await focused(), 'one-drift');
     await key('ArrowLeft');
@@ -437,7 +444,8 @@ async function check(name, engine) {
     ok(`One Drift in Power: ${driven.phase}${s.result.ended === 'banked' ? `, banked ${s.result.score}` : ''}; the sheet remembered the last challenge`);
 
     // --- 8. What was written -------------------------------------------------------------
-    assert.deepEqual((await writes()).sort(), [KEY, 'mini-drifters-handling'], 'only the gymkhana records and the handling choice were written');
+    // v0.13.0 CTRL-R2: plus the bounded controller-guidance progress (seen cues), kept apart from records.
+    assert.deepEqual((await writes()).sort(), ['mini-drifters-guidance-v1', KEY, 'mini-drifters-handling'], 'only the guidance progress, the gymkhana records and the handling choice were written');
     assert.equal(await value((k) => localStorage.getItem(k), CIRCUIT_KEY), null, 'the circuit records were never written');
 
     // --- 9. Controller -------------------------------------------------------------------
@@ -468,7 +476,8 @@ async function check(name, engine) {
     s = await status();
     assert.equal(s.challenge, 'precision-180');
     assert.equal(s.state, 'ready');
-    assert.match(await text('#prompt'), /RT to go\.X retry · Menu pause$/);
+    // v0.13.0 CTRL-R2: the brief names the buttons as the controller UI does, R2 and ≡ (accepted CTRL-R0 treatments A/B/C).
+    assert.match(await text('#prompt'), /R2 to go\.X retry · ≡ pause$/);
     await value(() => { window.__pads[0].buttons[7] = { value: 1, pressed: true }; window.__frames(40); });
     s = await status();
     assert.equal(s.state, 'racing', 'the right trigger drives');
@@ -492,7 +501,8 @@ async function check(name, engine) {
     s = await status();
     assert.equal(s.state, 'ready', 'A on the results retries');
     await value(() => { window.__pads[0].buttons[7] = { value: 1, pressed: true }; for (let i = 0; i < 900 && window.__miniDrifters.game.state !== 'finished'; i++) window.__frames(1); window.__pads[0].buttons[7] = { value: 0, pressed: false }; window.__frames(2); });
-    await press(13); // down: the first control, then the next
+    // v0.13.0 CTRL-R2: the results sheet opens on Try again (accepted CTRL-R0 treatments A/B/C),
+    // so one Down reaches Challenges.
     assert.equal(await focused(), 'gymkhana-again');
     await press(13);
     assert.equal(await focused(), 'gymkhana-change');
@@ -519,7 +529,11 @@ async function check(name, engine) {
     assert.equal(await shown('#hud .score'), true);
     assert.equal(await shown('#gym-panel'), false);
     assert.equal(await value(() => document.getElementById('prompt').dataset.kind), '');
-    assert.match(await text('#prompt'), /^Press ↑ to go\./);
+    // v0.13.0 CTRL-R2: in Native Console (the default) the start-line card says how to go, in
+    // place of the prompt (accepted CTRL-R0 treatment B).
+    await page.waitForSelector('#ctrl-grid-reminder:not([hidden])');
+    assert.equal(await shown('#prompt'), false);
+    assert.match(await text('#ctrl-grid-reminder'), /↑\s*Gas.*Steer.*Space\s*Tap Drift/);
     await key('Escape');
     assert.equal((await status()).state, 'ready', 'Esc does not leave a circuit run, as before');
     await page.locator('#sound').focus();

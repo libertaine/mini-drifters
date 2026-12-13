@@ -44,7 +44,9 @@ const station = (page) => page.evaluate(() => window.__miniDrifters.audio().stat
 // finished both times and the results stay hidden. A player's run always spans many frames.
 const frameShowsGrid = async (page) => {
   await page.waitForFunction(() => window.__miniDrifters.game.state === 'ready');
-  await page.waitForSelector('#prompt:not([hidden])');
+  // v0.13.0 CTRL-R2: in Native Console (the default) the start-line card stands in for the prompt.
+  await page.waitForSelector('#ctrl-grid-reminder');
+  assert.ok(await page.locator('#prompt').isHidden(), 'Native Console uses the grid card');
   // The prompt can already be up from before a restart, so also let the loop run for certain.
   await page.evaluate(() => new Promise((resolve) => {
     requestAnimationFrame(() => requestAnimationFrame(resolve));
@@ -279,7 +281,8 @@ async function check(name, engine) {
     await page.keyboard.press('Enter');
     assert.ok(await visible(page, 'help'));
     assert.equal(await visible(page, 'menu'), false);
-    assert.equal(await focused(page), 'help-back', 'focus moves to Back');
+    // v0.13.0 CTRL-R2: How to Play opens on Try a lesson (accepted CTRL-R0 treatments A/B/C).
+    assert.equal(await focused(page), 'help-try', 'focus moves to Try a lesson');
     assert.equal((await game(page)).state, 'menu', 'Enter on How to Play does not start a run');
     const help = await page.locator('#help').innerText();
     for (const heading of ['DRIVING', 'DRIFTING', 'SCORING', 'OTHER KEYS']) assert.ok(help.toUpperCase().includes(heading), heading);
@@ -309,7 +312,7 @@ async function check(name, engine) {
     assert.equal((await game(page)).state, 'menu');
     assert.deepEqual((await game(page)).input, NO_KEYS);
     await page.mouse.click(1300, 700);
-    assert.equal(await focused(page), 'BODY', 'a click off the sheet takes focus away from Back');
+    assert.equal(await focused(page), 'BODY', 'a click off the sheet takes focus away from the sheet');
     await page.keyboard.press('Enter');
     assert.equal((await game(page)).state, 'menu', 'Enter with nothing focused stays on How to Play');
     assert.ok(await visible(page, 'help'));
@@ -322,11 +325,16 @@ async function check(name, engine) {
     await page.keyboard.press('Space');
     assert.ok(await visible(page, 'help'), 'Space presses the focused button');
     assert.equal((await game(page)).input.handbrake, false);
+    // v0.13.0 CTRL-R2: How to Play opens on Try a lesson; Back is one Shift+Tab away.
+    assert.equal(await focused(page), 'help-try');
+    await page.keyboard.press('Shift+Tab');
+    assert.equal(await focused(page), 'help-back');
     await page.keyboard.press('Space');
     assert.equal(await visible(page, 'help'), false, 'Space presses Back');
     assert.equal(await focused(page), 'how-to-play');
     await page.keyboard.press('Enter');
     assert.ok(await visible(page, 'help'));
+    await page.keyboard.press('Shift+Tab');
     await page.keyboard.press('Enter');
     assert.equal(await visible(page, 'help'), false, 'Enter presses Back');
     assert.equal(await focused(page), 'how-to-play');
@@ -337,6 +345,9 @@ async function check(name, engine) {
     for (let i = 0; i < 4; i++) await page.keyboard.down('Enter');
     await page.keyboard.up('Enter');
     assert.ok(await visible(page, 'help'), 'holding Enter on How to Play stays on How to Play');
+    assert.equal((await game(page)).state, 'menu', 'the held repeats do not press Try a lesson');
+    assert.equal(await focused(page), 'help-try');
+    await page.keyboard.press('Shift+Tab');
     assert.equal(await focused(page), 'help-back');
     for (let i = 0; i < 4; i++) await page.keyboard.down('Enter');
     await page.keyboard.up('Enter');

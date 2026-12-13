@@ -49,8 +49,9 @@ const V040 = {
 };
 // Every key the page may write. Nothing new is introduced for Dockyard or Slalom Sprint. v0.7.0
 // added one: a circuit run's flying laps save the reference ghost under its own key (GHOST.md).
+// v0.13.0 CTRL-R2: plus the bounded controller-guidance progress (seen cues), kept apart from records.
 const KEYS = ['mini-drifters-records-v3', 'mini-drifters-gymkhana-v1', 'mini-drifters-handling', 'mini-drifters-sound',
-  'mini-drifters-ghosts-v1'];
+  'mini-drifters-ghosts-v1', 'mini-drifters-guidance-v1'];
 const FALLBACKS = [null, 'Arial, sans-serif', 'Verdana, sans-serif'];
 const SIZES = [[1920, 1080], [1366, 768], [1280, 720], [1024, 600]];
 // A weave that stays clean in both modes when the driver is asked once a frame, as the page
@@ -436,7 +437,11 @@ async function check(name, engine) {
     await run({ file: 'gymkhana-drivers', name: 'slalomWeave', params: { speed: 8.8, amp: 3.5 }, via: 'pad' });
     s = await status();
     assert.deepEqual([s.state, s.phase, s.result.passed], ['finished', 'complete', 7]);
-    await press(13); await press(13); // down to Challenges
+    // v0.13.0 CTRL-R2: the results sheet opens on Try again (accepted CTRL-R0 treatments A/B/C),
+    // so one Down reaches Challenges.
+    assert.equal(await value(() => document.activeElement.id), 'gymkhana-again');
+    await press(13); // down to Challenges
+    assert.equal(await value(() => document.activeElement.id), 'gymkhana-change');
     await press(0);
     s = await status();
     assert.deepEqual([s.state, s.sheet, s.chosen], ['menu', true, 'slalom-sprint']);

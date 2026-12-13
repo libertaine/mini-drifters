@@ -32,7 +32,9 @@ const server = http.createServer(async (req, res) => {
 await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
 const base = `http://127.0.0.1:${server.address().port}/`;
 // What the game already saved before R2. R2 must add no key of its own.
-const KNOWN_KEYS = new Set(['mini-drifters-sound', 'mini-drifters-handling', 'mini-drifters-audio', 'mini-drifters-records-v3', 'mini-drifters-gymkhana-v1']);
+// v0.13.0 CTRL-R2: mini-drifters-guidance-v1 is the bounded controller-guidance record (run starts,
+// lost combos, learned skills), written when a run starts; it is an existing key from v0.13.0 on.
+const KNOWN_KEYS = new Set(['mini-drifters-sound', 'mini-drifters-handling', 'mini-drifters-audio', 'mini-drifters-records-v3', 'mini-drifters-gymkhana-v1', 'mini-drifters-guidance-v1']);
 
 async function check(name, engine) {
   // MINI_DRIFTERS_FIREFOX_NO_AUDIO_DEVICE=1 gives Firefox a null audio backend, so a Windows or

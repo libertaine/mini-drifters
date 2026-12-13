@@ -127,7 +127,12 @@ async function check(name, engine) {
     await press(0);
     assert.equal(await value(() => window.__miniDrifters.game.track.id), 'switchback');
     assert.equal(await value(() => window.__miniDrifters.game.state), 'ready');
-    assert.match(await page.locator('#prompt').textContent(), /RT/);
+    // v0.13.0 CTRL-R2: under the default Native Console presentation the start-line card shows the
+    // controller's buttons in place of the v0.12.0 "Press RT to go" line (accepted CTRL-R0 treatment B).
+    await frames();
+    assert.equal(await page.locator('#prompt').isHidden(), true);
+    assert.ok(await page.locator('#ctrl-grid-reminder').isVisible(), 'controller grid reminder is visible');
+    assert.match(await page.locator('#ctrl-grid-reminder').textContent(), /R2\s*Gas.*L2\s*Brake \/ Rev/);
     assert.equal(await value(() => window.__miniDrifters.game.car.handbrake), false);
     ok('track choice, visible focus, held-A isolation, Help, Options, radio and volume without keyboard');
 

@@ -25,12 +25,12 @@ import {
   writeFileSync,
 } from 'node:fs';
 import { createRequire } from 'node:module';
-import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { Readable } from 'node:stream';
 import { finished } from 'node:stream/promises';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { publishedSiteFiles } from '../../test/support/local-server.mjs';
+import { EVALUATION_PROFILE, evaluationManifest, evaluationReadme, formatEvaluationLinuxScript, replaceOnce } from './evaluation-profile.mjs';
 
 const require = createRequire(import.meta.url);
 const policy = require('../policy.cjs');
@@ -38,7 +38,15 @@ const policy = require('../policy.cjs');
 const REPO_ROOT = fileURLToPath(new URL('../../', import.meta.url));
 const DESKTOP_ROOT = fileURLToPath(new URL('../', import.meta.url));
 const CACHE_DIR = join(REPO_ROOT, '.cache', 'electron');
-const DIST_ROOT = join(REPO_ROOT, 'dist', 'standalone');
+const DEFAULT_DIST_ROOT = join(REPO_ROOT, 'dist', 'standalone');
+const gitOptions = ['-c', 'core.fsmonitor=false', '-c', 'protocol.allow=never', '-c', 'gc.auto=0', '-c', 'maintenance.auto=false', '-C', REPO_ROOT];
+
+function inspectGit(args) {
+  return execFileSync('git', [...gitOptions, ...args], {
+    encoding: 'utf8',
+    env: { ...process.env, GIT_OPTIONAL_LOCKS: '0' },
+  }).trim();
+}
 
 export const RUNTIME_CONFIG = Object.freeze(
   JSON.parse(readFileSync(join(DESKTOP_ROOT, 'electron-runtime.json'), 'utf8')),
@@ -91,11 +99,12 @@ function toWslPath(winPath) {
   return `/mnt/${match[1].toLowerCase()}/${match[2]}`;
 }
 
-function runPython(code, { useWsl }) {
+function runPython(code, { useWsl, windowsPython }) {
   if (useWsl) {
     return execFileSync('wsl', ['-e', 'python3', '-c', code], { encoding: 'utf8', maxBuffer: 32 * 1024 * 1024 });
   }
-  return execFileSync('python3', ['-c', code], { encoding: 'utf8', maxBuffer: 32 * 1024 * 1024 });
+  const [python, ...args] = windowsPython ? ['py', '-3'] : ['python3'];
+  return execFileSync(python, [...args, '-c', code], { encoding: 'utf8', maxBuffer: 32 * 1024 * 1024 });
 }
 
 function verifyDesktopPreconditions() {
@@ -188,10 +197,11 @@ async function collectGameInventory(version, artworkInventory, { requireCleanGit
   let sourceRef;
   let sourceDirty = false;
   try {
-    sourceCommit = execFileSync('git', ['-C', REPO_ROOT, 'rev-parse', 'HEAD'], { encoding: 'utf8' }).trim();
-    sourceRef = execFileSync('git', ['-C', REPO_ROOT, 'rev-parse', '--abbrev-ref', 'HEAD'], { encoding: 'utf8' }).trim();
-    const dirtyOut = execFileSync('git', ['-C', REPO_ROOT, 'status', '--porcelain', '--untracked-files=no'], { encoding: 'utf8' }).trim();
-    sourceDirty = dirtyOut.length > 0;
+    sourceCommit = inspectGit(['rev-parse', 'HEAD']);
+    sourceRef = inspectGit(['rev-parse', '--abbrev-ref', 'HEAD']);
+    sourceDirty = Boolean(inspectGit(['diff-index', '--cached', '--name-only', 'HEAD'])
+      || inspectGit(['diff-files', '--name-only'])
+      || (requireCleanGit && inspectGit(['ls-files', '--others', '--exclude-standard'])));
   } catch (err) {
     if (!allowNoGit) {
       throw new Error(`Unable to determine exact git source commit (pass --allow-no-git only for non-release local tests): ${err.message}`);
@@ -247,8 +257,19 @@ function stageAppPayload(appDir, manifest) {
   mkdirSync(join(appDir, 'assets'), { recursive: true });
   mkdirSync(join(appDir, 'game'), { recursive: true });
 
-  for (const name of ['package.json', 'main.cjs', 'policy.cjs']) {
-    const content = readFileSync(join(DESKTOP_ROOT, name), 'utf8').replace(/\r\n/g, '\n');
+  for (const name of ['package.json', 'main.cjs', 'policy.cjs', 'preload.cjs']) {
+    let content = readFileSync(join(DESKTOP_ROOT, name), 'utf8').replace(/\r\n/g, '\n');
+    if (manifest.evaluation && name === 'policy.cjs') {
+      content = replaceOnce(content, 'const EVALUATION_BUILD = null;',
+        `const EVALUATION_BUILD = Object.freeze(${JSON.stringify(EVALUATION_PROFILE)});`);
+    }
+    if (manifest.evaluation && name === 'package.json') {
+      const pkg = JSON.parse(content);
+      pkg.name = EVALUATION_PROFILE.id;
+      pkg.productName = EVALUATION_PROFILE.name;
+      pkg.version = EVALUATION_PROFILE.version.slice(1);
+      content = `${JSON.stringify(pkg, null, 2)}\n`;
+    }
     writeFileSync(join(appDir, name), content, 'utf8');
   }
 
@@ -291,6 +312,14 @@ function stageDocsArtworkAndLicenses(stageDir, manifest) {
   ]) {
     copyFileSync(join(DESKTOP_ROOT, 'assets', 'steam-artwork', file), join(artDir, file));
   }
+  if (manifest.evaluation) {
+    const artworkReadme = readFileSync(join(DESKTOP_ROOT, 'assets', 'steam-artwork', 'README.txt'), 'utf8').replace(/\r\n/g, '\n')
+      .replaceAll('MiniDrifters', EVALUATION_PROFILE.installLeaf)
+      .replaceAll('Mini Drifters', EVALUATION_PROFILE.name);
+    writeFileSync(join(artDir, 'README.txt'), artworkReadme, 'utf8');
+    writeFileSync(join(stageDir, 'README-STEAMDECK.txt'), evaluationReadme(manifest.sourceCommit), 'utf8');
+    return;
+  }
   copyLf(join(DESKTOP_ROOT, 'assets', 'steam-artwork', 'README.txt'), join(artDir, 'README.txt'));
 
   const readme = [
@@ -316,7 +345,8 @@ function stageDocsArtworkAndLicenses(stageDir, manifest) {
     '  - Gamepad: Left Stick steer, R2 gas, L2 brake/reverse, A handbrake/confirm,',
     '    B back, X ghost/retry, Y radio, Menu pause, D-pad menus.',
     '  - Keyboard: Arrows + Space, F11 or Alt+Enter toggles fullscreen, Alt+F4 or Ctrl+Q exits.',
-    '  - Gaming Mode exit: press the Steam button -> Exit Game.',
+    '  - Exit Game is available on the title and Pause menus. Confirm to close the app.',
+    '  - Steam overlay Exit Game remains available in Gaming Mode.',
     '',
     'SAVES, UPGRADES & REMOVAL:',
     '  - Saves live separately from the app folder in: ~/.config/mini-drifters',
@@ -344,33 +374,38 @@ function stageDocsArtworkAndLicenses(stageDir, manifest) {
   writeFileSync(join(stageDir, 'README-STEAMDECK.txt'), readme, 'utf8');
 }
 
-function buildLinuxX64(zipPath, manifest) {
-  const useWsl = process.platform === 'win32';
-  if (!useWsl && process.platform !== 'linux') {
+function buildLinuxX64(zipPath, manifest, distRoot) {
+  const windowsPython = process.platform === 'win32' && process.argv.includes('--windows-native-archive');
+  const useWsl = process.platform === 'win32' && !windowsPython;
+  if (!useWsl && !windowsPython && process.platform !== 'linux') {
     throw new Error(`Linux x64 packaging requires Linux or Windows+WSL2 (current platform: ${process.platform})`);
   }
 
-  const bundleName = `mini-drifters-v${manifest.gameVersion}-linux-x64`;
-  mkdirSync(DIST_ROOT, { recursive: true });
-  const tarHost = join(DIST_ROOT, `${bundleName}.tar.gz`);
+  const launcher = manifest.evaluation?.launcher ?? 'mini-drifters';
+  const bundleName = manifest.evaluation
+    ? `mini-drifters-${manifest.evaluation.version}-${manifest.sourceCommit.slice(0, 12)}-linux-x64`
+    : `mini-drifters-v${manifest.gameVersion}-linux-x64`;
+  mkdirSync(distRoot, { recursive: true });
+  const tarHost = join(distRoot, `${bundleName}.tar.gz`);
   const shaHost = `${tarHost}.sha256`;
-  const manifestHost = join(DIST_ROOT, `${bundleName}.manifest.json`);
+  const manifestHost = join(distRoot, `${bundleName}.manifest.json`);
 
-  const payloadStageHost = join(DIST_ROOT, '_linux-app-payload');
-  const extrasStageHost = join(DIST_ROOT, '_linux-extras');
+  const buildWork = mkdtempSync(join(distRoot, '_linux-build-'));
+  const payloadStageHost = join(buildWork, 'payload');
+  const extrasStageHost = join(buildWork, 'extras');
 
   stageAppPayload(payloadStageHost, manifest);
   rmSync(extrasStageHost, { recursive: true, force: true });
   mkdirSync(extrasStageHost, { recursive: true });
   for (const scriptName of LINUX_SCRIPTS) {
-    const lfContent = readFileSync(join(DESKTOP_ROOT, 'linux', scriptName), 'utf8').replace(/\r\n/g, '\n');
-    writeFileSync(join(extrasStageHost, scriptName), lfContent, 'utf8');
+    const source = readFileSync(join(DESKTOP_ROOT, 'linux', scriptName), 'utf8').replace(/\r\n/g, '\n');
+    const content = manifest.evaluation ? formatEvaluationLinuxScript(scriptName, source) : source;
+    writeFileSync(join(extrasStageHost, scriptName === 'mini-drifters' ? launcher : scriptName), content, 'utf8');
   }
   stageDocsArtworkAndLicenses(extrasStageHost, manifest);
 
-  const linuxWork = useWsl
-    ? `/tmp/${bundleName}-build-${process.pid}`
-    : mkdtempSync(join(tmpdir(), `${bundleName}-build-`));
+  const stageRoot = join(buildWork, 'archive');
+  const linuxWork = useWsl ? toWslPath(stageRoot) : resolve(stageRoot);
   const linuxStage = `${linuxWork}/${bundleName}`;
   const linuxZip = useWsl ? toWslPath(zipPath) : resolve(zipPath);
   const linuxPayload = useWsl ? toWslPath(payloadStageHost) : resolve(payloadStageHost);
@@ -378,7 +413,7 @@ function buildLinuxX64(zipPath, manifest) {
   const linuxTar = useWsl ? toWslPath(tarHost) : resolve(tarHost);
 
   const pyExtractAndPack = `
-import hashlib, json, os, shutil, stat, subprocess, tarfile, zipfile
+import hashlib, json, os, shutil, stat, tarfile, zipfile
 
 linux_work = ${JSON.stringify(linuxWork)}
 linux_stage = ${JSON.stringify(linuxStage)}
@@ -387,11 +422,11 @@ linux_payload = ${JSON.stringify(linuxPayload)}
 linux_extras = ${JSON.stringify(linuxExtras)}
 linux_tar = ${JSON.stringify(linuxTar)}
 bundle_name = ${JSON.stringify(bundleName)}
-scripts = ${JSON.stringify([...LINUX_SCRIPTS])}
+scripts = ${JSON.stringify(LINUX_SCRIPTS.map((name) => name === 'mini-drifters' ? launcher : name))}
+launcher = ${JSON.stringify(launcher)}
+executable_paths = set(scripts + [launcher + '-bin'])
 
-if os.path.exists(linux_work):
-    shutil.rmtree(linux_work)
-os.makedirs(linux_stage, exist_ok=True)
+os.makedirs(linux_stage)
 
 # Extract Electron Linux zip preserving POSIX permissions and symlinks.
 with zipfile.ZipFile(linux_zip, 'r') as zf:
@@ -410,19 +445,18 @@ with zipfile.ZipFile(linux_zip, 'r') as zf:
         else:
             with zf.open(info, 'r') as src, open(dest, 'wb') as out:
                 shutil.copyfileobj(src, out)
-            if mode & 0o777:
-                os.chmod(dest, mode & 0o777)
+            if mode & 0o111 and info.filename != 'electron':
+                executable_paths.add(info.filename)
 
-# Rename Electron binary so players launch ./mini-drifters cleanly.
-os.rename(os.path.join(linux_stage, 'electron'), os.path.join(linux_stage, 'mini-drifters-bin'))
-os.chmod(os.path.join(linux_stage, 'mini-drifters-bin'), 0o755)
+# Rename Electron binary so players launch the matching script.
+os.rename(os.path.join(linux_stage, 'electron'), os.path.join(linux_stage, launcher + '-bin'))
 
 # Remove Electron sample default_app.asar.
 default_asar = os.path.join(linux_stage, 'resources', 'default_app.asar')
 if os.path.exists(default_asar):
     os.remove(default_asar)
 
-# Stage resources/app (81 canonical game files + hardened wrapper + icons + manifest).
+# Stage the canonical game files, hardened wrapper, icons and manifest.
 app_dest = os.path.join(linux_stage, 'resources', 'app')
 shutil.copytree(linux_payload, app_dest)
 for root, dirs, files in os.walk(app_dest):
@@ -474,16 +508,17 @@ os.chmod(inv_path, 0o644)
 unpacked += len(inv_bytes)
 
 os.makedirs(os.path.dirname(linux_tar), exist_ok=True)
-subprocess.run([
-    'tar',
-    '--sort=name',
-    '--owner=0',
-    '--group=0',
-    '--numeric-owner',
-    '-czf', linux_tar,
-    '-C', linux_work,
-    bundle_name,
-], check=True)
+# Archive modes are explicit so WSL builds can stage on the approved Windows
+# project drive even when drvfs does not store chmod metadata.
+def archive_metadata(member):
+    relative = member.name[len(bundle_name) + 1:]
+    member.uid = member.gid = 0
+    member.uname = member.gname = ''
+    member.mode = 0o755 if member.isdir() or relative in executable_paths else 0o644
+    return member
+
+with tarfile.open(linux_tar, 'w:gz', compresslevel=6) as tf:
+    tf.add(linux_stage, arcname=bundle_name, filter=archive_metadata)
 
 # Inspect the built archive immediately with strict member-type classification.
 entries = []
@@ -513,10 +548,9 @@ shutil.rmtree(linux_work)
 
   let out;
   try {
-    out = runPython(pyExtractAndPack, { useWsl });
+    out = runPython(pyExtractAndPack, { useWsl, windowsPython });
   } finally {
-    rmSync(payloadStageHost, { recursive: true, force: true });
-    rmSync(extrasStageHost, { recursive: true, force: true });
+    rmSync(buildWork, { recursive: true, force: true });
   }
 
   const unpackedMatch = /^UNPACKED_BYTES=(\d+)$/m.exec(out);
@@ -527,7 +561,7 @@ shutil.rmtree(linux_work)
     throw new Error('Failed to inspect built tar.gz entries');
   }
   const tarEntries = JSON.parse(entriesMatch[1]);
-  const tarCheck = policy.validateTarEntries(tarEntries, bundleName);
+  const tarCheck = policy.validateTarEntries(tarEntries, bundleName, launcher);
   if (!tarCheck.ok) {
     rmSync(tarHost, { force: true });
     throw new Error(`Archive validation rejected incomplete or unsafe package:\n  - ${tarCheck.errors.join('\n  - ')}`);
@@ -573,9 +607,9 @@ shutil.rmtree(linux_work)
   };
 }
 
-function buildWin32TestHarness(zipPath, manifest) {
-  mkdirSync(DIST_ROOT, { recursive: true });
-  const harnessDir = join(DIST_ROOT, 'win32-test-harness');
+function buildWin32TestHarness(zipPath, manifest, distRoot) {
+  mkdirSync(distRoot, { recursive: true });
+  const harnessDir = join(distRoot, 'win32-test-harness');
   rmSync(harnessDir, { recursive: true, force: true });
   mkdirSync(harnessDir, { recursive: true });
 
@@ -601,11 +635,22 @@ function buildWin32TestHarness(zipPath, manifest) {
 
 async function main() {
   const targetArg = process.argv.find((a) => a.startsWith('--target='))?.slice('--target='.length) || 'linux-x64';
-  const requireCleanGit = process.argv.includes('--require-clean-git');
+  const profile = process.argv.find((arg) => arg.startsWith('--profile='))?.slice('--profile='.length) ?? 'production';
+  if (!['production', 'ctrl-r2-evaluation'].includes(profile)) throw new Error(`Unknown standalone profile: ${profile}`);
+  const evaluation = profile === 'ctrl-r2-evaluation';
+  const out = process.argv.find((arg) => arg.startsWith('--out='))?.slice('--out='.length);
+  if (evaluation && !out) throw new Error('Evaluation builds require a fresh --out directory.');
+  const distRoot = out ? resolve(out) : DEFAULT_DIST_ROOT;
+  const requireCleanGit = evaluation || process.argv.includes('--require-clean-git');
   const allowNoGit = process.argv.includes('--allow-no-git');
+  if (evaluation && allowNoGit) throw new Error('Evaluation builds require a clean, committed Git source.');
   const targets = targetArg === 'all' ? ['linux-x64', 'win32-x64'] : [targetArg];
   const { version, artworkInventory } = verifyDesktopPreconditions();
   const manifest = await collectGameInventory(version, artworkInventory, { requireCleanGit, allowNoGit });
+  if (evaluation) {
+    manifest.evaluation = evaluationManifest();
+    mkdirSync(distRoot);
+  }
   console.log(
     `Verified ${manifest.fileCount} canonical game assets (${manifest.totalBytes} bytes, v${manifest.gameVersion}, commit ${manifest.sourceCommit.slice(0, 12)}, dirty=${manifest.sourceDirty})`,
   );
@@ -613,13 +658,13 @@ async function main() {
   const results = [];
   for (const target of targets) {
     const { zipPath } = await ensureElectronZip(target);
-    if (target === 'linux-x64') results.push(buildLinuxX64(zipPath, manifest));
-    else if (target === 'win32-x64') results.push(buildWin32TestHarness(zipPath, manifest));
+    if (target === 'linux-x64') results.push(buildLinuxX64(zipPath, manifest, distRoot));
+    else if (target === 'win32-x64') results.push(buildWin32TestHarness(zipPath, manifest, distRoot));
     else throw new Error(`Unknown target: ${target}`);
   }
 
   writeFileSync(
-    join(DIST_ROOT, 'build-summary.json'),
+    join(distRoot, 'build-summary.json'),
     `${JSON.stringify({
       builtAt: manifest.builtAt,
       gameVersion: manifest.gameVersion,

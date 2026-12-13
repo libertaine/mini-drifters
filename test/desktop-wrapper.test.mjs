@@ -9,6 +9,7 @@ import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { runInNewContext } from 'node:vm';
 
 const require = createRequire(import.meta.url);
 const policy = require('../desktop/policy.cjs');
@@ -27,6 +28,67 @@ function readPngHeader(filePath) {
     colorType: buf[25],
   };
 }
+
+test('Exit Game IPC accepts only the current gameplay main frame and entry URL', () => {
+  for (const id of ['mini-drifters', 'mini-drifters-ctrl-r2']) {
+    const source = readFileSync(join(DESKTOP_ROOT, 'policy.cjs'), 'utf8');
+    const loaded = { exports: {} };
+    runInNewContext(source.replace('const EVALUATION_BUILD = null;',
+      id === 'mini-drifters' ? 'const EVALUATION_BUILD = null;' : 'const EVALUATION_BUILD = { id: "mini-drifters-ctrl-r2" };'),
+    { require, module: loaded, Buffer });
+    const trusted = { url: 'app://' + id + '/index.html' };
+    const contents = { mainFrame: trusted };
+    const accepts = (sender, senderFrame) => loaded.exports.isTrustedExitSender({ sender, senderFrame }, contents);
+    assert.equal(accepts(contents, trusted), true);
+    assert.equal(accepts({}, trusted), false);
+    assert.equal(accepts(contents, { ...trusted }), false, 'same-URL subframe');
+    assert.equal(accepts(contents, null), false);
+    for (const url of [
+      'app://mini-drifters-foreign/index.html',
+      'app://' + id + '.other/index.html',
+      'app://' + id + '/__save_transfer__.html',
+      'app://' + id + ':123/index.html',
+      'app://user@' + id + '/index.html',
+      'https://' + id + '/index.html',
+      id === 'mini-drifters' ? 'app://mini-drifters-ctrl-r2/index.html' : 'app://mini-drifters/index.html',
+    ]) {
+      trusted.url = url;
+      assert.equal(accepts(contents, trusted), false, url);
+    }
+  }
+});
+
+test('sandbox preload exposes one fixed no-argument operation to the gameplay main frame', async () => {
+  const source = readFileSync(join(DESKTOP_ROOT, 'preload.cjs'), 'utf8');
+  const expose = (isMainFrame, href) => {
+    const exposed = {};
+    const sent = [];
+    runInNewContext(source, {
+      process: { isMainFrame },
+      location: { href },
+      require(module) {
+        assert.equal(module, 'electron');
+        return {
+          contextBridge: { exposeInMainWorld(name, bridge) { exposed[name] = bridge; } },
+          ipcRenderer: { async invoke(...args) { sent.push(args); return true; } },
+        };
+      },
+    });
+    return { exposed, sent };
+  };
+  for (const id of ['mini-drifters', 'mini-drifters-ctrl-r2']) {
+    const origin = 'app://' + id;
+    const { exposed, sent } = expose(true, origin + '/index.html');
+    assert.deepEqual(Object.keys(exposed), ['miniDriftersStandalone']);
+    assert.deepEqual(Object.keys(exposed.miniDriftersStandalone), ['requestExit']);
+    assert.equal(await exposed.miniDriftersStandalone.requestExit('ignored'), true);
+    assert.deepEqual(sent, [['mini-drifters:request-exit']]);
+    assert.deepEqual(expose(false, origin + '/index.html').exposed, {});
+    assert.deepEqual(expose(true, origin + '/__save_transfer__.html').exposed, {});
+    assert.deepEqual(expose(true, origin + '.other/index.html').exposed, {});
+  }
+  assert.deepEqual(expose(true, 'https://mini-drifters/index.html').exposed, {});
+});
 
 test('network and navigation allowlists strictly isolate app://mini-drifters', () => {
   assert.equal(policy.isAllowedNetworkUrl('app://mini-drifters/index.html'), true);
@@ -286,6 +348,7 @@ test('validateTarEntries rejects traversal, absolute paths, escaping symlinks, m
     { name: `${root}/resources/app/package.json`, type: 'file', mode: 0o644 },
     { name: `${root}/resources/app/main.cjs`, type: 'file', mode: 0o644 },
     { name: `${root}/resources/app/policy.cjs`, type: 'file', mode: 0o644 },
+    { name: `${root}/resources/app/preload.cjs`, type: 'file', mode: 0o644 },
     { name: `${root}/resources/app/manifest.json`, type: 'file', mode: 0o644 },
     { name: `${root}/resources/app/install-inventory.sha256`, type: 'file', mode: 0o644 },
     { name: `${root}/resources/app/assets/icon-512.png`, type: 'file', mode: 0o644 },
@@ -294,6 +357,7 @@ test('validateTarEntries rejects traversal, absolute paths, escaping symlinks, m
   ];
 
   assert.equal(policy.validateTarEntries(goodEntries, root).ok, true);
+  assert.equal(policy.validateTarEntries(goodEntries.filter((e) => !e.name.endsWith('/preload.cjs')), root).ok, false);
   assert.equal(policy.validateTarEntries([...goodEntries, { name: `${root}/../escape`, type: 'file', mode: 0o644 }], root).ok, false);
   assert.equal(policy.validateTarEntries([...goodEntries, { name: '/etc/passwd', type: 'file', mode: 0o644 }], root).ok, false);
   assert.equal(policy.validateTarEntries([...goodEntries, { name: `${root}/badlink`, type: 'symlink', linkname: '../../etc/passwd' }], root).ok, false);
@@ -354,7 +418,7 @@ test('desktop metadata, pinned Electron runtime, POSIX scripts and main.cjs secu
   assert.match(mainSrc, /\}\)\.catch\(\(error\)/);
   assert.match(mainSrc, /writeFileAtomically/);
   assert.doesNotMatch(mainSrc, /no-sandbox/i);
-  assert.doesNotMatch(mainSrc, /preload\s*:/);
+  assert.match(mainSrc, /gameplay \? \{ preload: path\.join\(APP_ROOT, 'preload\.cjs'\)/);
 
   const launcherSrc = readFileSync(join(DESKTOP_ROOT, 'linux', 'mini-drifters'), 'utf8');
   assert.match(launcherSrc, /NODE_OPTIONS/);

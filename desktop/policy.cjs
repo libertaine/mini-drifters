@@ -10,7 +10,8 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const APP_SCHEME = 'app';
-const APP_HOST = 'mini-drifters';
+const EVALUATION_BUILD = null;
+const APP_HOST = EVALUATION_BUILD?.id ?? 'mini-drifters';
 const APP_ORIGIN = `${APP_SCHEME}://${APP_HOST}`;
 const APP_ENTRY_URL = `${APP_ORIGIN}/index.html`;
 const MANIFEST_SCHEMA_VERSION = 1;
@@ -331,6 +332,11 @@ function isAllowedNetworkUrl(rawUrl) {
   } catch {
     return false;
   }
+}
+
+function isTrustedExitSender({ sender, senderFrame }, gameplayContents) {
+  return Boolean(senderFrame && sender === gameplayContents
+    && senderFrame === gameplayContents.mainFrame && senderFrame.url === APP_ENTRY_URL);
 }
 
 function isAllowedNavigation(rawUrl) {
@@ -1694,7 +1700,7 @@ function restoreStorageFromPreImage(storage, preImage) {
  * Validates archive member paths, types, uniqueness, symlink containment, and
  * required executables/files extracted from a Linux tar.gz release candidate.
  */
-function validateTarEntries(entries, expectedRoot) {
+function validateTarEntries(entries, expectedRoot, launcher = APP_HOST) {
   const errors = [];
   if (!Array.isArray(entries) || entries.length === 0) {
     return { ok: false, errors: ['Archive contains no entries'] };
@@ -1751,8 +1757,8 @@ function validateTarEntries(entries, expectedRoot) {
   }
 
   const requiredExecutables = [
-    `${expectedRoot}/mini-drifters`,
-    `${expectedRoot}/mini-drifters-bin`,
+    `${expectedRoot}/${launcher}`,
+    `${expectedRoot}/${launcher}-bin`,
     `${expectedRoot}/install.sh`,
     `${expectedRoot}/install-desktop-entry.sh`,
     `${expectedRoot}/uninstall.sh`,
@@ -1792,6 +1798,7 @@ function validateTarEntries(entries, expectedRoot) {
     `${expectedRoot}/resources/app/package.json`,
     `${expectedRoot}/resources/app/main.cjs`,
     `${expectedRoot}/resources/app/policy.cjs`,
+    `${expectedRoot}/resources/app/preload.cjs`,
     `${expectedRoot}/resources/app/manifest.json`,
     `${expectedRoot}/resources/app/install-inventory.sha256`,
     `${expectedRoot}/resources/app/assets/icon-512.png`,
@@ -1808,7 +1815,67 @@ function validateTarEntries(entries, expectedRoot) {
   return { ok: errors.length === 0, errors, entryCount: byName.size };
 }
 
+// --- v0.13.0 CTRL-R2: presentation platform hint -------------------------------------
+// The standalone build tells the game whether it is running on a Steam Deck, so "Automatic"
+// presentation defaults can start from Handheld there (src/presentation-profile.js). The only
+// signal is the Linux DMI identity that every user can read without privileges:
+// /sys/class/dmi/id/{sys_vendor,product_name,board_vendor,board_name}. Valve's Steam Deck reports
+// vendor "Valve" and product/board "Jupiter" (LCD) or "Galileo" (OLED). Anything else, or files
+// that cannot be read, is "unknown" and the game uses its Desktop fallback. Screen size, a
+// connected controller, fullscreen and the like are never used. Docking a Steam Deck does not
+// change its DMI identity, so docking never changes a profile or a saved choice.
+const DMI_IDENTITY_DIR = '/sys/class/dmi/id';
+const DMI_IDENTITY_FIELDS = Object.freeze(['sys_vendor', 'product_name', 'board_vendor', 'board_name']);
+const STEAM_DECK_BOARDS = Object.freeze(['jupiter', 'galileo']);
+const MAX_DMI_FIELD_CHARS = 64;
+
+function normaliseDmiField(value) {
+  if (value === undefined) return '';
+  if (typeof value !== 'string' || value.length > MAX_DMI_FIELD_CHARS || /[^\x09-\x0d\x20-\x7e]/.test(value)) return null;
+  return value.trim().toLowerCase();
+}
+
+// Pure classification of already-read DMI strings. Returns only one of two fixed results.
+function classifyDmiIdentity(identity = {}) {
+  const [vendor, product, boardVendor, board] = DMI_IDENTITY_FIELDS.map((field) => normaliseDmiField(identity?.[field]));
+  const systemMatch = vendor === 'valve' && STEAM_DECK_BOARDS.includes(product) && (!board || board === product);
+  const boardMatch = boardVendor === 'valve' && STEAM_DECK_BOARDS.includes(board) && (!product || product === board);
+  const valid = [vendor, product, boardVendor, board].every((field) => field !== null);
+  const consistentVendors = (!vendor || vendor === 'valve') && (!boardVendor || boardVendor === 'valve');
+  if (valid && consistentVendors && (systemMatch || boardMatch)) return Object.freeze({ formFactor: 'handheld', device: 'steam-deck' });
+  return Object.freeze({ formFactor: 'unknown', device: null });
+}
+
+// Reads the four world-readable DMI identity files (Linux only). Missing or unreadable files
+// read as empty strings; nothing else under /sys is touched. `readFile` is injectable for tests.
+function readDmiIdentity({ platform = process.platform, readFile = (file) => fs.readFileSync(file, 'utf8') } = {}) {
+  const identity = {};
+  for (const field of DMI_IDENTITY_FIELDS) {
+    let value = '';
+    if (platform === 'linux') {
+      try { value = readFile(path.posix.join(DMI_IDENTITY_DIR, field)); } catch { value = ''; }
+      if (value === undefined) value = null;
+    }
+    identity[field] = value;
+  }
+  return identity;
+}
+
+// The exact script the main process runs in the game page once it has loaded. One of two
+// constant strings: no DMI text, path or other data is ever interpolated into it.
+const PLATFORM_HINT_SCRIPTS = Object.freeze({
+  handheld: "window.__miniDriftersPlatform = Object.freeze({ v: 1, basis: 'dmi', formFactor: 'handheld', device: 'steam-deck' }); window.dispatchEvent(new Event('mini-drifters:platform'));",
+  unknown: "window.__miniDriftersPlatform = Object.freeze({ v: 1, basis: 'dmi', formFactor: 'unknown', device: null }); window.dispatchEvent(new Event('mini-drifters:platform'));",
+});
+
+function platformHintScript(classification) {
+  return classification?.formFactor === 'handheld' && classification.device === 'steam-deck'
+    ? PLATFORM_HINT_SCRIPTS.handheld
+    : PLATFORM_HINT_SCRIPTS.unknown;
+}
+
 module.exports = {
+  EVALUATION_BUILD,
   APP_SCHEME,
   APP_HOST,
   APP_ORIGIN,
@@ -1829,6 +1896,7 @@ module.exports = {
   parseSaveBundleJson,
   isAllowedNetworkUrl,
   isAllowedNavigation,
+  isTrustedExitSender,
   resolveGameRequest,
   resolveSafeFilePath,
   resolveContainedFilePath,
@@ -1843,4 +1911,10 @@ module.exports = {
   applyTransactionalStorageWrites,
   restoreStorageFromPreImage,
   validateTarEntries,
+  DMI_IDENTITY_DIR,
+  DMI_IDENTITY_FIELDS,
+  classifyDmiIdentity,
+  readDmiIdentity,
+  PLATFORM_HINT_SCRIPTS,
+  platformHintScript,
 };

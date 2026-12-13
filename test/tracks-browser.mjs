@@ -56,9 +56,17 @@ const frames = (page, count = 2) => page.evaluate((n) => new Promise((resolve) =
 }), count);
 // The game loop shows a screen only when a frame sees the state change, so a run driven to the
 // finish in one go needs a frame to have seen it on the grid first.
-const frameShowsGrid = async (page) => {
+const frameShowsGrid = async (page, { lesson = false } = {}) => {
   await page.waitForFunction(() => window.__miniDrifters.game.state === 'ready');
-  await page.waitForSelector('#prompt:not([hidden])');
+  // v0.13.0 CTRL-R2: under the default Native Console presentation the start-line card shows in
+  // place of the v0.12.0 prompt. A lesson keeps its own prompt and never shows the card.
+  if (lesson) {
+    await page.waitForSelector('#prompt');
+    assert.ok(await page.locator('#ctrl-grid-reminder').isHidden(), 'a lesson keeps its prompt and shows no grid card');
+  } else {
+    await page.waitForSelector('#ctrl-grid-reminder');
+    assert.ok(await page.locator('#prompt').isHidden(), 'Native Console uses the grid card');
+  }
   await frames(page);
 };
 const finishScripted = (page) => page.evaluate(async () => {
@@ -327,7 +335,7 @@ async function check(name, engine) {
     // --- The lesson is always on Original ---------------------------------------------------
     await page.locator('#how-to-play').click();
     await page.locator('#help-try').click();
-    await frameShowsGrid(page);
+    await frameShowsGrid(page, { lesson: true });
     g = await game(page);
     assert.equal(g.tutorial, true);
     assert.deepEqual([g.track, g.drawn], ['original', 'original'], 'the lesson drives Original');

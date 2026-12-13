@@ -63,6 +63,9 @@ export const SUITES = Object.freeze({
   // v0.11.0 R4 multi-vehicle Circuit Tour, downgrade-safe Tour namespaces, calibrated Gymkhana/Getaway medals, and expanded ghost silhouettes.
   // Placed in `menus-input` to keep the four parallel CI jobs balanced.
   'test:gameplay-r4:browser': { file: 'test/gameplay-r4-browser.mjs', group: 'menus-input', seconds: 55, about: 'v0.11.0 R4 multi-vehicle Circuit Tour, calibrated Gymkhana/Getaway medals, controller flow and expanded ghost silhouettes' },
+  // v0.13.0 CTRL-R2 presentation settings. Not yet measured on hosted runners: `seconds` is a local
+  // Windows estimate, and the suite sits in `audio-lessons`, the lightest of the four jobs.
+  'test:ctrl-r2:browser': { file: 'test/ctrl-r2-browser.mjs', group: 'audio-lessons', seconds: 90, about: 'v0.13.0 CTRL-R2 gameplay camera, presentation profile and controller presentation: defaults, Options, persistence, modality, simulation parity and fit' },
 });
 
 // The parallel jobs, in the order they are listed in the run. Hosted run 45535149476 totals (s):
@@ -91,7 +94,7 @@ const AUDIO_SUITES = ['test:gameplay-audio:browser', 'test:radio:browser', 'test
 const CONTROLLER_SUITES = ['test:controller:browser', 'test:categories:browser', 'test:dockyard-slalom:browser', 'test:getaway:browser',
   'test:gymkhana:browser', 'test:handling:browser', 'test:medals:browser', 'test:records:browser', 'test:reference-ghost:browser',
   'test:getaway-driver:browser', 'test:circuits-r1:browser', 'test:tour:browser', 'test:vehicles-r2b:browser', 'test:garage-r2c:browser',
-  'test:vehicle-identity-r3a:browser', 'test:gameplay-r4:browser'];
+  'test:vehicle-identity-r3a:browser', 'test:gameplay-r4:browser', 'test:ctrl-r2:browser'];
 // Everything that opens the Gymkhana or Getaway sheets, HUD or results.
 const CHALLENGE_SUITES = ['test:gymkhana:browser', 'test:medals:browser', 'test:categories:browser', 'test:getaway:browser',
   'test:showmanship:browser', 'test:getaway-records:browser', 'test:dockyard-slalom:browser', 'test:getaway-driver:browser',
@@ -129,9 +132,15 @@ export const RULES = Object.freeze([
       'src/getaway-driver.js', 'src/getaway-driver-ui.js', 'src/medals.js'] },
   { id: 'persistence', tier: 3, why: 'Saved records, ghosts or preferences, and their storage formats',
     paths: ['src/records.js', 'src/gymkhana-records.js', 'src/getaway-records.js', 'src/getaway-driver-records.js', 'src/ghost.js', 'src/ghost-store.js', 'src/reference-ghost.js',
-      'src/ghost-preferences.js', 'src/handling-preferences.js', 'src/vehicle-preferences.js', 'src/audio-preferences.js'] },
+      'src/ghost-preferences.js', 'src/handling-preferences.js', 'src/vehicle-preferences.js', 'src/audio-preferences.js',
+      'src/presentation-preferences.js', 'src/controller-guidance.js'] },
   { id: 'radio-catalogue', tier: 3, paths: ['src/radio-stations.js'], why: 'The radio file list, which most browser suites serve files from' },
   { id: 'tour', tier: 3, paths: ['src/tour.js', 'src/tour-store.js'], why: 'Circuit Tour: what a round is worth, the Joker, and its saved Tours' },
+  // v0.13.0 CTRL-R2: the gameplay camera frames every mode, and the controller presentation adds
+  // a prompt footer, focus treatment and modal dialogs to every screen and layout check.
+  { id: 'presentation', tier: 3, why: 'Gameplay camera, presentation profile, input modality and the controller presentation shown on every screen',
+    paths: ['src/camera.js', 'src/presentation.js', 'src/presentation-profile.js', 'src/presentation-options-ui.js',
+      'src/input-modality.js', 'src/controller-prompts.js', 'src/controller-ui.js'] },
 
   // --- Tier 2: bounded areas -------------------------------------------------------------------
   { id: 'tutorial', tier: 2, paths: ['src/tutorial.js'], suites: ['test:tutorial:browser'], why: 'The driving lesson: only main.js reads it, only while a lesson runs' },
@@ -161,7 +170,7 @@ export const RULES = Object.freeze([
   { id: 'attribution', tier: 1, paths: ['radio/ATTRIBUTION.md', 'audio-lab/assets/ATTRIBUTION.md'], why: 'Published attribution text, checked against the files by the unit suite' },
   { id: 'repo-meta', tier: 1, paths: ['.gitignore', 'Start Game.cmd'], why: 'Repository metadata and the local launcher' },
   { id: 'unit-tests', tier: 1, paths: ['test/*.test.mjs'], why: 'A unit test: the unit suite runs it' },
-  { id: 'local-checks', tier: 1, paths: ['test/scenery-browser.mjs', 'test/scenery-r2-browser.mjs', 'test/standalone-electron-qualify.mjs'], why: 'Local comparison and standalone qualification harnesses, never run by hosted browser CI' },
+  { id: 'local-checks', tier: 1, paths: ['test/scenery-browser.mjs', 'test/scenery-r2-browser.mjs', 'test/standalone-electron-qualify.mjs', 'test/standalone-lifecycle.mjs'], why: 'Local comparison and standalone qualification harnesses, never run by hosted browser CI' },
   { id: 'desktop-packaging', tier: 1, paths: ['desktop/**'], why: 'Standalone desktop wrapper, artwork, licenses and Linux packaging (tested by npm test and the standalone packaging workflow; does not modify browser gameplay)' },
   { id: 'asset-tools', tier: 1, paths: ['scripts/coyote-*.mjs', 'scripts/radio-test-tracks.mjs'], why: 'Offline tools that generate committed assets; the assets themselves have their own rules' },
 ]);

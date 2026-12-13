@@ -1,6 +1,6 @@
 # Third-Party Licenses and Asset Notices — Mini Drifters Standalone Edition
 
-This inventory documents all first-party and third-party components bundled inside the **Mini Drifters v0.12.0** standalone Linux x64 distribution (`mini-drifters-v0.12.0-linux-x64.tar.gz`).
+This inventory documents all first-party and third-party components bundled inside the **Mini Drifters v0.13.0** standalone Linux x64 distribution (`mini-drifters-v0.13.0-linux-x64.tar.gz`).
 
 Neither the browser edition (`package.json`) nor the standalone wrapper (`desktop/package.json`) installs third-party runtime npm packages.
 
